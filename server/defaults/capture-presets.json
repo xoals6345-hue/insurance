@@ -1,0 +1,42 @@
+[
+  {
+    "id": "coverage-table",
+    "category": "보장분석표",
+    "name": "보장분석표 전체 (A1:H54)",
+    "sheet": "first",
+    "range": "A1:H54",
+    "scale": 2,
+    "filePath": "",
+    "note": "기존 54행 보장분석표 양식. 범위·시트는 내 양식에 맞게 고치세요."
+  },
+  {
+    "id": "coverage-summary",
+    "category": "보장분석표",
+    "name": "보장분석표 요약 (A1:H20)",
+    "sheet": "first",
+    "range": "A1:H20",
+    "scale": 2,
+    "filePath": "",
+    "note": "카톡용으로 윗부분만"
+  },
+  {
+    "id": "proposal-compare",
+    "category": "가입제안 비교",
+    "name": "제안서 비교표 (인쇄영역)",
+    "sheet": "first",
+    "range": "print",
+    "scale": 2,
+    "filePath": "",
+    "note": "엑셀에 인쇄 영역이 지정돼 있으면 그 범위, 없으면 사용된 전체 범위"
+  },
+  {
+    "id": "claim-status",
+    "category": "청구 진행",
+    "name": "청구 진행 현황 (A1:F30)",
+    "sheet": "first",
+    "range": "A1:F30",
+    "scale": 2,
+    "filePath": "",
+    "note": ""
+  }
+]
