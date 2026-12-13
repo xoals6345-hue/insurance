@@ -2,8 +2,24 @@
   "name": "insurance-sales-base",
   "version": "1.0.0",
   "private": true,
-  "description": "보험영업 기반관리 - 설치 없는 개인용 영업관리 도구",
+  "description": "보험영업 기반관리 + 업무도우미(PDF·엑셀 정리, 엑셀 고정 캡처, 키워드 메시지, MCP)",
   "scripts": {
+    "start": "node server/index.js",
+    "mcp": "node server/mcp.js",
     "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "exceljs": "^4.4.0",
+    "html2canvas": "^1.4.1",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

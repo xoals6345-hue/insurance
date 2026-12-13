@@ -1,5 +1,8 @@
 node_modules/
 *.log
 .DS_Store
+# 고객 개인정보·설정(비밀키)·결과물은 올리지 않음
+data/
 보험영업_백업_*.json
 고객명단_*.csv
+업무도우미_고객_*.json
