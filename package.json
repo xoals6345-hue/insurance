@@ -1,0 +1,9 @@
+{
+  "name": "insurance-sales-base",
+  "version": "1.0.0",
+  "private": true,
+  "description": "보험영업 기반관리 - 설치 없는 개인용 영업관리 도구",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

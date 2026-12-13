@@ -1,0 +1,5 @@
+node_modules/
+*.log
+.DS_Store
+보험영업_백업_*.json
+고객명단_*.csv
