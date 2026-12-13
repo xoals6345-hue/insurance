@@ -58,7 +58,7 @@ section.view[hidden] { display: none; }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .toolbar .grow { flex: 1; }
 
-button.btn, a.btn {
+button.btn, a.btn, label.btn {
   border: 1px solid var(--line); background: var(--panel); color: var(--ink);
   padding: 7px 12px; border-radius: 8px; font: inherit; cursor: pointer; text-decoration: none;
   display: inline-flex; align-items: center; gap: 4px;
@@ -66,7 +66,7 @@ button.btn, a.btn {
 button.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 button.btn.danger { color: var(--bad); }
 button.btn.small { padding: 3px 8px; font-size: .85rem; }
-button.btn:focus-visible, nav.tabs button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+button.btn:focus-visible, label.btn:focus-within, nav.tabs button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--brand); outline-offset: 1px;
 }
 

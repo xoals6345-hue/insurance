@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "insurance": {
+      "command": "node",
+      "args": ["server/mcp.js"]
+    }
+  }
+}

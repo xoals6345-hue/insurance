@@ -1,0 +1,625 @@
+/* 보험영업 업무도우미 - 화면 */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  let S = null; // 서버 상태
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  async function api(path, method, body) {
+    const res = await fetch(path, {
+      method: method || 'GET',
+      headers: Object.assign({ 'X-Workbench': '1' }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '요청 실패 (' + res.status + ')');
+    return data;
+  }
+
+  async function guard(btn, fn) {
+    if (btn) btn.disabled = true;
+    try { return await fn(); } catch (e) { toast(e.message); console.error(e); } finally { if (btn) btn.disabled = false; }
+  }
+
+  function fileToPayload(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve({ name: file.name, base64: String(r.result).split(',')[1] || '' });
+      r.onerror = () => reject(new Error(file.name + ' 파일을 읽지 못했습니다.'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  const opts = (list, sel, empty) => (empty != null ? `<option value="">${esc(empty)}</option>` : '') +
+    list.map(o => `<option value="${esc(o.value)}"${o.value === sel ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+
+  // ── 탭 ──────────────────────────────────────────────────────
+  function show(view) {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
+    document.querySelectorAll('section.view').forEach(s => { s.hidden = s.id !== 'view-' + view; });
+    if (view === 'customers') renderCustomers();
+    if (view === 'message') renderLog();
+    history.replaceState(null, '', '#' + view);
+  }
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+
+  async function refresh() {
+    S = await api('/api/state');
+    renderOrganize();
+    renderPresets();
+    renderTemplates();
+    renderSettings();
+  }
+
+  // ════════════════════ ① 파일 정리 ════════════════════
+  let orgFiles = [];
+  let lastResult = null;
+
+  function renderOrganize() {
+    const sel = $('#org-rule').value;
+    $('#org-rule').innerHTML = opts(S.rules.map(r => ({ value: r.id, label: r.name + (r.input === 'pdf' ? '  [PDF]' : '  [엑셀]') })), sel || (S.rules[0] || {}).id);
+    showRuleDesc();
+    const fsel = $('#org-form').value;
+    $('#org-form').innerHTML = opts(S.formTemplates.map(n => ({ value: n, label: n })), fsel, '(새 엑셀로 만들기)');
+    $('#form-list').innerHTML = S.formTemplates.length
+      ? S.formTemplates.map(n => `<li><span class="grow">📄 ${esc(n)}</span>
+          <button class="btn small" data-headers="${esc(n)}">제목 행 보기</button>
+          <button class="btn small danger" data-delform="${esc(n)}">삭제</button></li>`).join('')
+      : '<li class="muted">등록된 양식이 없습니다.</li>';
+    if (!$('#rule-editor').open || !$('#rule-json').dataset.dirty) loadRuleEditor();
+  }
+
+  function showRuleDesc() {
+    const r = S.rules.find(x => x.id === $('#org-rule').value);
+    $('#org-rule-desc').textContent = r ? (r.description || '') : '';
+  }
+  $('#org-rule').addEventListener('change', showRuleDesc);
+
+  function renderFileList() {
+    $('#org-filelist').innerHTML = orgFiles.map((f, i) => `<li><span class="grow">${f.name.toLowerCase().endsWith('.pdf') ? '📕' : '📗'} ${esc(f.name)}</span>
+      <span class="muted">${Math.round(f.size / 1024)}KB</span><button class="btn small" data-rmfile="${i}" aria-label="빼기">빼기</button></li>`).join('');
+  }
+
+  function addFiles(list) {
+    Array.from(list).forEach(f => {
+      if (!/\.(pdf|xlsx|xlsm)$/i.test(f.name)) { toast(f.name + ': PDF·xlsx 파일만 넣을 수 있습니다.'); return; }
+      orgFiles.push(f);
+    });
+    renderFileList();
+  }
+
+  const drop = $('#org-drop');
+  drop.addEventListener('click', () => $('#org-files').click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#org-files').click(); } });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+  $('#org-files').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+  $('#org-filelist').addEventListener('click', e => {
+    const b = e.target.closest('[data-rmfile]');
+    if (b) { orgFiles.splice(Number(b.dataset.rmfile), 1); renderFileList(); }
+  });
+  $('#org-clear').addEventListener('click', () => { orgFiles = []; renderFileList(); });
+
+  async function runOrganize(rule, btn) {
+    if (!orgFiles.length) return toast('먼저 파일을 넣어 주세요.');
+    await guard(btn, async () => {
+      const files = await Promise.all(orgFiles.map(fileToPayload));
+      const body = { files, formTemplate: $('#org-form').value || undefined };
+      if (rule) body.rule = rule; else body.ruleId = $('#org-rule').value;
+      const r = await api('/api/organize', 'POST', body);
+      lastResult = r;
+      $('#org-result-card').hidden = false;
+      $('#org-result-title').textContent = `정리 결과 — ${r.total}줄`;
+      $('#org-warnings').innerHTML = r.warnings.length ? `<div class="warn-box">${esc(r.warnings.join('\n'))}</div>` : '';
+      $('#org-table').innerHTML = `<tr>${r.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
+        (r.rows.length ? r.rows.map(row => `<tr>${row.map(v => `<td class="${typeof v === 'number' ? 'num' : ''}">${esc(typeof v === 'number' ? v.toLocaleString('ko-KR') : v)}</td>`).join('')}</tr>`).join('')
+          : `<tr><td colspan="${r.headers.length}" class="empty">결과가 없습니다. 원문 보기로 파일 모양을 확인하세요.</td></tr>`) +
+        (r.total > r.rows.length ? `<tr><td colspan="${r.headers.length}" class="muted">… 화면에는 ${r.rows.length}줄까지만 표시 (엑셀에는 전체)</td></tr>` : '');
+      $('#org-download').href = '/api/outputs/' + encodeURIComponent(r.outputId);
+      $('#org-to-customers').hidden = !r.headers.includes('이름');
+      $('#org-result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('정리했습니다.');
+    });
+  }
+  $('#org-run').addEventListener('click', e => runOrganize(null, e.currentTarget));
+
+  $('#org-raw').addEventListener('click', e => {
+    if (!orgFiles.length) return toast('먼저 파일을 넣어 주세요.');
+    guard(e.currentTarget, async () => {
+      const files = await Promise.all(orgFiles.map(fileToPayload));
+      const r = await api('/api/extract', 'POST', { files });
+      $('#org-raw-card').hidden = false;
+      $('#org-raw-body').innerHTML = r.files.map(f => `<h3 style="margin-top:12px">${esc(f.name)}</h3>` + (f.type === 'pdf'
+        ? `<div class="raw-lines">${f.lines.map((l, i) => `<span class="muted">${String(i + 1).padStart(3)}</span>  ${esc(l)}`).join('\n')}</div>`
+        : f.sheets.map(s => `<p class="muted">시트: ${esc(s.name)} (처음 60행)</p><div class="table-wrap result-table"><table>${s.rows.map((row, i) => `<tr><th>${i + 1}</th>${row.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`).join(''))).join('');
+      $('#org-raw-card').scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  $('#org-to-customers').addEventListener('click', e => {
+    if (!lastResult) return;
+    guard(e.currentTarget, async () => {
+      const r = await api('/api/customers/import', 'POST', { rows: lastResult.objects, mode: 'merge' });
+      toast(`고객 ${r.added}명 추가, ${r.updated}명 갱신 (총 ${r.total}명)`);
+      S.customerCount = r.total;
+    });
+  });
+
+  // 양식 파일
+  $('#form-upload').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    guard(null, async () => {
+      const r = await api('/api/form-templates', 'POST', { file: await fileToPayload(f) });
+      toast(r.name + ' 양식을 등록했습니다.');
+      await refresh();
+      $('#org-form').value = r.name;
+    }).finally(() => { e.target.value = ''; });
+  });
+  $('#form-list').addEventListener('click', e => {
+    const h = e.target.closest('[data-headers]');
+    if (h) {
+      const row = prompt('제목(열 이름)이 있는 행 번호를 입력하세요', '1');
+      if (!row) return;
+      guard(null, async () => {
+        const r = await api('/api/form-templates/headers', 'POST', { name: h.dataset.headers, headerRow: Number(row) });
+        $('#form-headers').innerHTML = `<p>"${esc(h.dataset.headers)}" ${esc(r.sheet)} 시트 ${esc(row)}행 제목: <b>${r.headers.map(esc).join(', ') || '(비어 있음)'}</b></p>
+          <p>규칙의 <code>output.columns</code> 를 이 이름들로 맞추고 <code>"templateFile": "${esc(h.dataset.headers)}", "headerRow": ${Number(row)}</code> 를 넣으면 항상 이 양식으로 나옵니다.</p>
+          <p><code>${esc(JSON.stringify(r.headers))}</code></p>`;
+      });
+    }
+    const d = e.target.closest('[data-delform]');
+    if (d && confirm(d.dataset.delform + ' 양식을 삭제할까요?')) {
+      guard(null, async () => { await api('/api/form-templates', 'DELETE', { name: d.dataset.delform }); await refresh(); });
+    }
+  });
+
+  // 규칙 편집
+  function loadRuleEditor() {
+    $('#rule-pick').innerHTML = opts(S.rules.map(r => ({ value: r.id, label: r.name })), $('#rule-pick').value);
+    $('#rule-json').value = JSON.stringify(S.rules, null, 2);
+    delete $('#rule-json').dataset.dirty;
+    $('#rule-errors').textContent = '';
+  }
+  $('#rule-json').addEventListener('input', () => { $('#rule-json').dataset.dirty = '1'; });
+
+  function parseRulesJson() {
+    try {
+      const v = JSON.parse($('#rule-json').value);
+      if (!Array.isArray(v)) throw new Error('맨 바깥은 [ ... ] 목록이어야 합니다.');
+      return v;
+    } catch (e) {
+      $('#rule-errors').textContent = 'JSON 형식 오류: ' + e.message;
+      throw e;
+    }
+  }
+  $('#rule-dup').addEventListener('click', () => {
+    const rules = parseRulesJson();
+    const src = rules.find(r => r.id === $('#rule-pick').value);
+    if (!src) return;
+    const copy = JSON.parse(JSON.stringify(src));
+    copy.id = src.id + '-copy-' + Date.now().toString(36).slice(-4);
+    copy.name = src.name + ' (복사본)';
+    rules.push(copy);
+    $('#rule-json').value = JSON.stringify(rules, null, 2);
+    $('#rule-json').dataset.dirty = '1';
+    toast('복제했습니다. 맨 아래에서 고친 뒤 저장하세요.');
+  });
+  $('#rule-test').addEventListener('click', e => {
+    let rules;
+    try { rules = parseRulesJson(); } catch (err) { return; }
+    const rule = rules.find(r => r.id === $('#rule-pick').value) || rules[rules.length - 1];
+    $('#rule-errors').textContent = '';
+    runOrganize(rule, e.currentTarget);
+  });
+  $('#rule-save').addEventListener('click', e => {
+    let rules;
+    try { rules = parseRulesJson(); } catch (err) { return; }
+    guard(e.currentTarget, async () => {
+      try {
+        await api('/api/rules', 'PUT', { rules });
+      } catch (err) { $('#rule-errors').textContent = err.message; throw err; }
+      delete $('#rule-json').dataset.dirty;
+      await refresh();
+      toast('규칙을 저장했습니다.');
+    });
+  });
+  $('#rule-reset').addEventListener('click', e => {
+    if (!confirm('기본 규칙으로 되돌릴까요? 직접 만든 규칙은 지워집니다.')) return;
+    guard(e.currentTarget, async () => { await api('/api/rules/reset', 'POST', {}); delete $('#rule-json').dataset.dirty; await refresh(); });
+  });
+
+  // ════════════════════ ② 엑셀 캡처 ════════════════════
+  let presetId = null;
+  let presetCat = '';
+  let capFile = null;
+  let capCanvas = null;
+
+  function renderPresets() {
+    const cats = Array.from(new Set(S.presets.map(p => p.category || '기타')));
+    $('#cat-list').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+    $('#preset-cats').innerHTML = [''].concat(cats).map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === presetCat}">${esc(c || '전체')}</button>`).join('');
+    const list = S.presets.filter(p => !presetCat || (p.category || '기타') === presetCat);
+    $('#preset-list').innerHTML = list.length ? list.map(p => `<div class="preset" data-preset="${esc(p.id)}" aria-selected="${p.id === presetId}" tabindex="0">
+      <b>${esc(p.name)}</b> <span class="badge gray">${esc(p.category || '기타')}</span>
+      <small>${esc(p.sheet || 'first')} 시트 · ${esc(p.range)}${p.filePath ? ' · 📌 ' + esc(p.filePath) : ''}</small>
+      ${p.note ? `<small>${esc(p.note)}</small>` : ''}</div>`).join('') : '<p class="muted">캡처 설정이 없습니다.</p>';
+    if (!presetId && S.presets[0]) selectPreset(S.presets[0].id);
+    else fillPresetForm();
+  }
+
+  function selectPreset(id) {
+    presetId = id;
+    document.querySelectorAll('.preset').forEach(el => el.setAttribute('aria-selected', String(el.dataset.preset === id)));
+    fillPresetForm();
+  }
+
+  function fillPresetForm() {
+    const p = S.presets.find(x => x.id === presetId) || { name: '', category: presetCat || '', sheet: 'first', range: 'A1:H30', scale: 2, filePath: '', note: '' };
+    const f = $('#preset-form').elements;
+    ['name', 'category', 'sheet', 'range', 'filePath', 'note'].forEach(k => { f[k].value = p[k] || ''; });
+    f.scale.value = String(p.scale || 2);
+    f.gridlines.checked = !!p.gridlines;
+    $('#preset-form-title').textContent = presetId ? '캡처 설정 — ' + p.name : '새 캡처 설정';
+    $('#cap-which').textContent = presetId ? '— ' + p.name : '';
+    $('#preset-delete').hidden = !presetId;
+  }
+
+  $('#preset-cats').addEventListener('click', e => {
+    const c = e.target.closest('[data-cat]');
+    if (c) { presetCat = c.dataset.cat; renderPresets(); }
+  });
+  $('#preset-list').addEventListener('click', e => { const p = e.target.closest('[data-preset]'); if (p) selectPreset(p.dataset.preset); });
+  $('#preset-list').addEventListener('keydown', e => { const p = e.target.closest('[data-preset]'); if (p && e.key === 'Enter') selectPreset(p.dataset.preset); });
+  $('#preset-new').addEventListener('click', () => { presetId = null; renderPresets(); $('#preset-form').elements.name.focus(); });
+
+  function presetFromForm() {
+    const f = $('#preset-form').elements;
+    return {
+      id: presetId || 'p-' + Date.now().toString(36),
+      name: f.name.value.trim(), category: f.category.value.trim() || '기타', sheet: f.sheet.value.trim() || 'first',
+      range: f.range.value.trim().toUpperCase().replace('PRINT', 'print').replace('AUTO', 'auto'),
+      scale: Number(f.scale.value) || 2, gridlines: f.gridlines.checked, filePath: f.filePath.value.trim(), note: f.note.value.trim(),
+    };
+  }
+
+  $('#preset-save').addEventListener('click', e => {
+    const p = presetFromForm();
+    if (!p.name || !p.range) return toast('이름과 범위를 입력하세요.');
+    const list = S.presets.filter(x => x.id !== p.id).concat([p]);
+    const ordered = S.presets.some(x => x.id === p.id) ? S.presets.map(x => (x.id === p.id ? p : x)) : list;
+    guard(e.currentTarget, async () => {
+      await api('/api/presets', 'PUT', { presets: ordered });
+      presetId = p.id;
+      await refresh();
+      toast('캡처 설정을 저장했습니다.');
+    });
+  });
+  $('#preset-delete').addEventListener('click', e => {
+    const p = S.presets.find(x => x.id === presetId);
+    if (!p || !confirm(p.name + ' 설정을 삭제할까요?')) return;
+    guard(e.currentTarget, async () => {
+      await api('/api/presets', 'PUT', { presets: S.presets.filter(x => x.id !== presetId) });
+      presetId = null;
+      await refresh();
+    });
+  });
+
+  $('#cap-file').addEventListener('change', e => {
+    capFile = e.target.files[0] || null;
+    $('#cap-info').textContent = capFile ? `선택한 파일: ${capFile.name}` : '';
+    e.target.value = '';
+  });
+
+  $('#cap-run').addEventListener('click', e => {
+    const preset = presetFromForm();
+    if (!preset.range) return toast('범위를 입력하세요.');
+    guard(e.currentTarget, async () => {
+      const body = { preset };
+      if (capFile) body.file = await fileToPayload(capFile);
+      const r = await api('/api/capture', 'POST', body);
+      const stage = $('#cap-stage');
+      stage.innerHTML = r.html;
+      $('#cap-info').textContent = `${r.source} · ${r.sheet} 시트 · ${r.range}` + (r.modified ? ` · 파일 수정 ${new Date(r.modified).toLocaleString('ko-KR')}` : '') + ` · 시트 목록: ${r.sheets.join(', ')}`;
+      capCanvas = await window.html2canvas(stage, { scale: preset.scale || 2, backgroundColor: '#ffffff', logging: false });
+      $('#cap-image').innerHTML = '';
+      const img = new Image();
+      img.alt = preset.name + ' 캡처';
+      img.src = capCanvas.toDataURL('image/png');
+      $('#cap-image').appendChild(img);
+      $('#cap-download').disabled = false;
+      $('#cap-copy').disabled = false;
+      toast('캡처했습니다. PNG 저장 또는 이미지 복사 후 카톡에 붙여넣으세요.');
+    });
+  });
+
+  $('#cap-download').addEventListener('click', () => {
+    if (!capCanvas) return;
+    const p = presetFromForm();
+    const a = document.createElement('a');
+    const d = new Date();
+    a.download = `${p.category}_${p.name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.png`.replace(/[\\/:*?"<>|]/g, '_');
+    a.href = capCanvas.toDataURL('image/png');
+    a.click();
+  });
+  $('#cap-copy').addEventListener('click', () => {
+    if (!capCanvas) return;
+    capCanvas.toBlob(async blob => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        toast('이미지를 복사했습니다. 카톡 대화창에 Ctrl+V');
+      } catch (err) {
+        toast('이 브라우저에서는 이미지 복사가 안 됩니다. PNG 저장을 쓰세요.');
+      }
+    }, 'image/png');
+  });
+
+  // ════════════════════ ③ 키워드 메시지 ════════════════════
+  let prepared = null;
+
+  function renderTemplates() {
+    $('#msg-chips').innerHTML = S.templates.map(t => `<button class="chip" data-kw="${esc(t.keywords[0])}" title="${esc(t.title)}${t.autoTarget ? ' · 자동 대상: ' + esc(S.autoTargets[t.autoTarget]) : ''}">${esc(t.keywords[0])} <span class="muted">${esc(t.title)}</span></button>`).join('');
+    const chSel = $('#msg-channel').value || (S.settings.defaultChannel || 'preview');
+    $('#msg-channel').innerHTML = opts(Object.entries(S.channels).map(([k, v]) => ({ value: k, label: (v.ready ? '' : '⚠ ') + v.label + (v.ready ? '' : ' — 설정 필요') })), chSel);
+    if (!$('#tpl-editor').open || !$('#tpl-list').dataset.dirty) renderTplEditor(S.templates);
+  }
+
+  $('#msg-chips').addEventListener('click', e => {
+    const c = e.target.closest('[data-kw]');
+    if (!c) return;
+    $('#msg-cmd').value = c.dataset.kw + ' ';
+    $('#msg-cmd').focus();
+  });
+
+  $('#msg-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const cmd = $('#msg-cmd').value.trim();
+    if (!cmd) return toast('키워드를 입력하세요.');
+    guard(null, async () => {
+      prepared = await api('/api/messages/prepare', 'POST', { command: cmd });
+      renderPrepared();
+    });
+  });
+
+  function renderPrepared() {
+    const p = prepared;
+    $('#msg-result').hidden = false;
+    $('#msg-title').textContent = `${p.template.title} — ${p.messages.length}명` + (p.autoTarget ? ` (${p.autoTarget})` : '');
+    $('#msg-warnings').innerHTML = p.warnings.length ? `<div class="warn-box">${esc(p.warnings.join('\n'))}</div>` : '';
+    $('#msg-list').innerHTML = p.messages.length ? p.messages.map((m, i) => `<div class="msg" data-i="${i}">
+      <header><input type="checkbox" class="msg-on" checked aria-label="${esc(m.name)} 포함">
+        <b>${esc(m.name)}</b><span class="muted">${esc(m.phone || '번호 없음')}</span>
+        <span class="grow"></span>${m.alimtalk ? '<span class="badge">알림톡</span>' : ''}
+        <button class="btn small" type="button" data-copymsg="${i}">복사</button></header>
+      <textarea class="msg-text" aria-label="${esc(m.name)} 메시지">${esc(m.text)}</textarea>
+      <div class="status muted" id="msg-status-${i}"></div></div>`).join('')
+      : '<p class="empty">보낼 고객이 없습니다.</p>';
+    $('#msg-send').disabled = !p.messages.length;
+  }
+
+  $('#msg-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-copymsg]');
+    if (!b) return;
+    const ta = b.closest('.msg').querySelector('.msg-text');
+    try { await navigator.clipboard.writeText(ta.value); } catch (err) { ta.select(); document.execCommand('copy'); }
+    toast('복사했습니다.');
+  });
+
+  $('#msg-send').addEventListener('click', () => {
+    if (!prepared) return;
+    const msgs = Array.from(document.querySelectorAll('#msg-list .msg')).filter(el => el.querySelector('.msg-on').checked).map(el => {
+      const m = prepared.messages[Number(el.dataset.i)];
+      return Object.assign({}, m, { text: el.querySelector('.msg-text').value, _i: Number(el.dataset.i) });
+    });
+    if (!msgs.length) return toast('보낼 고객을 하나 이상 고르세요.');
+    const left = msgs.filter(m => /\{[^{}\s]+\}/.test(m.text));
+    if (left.length) return toast(`${left.map(m => m.name).join(', ')}: 채워지지 않은 {빈칸}이 있습니다.`);
+    const ch = $('#msg-channel').value;
+    const chInfo = S.channels[ch];
+    if (ch !== 'preview' && !chInfo.ready) return toast('채널·설정 탭에서 이 채널을 먼저 연결하세요.');
+    $('#confirm-text').innerHTML = ch === 'preview'
+      ? `${msgs.length}건을 <b>미리보기</b>로 기록합니다 (실제로 보내지 않음).`
+      : `<b>${msgs.length}명</b>에게 <b>${esc(chInfo.label)}</b>(으)로 보냅니다.<br><span class="muted">${esc(msgs.map(m => m.name).join(', '))}</span><br><br>광고성 내용은 수신 동의를 받은 고객에게만 보내세요.`;
+    const dlg = $('#confirm-dialog');
+    dlg.returnValue = '';
+    dlg.showModal();
+    dlg.addEventListener('close', async function onClose() {
+      dlg.removeEventListener('close', onClose);
+      if (dlg.returnValue !== 'ok') return;
+      await guard($('#msg-send'), async () => {
+        const r = await api('/api/messages/send', 'POST', { messages: msgs.map(({ _i, missing, ...m }) => m), channel: ch, confirm: true, templateId: prepared.template.id });
+        r.results.forEach((res, k) => {
+          const el = $('#msg-status-' + msgs[k]._i);
+          if (el) el.innerHTML = res.preview ? '<span class="badge gray">미리보기 기록</span>'
+            : res.ok ? `<span class="badge ok">보냄${res.note ? ' · ' + esc(res.note) : ''}</span>` : `<span class="badge bad">실패</span> ${esc(res.error)}`;
+        });
+        toast(ch === 'preview' ? '미리보기로 기록했습니다.' : `보냄 ${r.sent}건, 실패 ${r.failed}건`);
+        renderLog();
+      });
+    });
+  });
+
+  async function renderLog() {
+    try {
+      const log = await api('/api/messages/log');
+      $('#log-table').innerHTML = log.length
+        ? '<tr><th>시각</th><th>채널</th><th>받는 분</th><th>결과</th></tr>' + log.slice(0, 100).map(l => `<tr title="${esc(l.text)}">
+            <td>${esc(new Date(l.at).toLocaleString('ko-KR'))}</td><td>${esc(l.channel)}</td><td>${esc(l.name)} <span class="muted">${esc(l.to)}</span></td>
+            <td>${l.preview ? '<span class="badge gray">미리보기</span>' : l.ok ? '<span class="badge ok">성공</span>' : '<span class="badge bad">실패</span> ' + esc(l.error)}</td></tr>`).join('')
+        : '<tr><td class="muted">기록이 없습니다.</td></tr>';
+    } catch (e) { /* 무시 */ }
+  }
+
+  // 양식 편집기
+  function renderTplEditor(list) {
+    const autoOpts = [{ value: '', label: '(없음 — 이름을 꼭 입력)' }].concat(Object.entries(S.autoTargets).map(([k, v]) => ({ value: k, label: v })));
+    $('#tpl-list').innerHTML = list.map((t, i) => `<div class="tpl" data-i="${i}">
+      <div class="form-grid">
+        <label>제목 <input data-k="title" value="${esc(t.title)}"></label>
+        <label>키워드 (쉼표 구분) <input data-k="keywords" value="${esc((t.keywords || []).join(', '))}"></label>
+        <label>이름 없이 입력 시 자동 대상 <select data-k="autoTarget">${opts(autoOpts, t.autoTarget || '')}</select></label>
+        <label>알림톡 템플릿 ID (선택) <input data-k="alimtalkId" value="${esc((t.alimtalk || {}).templateId || '')}"></label>
+        <label class="full">내용 <textarea data-k="text">${esc(t.text)}</textarea></label>
+      </div>
+      <div class="toolbar" style="margin-top:6px"><span class="muted grow">id: ${esc(t.id)}</span><button class="btn small danger" type="button" data-deltpl="${i}">이 양식 삭제</button></div>
+    </div>`).join('');
+    $('#tpl-list')._data = JSON.parse(JSON.stringify(list));
+    delete $('#tpl-list').dataset.dirty;
+  }
+
+  function collectTemplates() {
+    const base = $('#tpl-list')._data || [];
+    return Array.from(document.querySelectorAll('#tpl-list .tpl')).map(el => {
+      const t = JSON.parse(JSON.stringify(base[Number(el.dataset.i)] || {}));
+      const v = k => el.querySelector(`[data-k="${k}"]`).value;
+      t.title = v('title').trim();
+      t.keywords = v('keywords').split(/[,，]/).map(s => s.trim().replace(/\s+/g, '')).filter(Boolean);
+      t.text = v('text');
+      if (v('autoTarget')) t.autoTarget = v('autoTarget'); else delete t.autoTarget;
+      const aid = v('alimtalkId').trim();
+      if (aid) {
+        t.alimtalk = Object.assign({ variables: {} }, t.alimtalk, { templateId: aid });
+        if (!Object.keys(t.alimtalk.variables || {}).length) {
+          const vars = {};
+          (t.text.match(/\{([^{}\s]+)\}/g) || []).forEach(m => { vars['#' + m] = m; });
+          t.alimtalk.variables = vars;
+        }
+      } else if (t.alimtalk) t.alimtalk.templateId = '';
+      if (!t.id) t.id = 't-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      return t;
+    });
+  }
+
+  $('#tpl-list').addEventListener('input', () => { $('#tpl-list').dataset.dirty = '1'; });
+  $('#tpl-list').addEventListener('click', e => {
+    const d = e.target.closest('[data-deltpl]');
+    if (!d) return;
+    const list = collectTemplates();
+    list.splice(Number(d.dataset.deltpl), 1);
+    renderTplEditor(list);
+    $('#tpl-list').dataset.dirty = '1';
+  });
+  $('#tpl-add').addEventListener('click', () => {
+    const list = collectTemplates();
+    list.push({ id: '', title: '새 양식', keywords: ['새키워드'], text: '{이름}님, 안녕하세요. {설계사}입니다.\n' });
+    renderTplEditor(list);
+    $('#tpl-list').dataset.dirty = '1';
+  });
+  $('#tpl-save').addEventListener('click', e => {
+    const list = collectTemplates();
+    guard(e.currentTarget, async () => {
+      $('#tpl-errors').textContent = '';
+      try { await api('/api/message-templates', 'PUT', { templates: list }); } catch (err) { $('#tpl-errors').textContent = err.message; throw err; }
+      delete $('#tpl-list').dataset.dirty;
+      await refresh();
+      toast('메시지 양식을 저장했습니다.');
+    });
+  });
+  $('#tpl-reset').addEventListener('click', e => {
+    if (!confirm('기본 메시지 양식으로 되돌릴까요?')) return;
+    guard(e.currentTarget, async () => { await api('/api/message-templates/reset', 'POST', {}); delete $('#tpl-list').dataset.dirty; await refresh(); });
+  });
+
+  // ════════════════════ 고객 데이터 ════════════════════
+  let custCache = [];
+  async function renderCustomers() {
+    await guard(null, async () => {
+      custCache = await api('/api/customers');
+      drawCustomers();
+    });
+  }
+  function drawCustomers() {
+    const q = $('#cust-search').value.trim();
+    const list = custCache.filter(c => !q || (c.name || '').includes(q) || (c.phone || '').includes(q));
+    $('#cust-count').textContent = `(${custCache.length}명)`;
+    $('#cust-table').innerHTML = list.length
+      ? '<tr><th>이름</th><th>연락처</th><th>생년월일</th><th>단계</th><th>계약일</th><th>태그</th></tr>' + list.slice(0, 500).map(c => `<tr>
+          <td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.birth)}</td><td>${esc(c.stage)}</td><td>${esc(c.contractDate)}</td>
+          <td>${(c.tags || []).map(t => `<span class="badge ${t === '수신거부' ? 'bad' : 'gray'}">${esc(t)}</span>`).join(' ')}</td></tr>`).join('')
+      : '<tr><td class="empty">고객 데이터가 없습니다.</td></tr>';
+  }
+  $('#cust-search').addEventListener('input', drawCustomers);
+  $('#cust-import').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => guard(null, async () => {
+      let data;
+      try { data = JSON.parse(reader.result); } catch (err) { throw new Error('JSON 파일이 아닙니다.'); }
+      const replace = custCache.length && confirm('기존 고객 데이터를 지우고 바꿀까요?\n[취소]를 누르면 합칩니다.');
+      const r = await api('/api/customers/import', 'POST', { backup: data, mode: replace ? 'replace' : 'merge' });
+      toast(`고객 ${r.added}명 추가, ${r.updated}명 갱신 (총 ${r.total}명)`);
+      renderCustomers();
+    }).finally(() => { e.target.value = ''; });
+    reader.readAsText(f);
+  });
+  $('#cust-clear').addEventListener('click', e => {
+    if (!confirm('업무도우미의 고객 데이터를 모두 지울까요? (기반관리 화면의 데이터는 그대로입니다)')) return;
+    guard(e.currentTarget, async () => { await api('/api/customers', 'DELETE', {}); renderCustomers(); });
+  });
+
+  // ════════════════════ 설정 ════════════════════
+  function getPath(obj, p) { return p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj); }
+  function setPath(obj, p, v) {
+    const ks = p.split('.');
+    let o = obj;
+    ks.slice(0, -1).forEach(k => { o[k] = o[k] || {}; o = o[k]; });
+    o[ks[ks.length - 1]] = v;
+  }
+
+  function renderSettings() {
+    const f = $('#settings-form');
+    f.elements.defaultChannel.innerHTML = opts(Object.entries(S.channels).map(([k, v]) => ({ value: k, label: v.label })), S.settings.defaultChannel || 'preview');
+    Array.from(f.elements).forEach(el => {
+      if (!el.name || el.name === 'defaultChannel') return;
+      const v = getPath(S.settings, el.name);
+      if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v;
+    });
+    ['kakaoMemo', 'solapi', 'webhook'].forEach(k => {
+      $('#st-' + k).innerHTML = S.channels[k].ready ? '<span class="badge ok">연결됨</span>' : '<span class="badge gray">미설정</span>';
+    });
+    $('#redirect-uri').textContent = location.origin.replace('127.0.0.1', 'localhost') + '/oauth/kakao/callback';
+    $('#data-dir').textContent = S.dataDir;
+  }
+
+  $('#settings-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const body = {};
+    Array.from(e.target.elements).forEach(el => {
+      if (!el.name) return;
+      setPath(body, el.name, el.type === 'checkbox' ? el.checked : el.value.trim());
+    });
+    guard(e.submitter, async () => {
+      S = await api('/api/settings', 'PUT', body);
+      renderSettings();
+      renderTemplates();
+      toast('설정을 저장했습니다.');
+    });
+  });
+  $('#kakao-connect').addEventListener('click', e => {
+    if (!S.settings.channels || !S.settings.channels.kakaoMemo || !S.settings.channels.kakaoMemo.restApiKey) {
+      e.preventDefault();
+      toast('REST API 키를 입력하고 [설정 저장]을 먼저 누르세요.');
+    }
+  });
+
+  // ── 시작 ────────────────────────────────────────────────────
+  if (location.hostname === '127.0.0.1') {
+    // 카카오 Redirect URI 는 localhost 기준
+    location.replace(location.href.replace('127.0.0.1', 'localhost'));
+    return;
+  }
+  refresh().then(() => {
+    const v = location.hash.slice(1);
+    if (['organize', 'capture', 'message', 'customers', 'settings'].includes(v)) show(v);
+  }).catch(e => toast('서버에 연결하지 못했습니다: ' + e.message));
+})();

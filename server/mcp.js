@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/*
+ * 보험영업 업무도우미 MCP 서버 (stdio)
+ * Claude Code / Claude Desktop 에서 규칙 정리·엑셀 캡처·키워드 메시지를 쓸 수 있게 합니다.
+ * 데이터는 로컬 서버(npm start)와 같은 data 폴더를 씁니다.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
+const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
+const { z } = require('zod');
+const store = require('./lib/store');
+const extract = require('./lib/extract');
+const organize = require('./lib/organize');
+const capture = require('./lib/capture');
+const messaging = require('./lib/messaging');
+const customersLib = require('./lib/customers');
+const Core = require('../js/core.js');
+
+const today = () => Core.toISODate(new Date());
+const text = (obj) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) }] });
+const fail = (msg) => ({ isError: true, content: [{ type: 'text', text: msg }] });
+
+function readLocal(p, exts) {
+  const abs = path.resolve(p);
+  if (exts && !exts.some(e => abs.toLowerCase().endsWith(e))) throw new Error(`${exts.join('/')} 파일만 읽을 수 있습니다: ${abs}`);
+  if (!fs.existsSync(abs)) throw new Error('파일이 없습니다: ' + abs);
+  return { abs, buffer: fs.readFileSync(abs) };
+}
+
+function wrap(fn) {
+  return async (args) => {
+    try { return await fn(args || {}); } catch (e) { return fail(e.message || String(e)); }
+  };
+}
+
+const server = new McpServer({ name: 'insurance-workbench', version: '1.0.0' });
+
+// ── 고객 ────────────────────────────────────────────────────
+server.registerTool('find_customers', {
+  title: '고객 찾기',
+  description: '업무도우미 고객 데이터에서 이름·연락처·태그로 고객을 찾습니다. query 를 비우면 전체(최대 200명)를 돌려줍니다.',
+  inputSchema: { query: z.string().optional().describe('이름, 연락처 일부, 또는 태그') },
+  annotations: { readOnlyHint: true },
+}, wrap(async ({ query }) => {
+  const q = String(query || '').trim();
+  const list = store.read('customers').filter(c => !q || [c.name, c.phone, (c.tags || []).join(' ')].some(v => String(v || '').includes(q)));
+  return text(list.slice(0, 200).map(c => ({ name: c.name, phone: c.phone, birth: c.birth, stage: c.stage, contractDate: c.contractDate, nextContact: c.nextContact, tags: c.tags })));
+}));
+
+server.registerTool('import_customers', {
+  title: '고객 데이터 가져오기',
+  description: '보험영업 기반관리(index.html)에서 저장한 백업 JSON 파일을 업무도우미 고객 데이터로 가져옵니다. 같은 연락처는 합칩니다.',
+  inputSchema: { path: z.string().describe('백업 JSON 파일 경로'), mode: z.enum(['merge', 'replace']).optional() },
+}, wrap(async ({ path: p, mode }) => {
+  const { buffer } = readLocal(p, ['.json']);
+  const backup = JSON.parse(buffer.toString('utf8'));
+  const r = customersLib.importCustomers(store.read('customers'), { backup }, { mode: mode || 'merge', today: today() });
+  store.write('customers', r.customers);
+  return text({ added: r.added, updated: r.updated, total: r.customers.length, warnings: r.warnings });
+}));
+
+// ── 키워드 메시지 ─────────────────────────────────────────────
+server.registerTool('list_message_keywords', {
+  title: '메시지 키워드 목록',
+  description: '키워드 메시지 양식(생일, 상령, 청구 등) 목록과 각 양식의 키워드·자동 대상·내용을 보여줍니다.',
+  inputSchema: {},
+  annotations: { readOnlyHint: true },
+}, wrap(async () => text(store.read('message-templates').map(t => ({
+  id: t.id, title: t.title, keywords: t.keywords,
+  autoTarget: t.autoTarget ? messaging.AUTO_TARGETS[t.autoTarget].label : null, text: t.text,
+})))));
+
+server.registerTool('prepare_messages', {
+  title: '키워드로 메시지 만들기',
+  description: '키워드 명령(예: "생일", "상령", "청구 김하나", "지급 김하나 금액=30만원", "안부 #VIP")으로 고객별 메시지를 양식에 맞춰 만듭니다. 보내지는 않습니다. 결과의 text 와 phone 을 다른 MCP(메일·메신저 등)로 보낼 때 쓸 수 있습니다.',
+  inputSchema: { command: z.string().describe('키워드 명령') },
+  annotations: { readOnlyHint: true },
+}, wrap(async ({ command }) => text(messaging.prepare(command, {
+  templates: store.read('message-templates'), customers: store.read('customers'), today: today(), agent: store.read('settings').agent,
+}))));
+
+server.registerTool('send_messages', {
+  title: '키워드 메시지 보내기',
+  description: '키워드 명령으로 만든 메시지를 설정된 채널(kakaoMemo=카카오톡 나에게 보내기, solapi=알림톡·문자, webhook)로 보냅니다. 반드시 먼저 prepare_messages 결과를 사용자에게 보여주고 보내도 된다는 확인을 받은 뒤 confirm=true 로 호출하세요. confirm 이 없으면 미리보기만 합니다.',
+  inputSchema: {
+    command: z.string().describe('prepare_messages 에 썼던 키워드 명령'),
+    channel: z.enum(['preview', 'kakaoMemo', 'solapi', 'webhook']).optional().describe('비우면 설정의 기본 채널'),
+    only: z.array(z.string()).optional().describe('이 이름의 고객에게만 보냄'),
+    confirm: z.boolean().optional().describe('사용자가 발송을 확인했을 때만 true'),
+  },
+  annotations: { destructiveHint: true, openWorldHint: true },
+}, wrap(async ({ command, channel, only, confirm }) => {
+  const settings = store.read('settings');
+  const prepared = messaging.prepare(command, { templates: store.read('message-templates'), customers: store.read('customers'), today: today(), agent: settings.agent });
+  let msgs = prepared.messages;
+  if (only && only.length) msgs = msgs.filter(m => only.includes(m.name));
+  const unfilled = msgs.filter(m => m.missing.length);
+  if (unfilled.length) return fail(`채워지지 않은 빈칸이 있어 보내지 않았습니다: ${unfilled.map(m => m.name + ' ' + m.missing.join(',')).join(' / ')}. 명령에 "빈칸=값"을 추가하세요.`);
+  if (!msgs.length) return fail('보낼 고객이 없습니다. ' + prepared.warnings.join(' '));
+  const ch = channel || settings.defaultChannel || 'preview';
+  const out = await messaging.send({
+    messages: msgs, channel: ch, settings, confirm: confirm === true, templateId: prepared.template.id,
+    onKakaoTokens: tokens => {
+      const s = store.read('settings');
+      s.channels.kakaoMemo = Object.assign({}, s.channels.kakaoMemo, { accessToken: tokens.access_token }, tokens.refresh_token ? { refreshToken: tokens.refresh_token } : {});
+      store.write('settings', s);
+    },
+  });
+  store.appendLog(out.log);
+  return text({ channel: ch, confirmed: confirm === true, sent: out.sent, failed: out.failed, results: out.results, warnings: prepared.warnings,
+    note: confirm === true ? undefined : '미리보기만 했습니다. 사용자 확인 후 confirm=true 로 다시 호출하세요.' });
+}));
+
+// ── 파일 정리 ────────────────────────────────────────────────
+server.registerTool('list_rules', {
+  title: '정리 규칙 목록',
+  description: 'PDF·엑셀 정리 규칙 목록(id, 이름, 입력 종류, 출력 열)을 보여줍니다.',
+  inputSchema: {},
+  annotations: { readOnlyHint: true },
+}, wrap(async () => text(store.read('rules').map(r => ({ id: r.id, name: r.name, input: r.input, description: r.description, columns: organize.columnsOf(r) })))));
+
+server.registerTool('read_file_text', {
+  title: '파일 원문 읽기',
+  description: 'PDF는 줄 단위 텍스트, 엑셀은 시트별 처음 60행을 돌려줍니다. 정리 규칙(정규식·열 이름)을 만들거나 고칠 때 씁니다.',
+  inputSchema: { path: z.string() },
+  annotations: { readOnlyHint: true },
+}, wrap(async ({ path: p }) => {
+  const { abs, buffer } = readLocal(p, ['.pdf', '.xlsx', '.xlsm']);
+  const ex = await extract.readFile(abs, buffer);
+  return text(ex.type === 'pdf' ? { type: 'pdf', lines: ex.pages.flatMap(pg => pg.lines) }
+    : { type: 'excel', sheets: ex.sheets.map(s => ({ name: s.name, rows: s.rows.slice(0, 60).map(r => r.map(v => (v instanceof Date ? organize.toDateString(v) : v))) })) });
+}));
+
+server.registerTool('organize_files', {
+  title: 'PDF·엑셀 규칙대로 정리',
+  description: '여러 PDF·엑셀 파일을 선택한 규칙으로 정리해 엑셀 파일로 저장합니다. formTemplate 에 data/templates 의 양식 파일 이름을 주면 그 양식에 채웁니다.',
+  inputSchema: {
+    ruleId: z.string(),
+    paths: z.array(z.string()).min(1),
+    outputPath: z.string().optional().describe('저장할 .xlsx 경로 (비우면 data/outputs)'),
+    formTemplate: z.string().optional(),
+    importToCustomers: z.boolean().optional().describe('결과에 "이름" 열이 있으면 고객 데이터로도 가져오기'),
+  },
+}, wrap(async ({ ruleId, paths, outputPath, formTemplate, importToCustomers }) => {
+  const rule = store.read('rules').find(r => r.id === ruleId);
+  if (!rule) throw new Error('규칙이 없습니다: ' + ruleId + ' (list_rules 로 확인)');
+  const files = [];
+  for (const p of paths) {
+    const { abs, buffer } = readLocal(p, ['.pdf', '.xlsx', '.xlsm']);
+    files.push({ name: path.basename(abs), extracted: await extract.readFile(abs, buffer) });
+  }
+  const result = organize.organize(rule, files);
+  const tplName = formTemplate || (rule.output && rule.output.templateFile);
+  const tplBuf = tplName ? fs.readFileSync(path.join(store.templatesDir(), store.safeName(tplName))) : null;
+  const xlsx = await organize.writeExcel(rule, result, tplBuf);
+  const out = outputPath ? path.resolve(outputPath) : path.join(store.outputsDir(), `${today()}_${ruleId}_${Date.now().toString(36)}.xlsx`);
+  if (!out.toLowerCase().endsWith('.xlsx')) throw new Error('outputPath 는 .xlsx 로 끝나야 합니다.');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, xlsx);
+  let imported = null;
+  if (importToCustomers && result.headers.includes('이름')) {
+    const r = customersLib.importCustomers(store.read('customers'), { rows: result.objects }, { today: today() });
+    store.write('customers', r.customers);
+    imported = { added: r.added, updated: r.updated, total: r.customers.length };
+  }
+  return text({ output: out, total: result.rows.length, headers: result.headers, preview: result.rows.slice(0, 30), warnings: result.warnings, imported });
+}));
+
+// ── 엑셀 캡처 ────────────────────────────────────────────────
+server.registerTool('list_capture_presets', {
+  title: '엑셀 캡처 설정 목록',
+  description: '카테고리별 엑셀 고정 캡처 설정(시트·범위·고정 파일 경로)을 보여줍니다.',
+  inputSchema: {},
+  annotations: { readOnlyHint: true },
+}, wrap(async () => text(store.read('capture-presets'))));
+
+server.registerTool('capture_excel', {
+  title: '엑셀 고정 범위 캡처',
+  description: '캡처 설정(presetId) 또는 직접 지정한 시트·범위로 엑셀의 고정 영역을 PNG 이미지로 저장합니다. 파일 경로를 비우면 설정의 고정 파일을 씁니다. 이 PC에 Playwright(크로미움)가 없으면 HTML 파일로 저장합니다.',
+  inputSchema: {
+    presetId: z.string().optional(),
+    path: z.string().optional().describe('엑셀 파일 경로'),
+    sheet: z.string().optional(),
+    range: z.string().optional().describe('예: A1:H54'),
+    outputPath: z.string().optional().describe('저장할 .png 경로'),
+  },
+}, wrap(async ({ presetId, path: p, sheet, range, outputPath }) => {
+  const base = presetId ? store.read('capture-presets').find(x => x.id === presetId) : {};
+  if (presetId && !base) throw new Error('캡처 설정이 없습니다: ' + presetId);
+  const preset = Object.assign({ sheet: 'first', range: 'auto', scale: 2 }, base, sheet ? { sheet } : {}, range ? { range } : {});
+  const src = p || preset.filePath;
+  if (!src) throw new Error('엑셀 파일 경로(path)를 주거나 캡처 설정에 고정 파일 경로를 넣으세요.');
+  const { abs, buffer } = readLocal(src, ['.xlsx', '.xlsm']);
+  const r = await capture.renderRange(buffer, preset);
+  const css = fs.readFileSync(path.join(__dirname, '..', 'workbench', 'workbench.css'), 'utf8');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css} body{margin:0;background:#fff} #s{display:inline-block;padding:8px;background:#fff}</style></head><body><div id="s">${r.html}</div></body></html>`;
+  const stem = `${today()}_${(preset.name || path.basename(abs, path.extname(abs))).replace(/[\\/:*?"<>|\s]+/g, '_')}`;
+  let out = outputPath ? path.resolve(outputPath) : path.join(store.outputsDir(), stem + '.png');
+  let playwright = null;
+  try { playwright = require('playwright'); } catch (e) { /* 없음 */ }
+  if (playwright) {
+    const browser = await playwright.chromium.launch();
+    try {
+      const page = await browser.newPage({ deviceScaleFactor: preset.scale || 2 });
+      await page.setContent(html);
+      await (await page.$('#s')).screenshot({ path: out });
+    } finally { await browser.close(); }
+    return text({ image: out, sheet: r.sheet, range: r.range, source: abs });
+  }
+  out = out.replace(/\.png$/i, '') + '.html';
+  fs.writeFileSync(out, html);
+  return text({ html: out, sheet: r.sheet, range: r.range, source: abs, note: 'Playwright 가 없어 HTML 로 저장했습니다. 업무도우미 화면(② 엑셀 캡처)에서 PNG 로 받을 수 있습니다.' });
+}));
+
+if (require.main === module) {
+  server.connect(new StdioServerTransport()).catch(e => {
+    console.error(e);
+    process.exit(1);
+  });
+}
+
+module.exports = { server };
