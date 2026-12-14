@@ -29,6 +29,7 @@ function readDefault(name) {
 const FALLBACK = {
   customers: [],
   'send-log': [],
+  consultations: [],
   settings: {},
 };
 

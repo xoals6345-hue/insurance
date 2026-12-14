@@ -351,6 +351,54 @@ test('클로징 후속조치: 가정 구성원별 월 납부 보험료 · 카드
   assert.equal(p.vars.기준월, '26.11');
 });
 
+test('상담 녹취 → 8가지 항목 요약 (근거 문장 · 납입 한도 · 없으면 "녹음에 없음")', () => {
+  const consult = require('../server/lib/consult');
+  // 가상의 상담 (실존 고객 아님)
+  const text = [
+    '설계사: 안녕하세요, 오늘 보장 점검 도와드릴게요.',
+    '고객: 예전에 아는 언니가 설계사라 들었는데 가입하고 나서 연락도 없고 관리를 안 해줬어요.',
+    '고객: 작년에 입원했을 때 보험금이 생각보다 안 나와서 좀 속상했어요.',
+    '고객: 보험은 솔직히 다 비슷하다고 생각해요.',
+    '고객: 아버지가 뇌경색으로 쓰러지셨고, 어머니는 당뇨가 있으세요.',
+    '고객: 요즘 대출 이자 때문에 생활비가 빠듯해요.',
+    '고객: 보험료는 한 달에 삼십만 원 정도까지만 내고 싶어요.',
+    '고객: 중복된 건 정리하고 뇌 쪽 보장은 좀 늘리고 싶어요.',
+  ].join('\n');
+  const a = consult.analyze(text);
+  const by = k => a.items.find(i => i.key === k);
+  assert.equal(a.items.length, 8);
+  assert.match(by('prevAgent').sentences[0], /^예전에 아는 언니가 설계사/); // "고객:" 말머리는 뗌
+  assert.match(by('complaints').sentences.join(), /속상/);
+  assert.ok(!by('complaints').sentences.some(s => /설계사/.test(s)));
+  assert.equal(by('view').sentences[0], '보험은 솔직히 다 비슷하다고 생각해요.');
+  assert.match(by('familyHistory').sentences[0], /뇌경색/);
+  assert.match(by('finance').sentences[0], /대출/);
+  assert.equal(by('budget').amount, '월 30만원 이내(녹취 기준)');
+  assert.match(by('direction').sentences.join(), /정리하고/);
+  const card = consult.formatCard('홍길동', a, '2026-12-14');
+  assert.match(card, /^📝 홍길동님 상담 요약 \(2026-12-14\)/);
+  assert.match(card, /7\. 보험료 납입 가능 금액 — 월 30만원 이내/);
+
+  const empty = consult.formatCard('', consult.analyze('설계사: 안녕하세요. 날씨가 춥네요.'), '2026-12-14');
+  assert.equal((empty.match(/녹음에 없음/g) || []).length, 8); // 없는 내용은 지어내지 않음
+
+  // 문장부호 없는 긴 녹취도 문장으로 나눔
+  const long = consult.splitSentences('오늘 와주셔서 감사합니다 아버지가 뇌경색으로 쓰러지셨어요 그래서 뇌 쪽이 걱정돼요 보험료는 월 이십만 원까지 괜찮아요 '.repeat(2));
+  assert.ok(long.length >= 6);
+  assert.deepEqual(consult.amountsIn('월 25만원, 아니면 삼십만 원'), [25, 30]);
+
+  // WAV(16비트 스테레오 8kHz) → 16kHz 모노
+  const n = 800, wav = Buffer.alloc(44 + n * 4);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 4, 4); wav.write('WAVE', 8); wav.write('fmt ', 12); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(n * 4, 40);
+  for (let i = 0; i < n; i++) { wav.writeInt16LE(16384, 44 + i * 4); wav.writeInt16LE(0, 46 + i * 4); }
+  const pcm = consult.decodeWav(wav);
+  assert.equal(pcm.length, 1600);
+  assert.ok(Math.abs(pcm[10] - 0.25) < 1e-6);
+  assert.throws(() => consult.decodeWav(Buffer.from('not a wav file at all......')), /WAV/);
+});
+
 test('키워드 메시지: 자동 대상 / 이름 / 변수 / 태그 / 수신거부', () => {
   let r = messaging.prepare('생일', ctx);
   assert.equal(r.template.id, 'birthday');

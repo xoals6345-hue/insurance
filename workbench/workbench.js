@@ -615,6 +615,99 @@
     guard(e.currentTarget, async () => { S = await api('/api/closing-config/reset', 'POST', {}); renderClosingForm(); });
   });
 
+  // ════════════════════ ④ 상담 녹음 ════════════════════
+  let csFile = null;
+  const csStatus = t => { $('#cs-status').textContent = t; };
+  $('#cs-file').addEventListener('change', e => {
+    csFile = e.target.files[0] || null;
+    e.target.value = '';
+    csStatus(csFile ? `선택한 파일: ${csFile.name}` : '');
+    const m = csFile && /^(.+?)님/.exec(csFile.name);
+    if (m && !$('#cs-name').value) $('#cs-name').value = m[1].replace(/^.*[_\s]/, '');
+  });
+
+  // 브라우저가 녹음을 풀어서 16kHz 모노 16비트로 바꿈
+  async function decodeTo16k(file) {
+    const raw = await file.arrayBuffer();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    let audio;
+    try { audio = await ctx.decodeAudioData(raw); } catch (e) {
+      throw new Error('이 녹음 형식을 브라우저가 열지 못했습니다. m4a·mp3·wav 로 바꿔 넣거나, 녹취 글자(.txt)를 넣어 주세요.');
+    } finally { ctx.close && ctx.close(); }
+    const off = new OfflineAudioContext(1, Math.ceil(audio.duration * 16000), 16000);
+    const src = off.createBufferSource();
+    src.buffer = audio; src.connect(off.destination); src.start();
+    const f32 = (await off.startRendering()).getChannelData(0);
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++) i16[i] = Math.max(-32768, Math.min(32767, Math.round(f32[i] * 32767)));
+    return { i16, seconds: audio.duration };
+  }
+  function i16ToBase64(i16) {
+    const bytes = new Uint8Array(i16.buffer, i16.byteOffset, i16.byteLength);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  async function csAnalyze() {
+    const r = await api('/api/consult/analyze', 'POST', { text: $('#cs-text').value, name: $('#cs-name').value.trim() });
+    $('#cs-card').value = r.card;
+    $('#cs-out').hidden = false;
+    const found = r.analysis.items.filter(i => i.sentences.length).length;
+    return found;
+  }
+
+  $('#cs-run').addEventListener('click', e => {
+    if (!csFile) return toast('녹음 또는 녹취 파일을 선택하세요.');
+    guard(e.currentTarget, async () => {
+      try { await csRun(); } catch (err) { csStatus('⚠ ' + err.message); $('#cs-progress').hidden = true; throw err; }
+    });
+  });
+  async function csRun() {
+    {
+      const prog = $('#cs-progress');
+      if (/\.txt$/i.test(csFile.name) || csFile.type === 'text/plain') {
+        $('#cs-text').value = await csFile.text();
+      } else {
+        csStatus('녹음을 여는 중…');
+        const { i16, seconds } = await decodeTo16k(csFile);
+        const CHUNK = 16000 * 300; // 5분씩 나눠 변환
+        const parts = [];
+        prog.hidden = false; prog.value = 0;
+        for (let i = 0, k = 1, n = Math.ceil(i16.length / CHUNK); i < i16.length; i += CHUNK, k++) {
+          csStatus(`글자로 바꾸는 중… ${k}/${n} (녹음 ${Math.round(seconds / 60)}분${k === 1 ? ' · 처음이면 음성인식 모델을 내려받는 중일 수 있습니다' : ''})`);
+          const r = await api('/api/consult/transcribe', 'POST', { pcm16: i16ToBase64(i16.subarray(i, i + CHUNK)) });
+          parts.push(r.text);
+          prog.value = Math.round((k / n) * 100);
+          $('#cs-text').value = parts.join('\n');
+          $('#cs-out').hidden = false;
+        }
+        prog.hidden = true;
+      }
+      const found = await csAnalyze();
+      csStatus(`정리했습니다. 8개 항목 중 ${found}개에서 근거 문장을 찾았습니다.${found < 8 ? ' 나머지는 "녹음에 없음"으로 남겼습니다.' : ''}`);
+    }
+  }
+  $('#cs-reanalyze').addEventListener('click', e => guard(e.currentTarget, async () => { await csAnalyze(); toast('다시 정리했습니다.'); }));
+  $('#cs-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#cs-card').value); toast('복사했습니다.'); } catch (err) { $('#cs-card').select(); toast('Ctrl+C 로 복사하세요.'); }
+  });
+  $('#cs-save').addEventListener('click', e => {
+    const name = $('#cs-name').value.trim();
+    if (!name) return toast('고객 이름을 넣어 주세요.');
+    guard(e.currentTarget, async () => {
+      const r = await api('/api/consult/save', 'POST', { name, card: $('#cs-card').value, text: $('#cs-text').value, saveTranscript: $('#cs-keep-text').checked });
+      toast(r.customerFound ? `${name}님 기록에 저장하고 고객 메모에도 남겼습니다.` : `저장했습니다. (고객 데이터에 ${name}님이 없어 메모는 남기지 않았습니다)`);
+      renderConsultHistory();
+    });
+  });
+  async function renderConsultHistory() {
+    const list = await api('/api/consult');
+    $('#cs-history').innerHTML = list.length ? list.map(x => `<details class="msg"><summary>${esc(x.date)} · ${esc(x.name)}님</summary><pre style="white-space:pre-wrap">${esc(x.card)}</pre></details>`).join('') : '<p class="muted">아직 저장한 요약이 없습니다.</p>';
+  }
+  $('#cs-history-box').addEventListener('toggle', e => { if (e.target.open) renderConsultHistory(); });
+
   // ════════════════════ 고객 데이터 ════════════════════
   let custCache = [];
   async function renderCustomers() {
@@ -668,7 +761,8 @@
     f.elements.defaultChannel.innerHTML = opts(Object.entries(S.channels).map(([k, v]) => ({ value: k, label: v.label })), S.settings.defaultChannel || 'preview');
     Array.from(f.elements).forEach(el => {
       if (!el.name || el.name === 'defaultChannel') return;
-      const v = getPath(S.settings, el.name);
+      let v = getPath(S.settings, el.name);
+      if (el.name === 'consultModel' && !v) v = 'small';
       if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v;
     });
     ['kakaoMemo', 'solapi', 'webhook'].forEach(k => {
@@ -707,6 +801,6 @@
   }
   refresh().then(() => {
     const v = location.hash.slice(1);
-    if (['organize', 'capture', 'message', 'customers', 'settings'].includes(v)) show(v);
+    if (['organize', 'capture', 'message', 'consult', 'customers', 'settings'].includes(v)) show(v);
   }).catch(e => toast('서버에 연결하지 못했습니다: ' + e.message));
 })();

@@ -14,6 +14,7 @@
       <button role="tab" data-view="organize" aria-selected="true">① 파일 정리</button>
       <button role="tab" data-view="capture">② 엑셀 캡처</button>
       <button role="tab" data-view="message">③ 키워드 메시지</button>
+      <button role="tab" data-view="consult">④ 상담 녹음</button>
       <button role="tab" data-view="customers">고객 데이터</button>
       <button role="tab" data-view="settings">채널·설정</button>
     </nav>
@@ -193,6 +194,36 @@
       </div>
     </section>
 
+    <!-- ④ 상담 녹음 -->
+    <section class="view" id="view-consult" hidden>
+      <div class="card">
+        <h2>상담 녹음 → 상담 요약 카드</h2>
+        <p class="muted">녹음 파일(m4a·mp3·wav 등)을 넣으면 <b>이 컴퓨터 안에서</b> 글자로 바꾸고(녹음은 밖으로 나가지 않음), 고객 니즈·불만점·이전 설계사 불만·보험에 대한 생각·가족력·경제 상황·납입 가능 금액·원하는 방향을 근거 문장과 함께 정리합니다. 이미 받아 둔 녹취 글자(.txt, 갤럭시 통화 녹음 텍스트·클로바노트 등)를 넣어도 됩니다. 처음 녹음을 변환할 때는 음성인식 모델을 한 번 내려받느라 몇 분 걸리고, 변환은 녹음 길이의 1/3~1/2 정도 걸립니다.</p>
+        <div class="toolbar">
+          <label class="field">고객 이름 <input id="cs-name" placeholder="예: 홍길동" autocomplete="off"></label>
+          <label class="btn">녹음 또는 녹취(.txt) 선택<input type="file" id="cs-file" accept="audio/*,.m4a,.mp3,.wav,.aac,.amr,.3gp,.ogg,.webm,.txt,text/plain" hidden></label>
+          <button class="btn primary" id="cs-run" type="button">글자로 바꾸고 정리하기</button>
+        </div>
+        <div class="muted" id="cs-status" style="margin-top:6px" aria-live="polite"></div>
+        <progress id="cs-progress" max="100" value="0" hidden style="width:100%"></progress>
+      </div>
+      <div class="grid cols-2" style="margin-top:16px" id="cs-out" hidden>
+        <div class="card">
+          <div class="toolbar"><h3 class="grow" style="margin:0">녹취 글자 (고쳐도 됨)</h3><button class="btn small" type="button" id="cs-reanalyze">다시 정리</button></div>
+          <textarea id="cs-text" class="closing-text" rows="26" aria-label="녹취 글자"></textarea>
+        </div>
+        <div class="card">
+          <div class="toolbar"><h3 class="grow" style="margin:0">상담 요약 카드 (초안)</h3><button class="btn small" type="button" id="cs-copy">복사</button><button class="btn small primary" type="button" id="cs-save">고객 기록에 저장</button></div>
+          <textarea id="cs-card" class="closing-text" rows="26" aria-label="상담 요약 카드"></textarea>
+          <label class="checkbox" style="margin-top:6px"><input type="checkbox" id="cs-keep-text"> 녹취 글자 전체도 함께 저장 (민감한 내용이 많으면 끄세요)</label>
+        </div>
+      </div>
+      <details class="card" style="margin-top:16px" id="cs-history-box">
+        <summary><b>저장한 상담 요약</b></summary>
+        <div id="cs-history" style="margin-top:8px"></div>
+      </details>
+    </section>
+
     <!-- 고객 데이터 -->
     <section class="view" id="view-customers" hidden>
       <div class="card">
@@ -219,6 +250,7 @@
               <label>연락처 <input name="agent.phone"></label>
               <label>회사·지점 <input name="agent.company"></label>
               <label>기본 채널 <select name="defaultChannel"></select></label>
+              <label>상담 녹음 음성인식 <select name="consultModel"><option value="base">빠르게 (정확도 낮음)</option><option value="small">보통 (추천)</option><option value="medium">정확하게 (느림, 모델 약 800MB)</option></select></label>
             </div>
           </div>
           <div class="card">

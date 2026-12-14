@@ -110,6 +110,17 @@ test('로컬 서버: 보안 검사와 주요 API', async t => {
     const cfg = await request(port, 'PUT', '/api/closing-config', { headers: H, body: { cardPayOk: '흥국화재, 새회사' } });
     assert.deepEqual(cfg.json.closing.cardPayOk, ['흥국화재', '새회사']);
 
+    // 상담 녹취 정리 → 저장 (고객 메모에 한 줄)
+    const an = await request(port, 'POST', '/api/consult/analyze', { headers: H, body: { name: '홍길동', text: '고객: 보험료는 한 달에 20만원 정도까지 괜찮아요.' } });
+    assert.equal(an.status, 200);
+    assert.match(an.json.card, /월 20만원 이내/);
+    const sv = await request(port, 'POST', '/api/consult/save', { headers: H, body: { name: '홍길동', card: an.json.card } });
+    assert.equal(sv.json.customerFound, true);
+    const custs = await request(port, 'GET', '/api/customers');
+    assert.match(custs.json.find(c => c.name === '홍길동').memo, /\[상담 \d{4}-\d{2}-\d{2}\].*납입 가능: 월 20만원 이내/);
+    assert.equal((await request(port, 'GET', '/api/consult')).json[0].name, '홍길동');
+    assert.equal((await request(port, 'POST', '/api/consult/transcribe', { headers: H, body: { pcm16: '' } })).status, 400);
+
     // 잘못된 규칙 저장 거부
     const badRule = await request(port, 'PUT', '/api/rules', { headers: H, body: { rules: [{ id: 'x', name: 'x', input: 'pdf', pdf: { items: { pattern: '(' } } }] } });
     assert.equal(badRule.status, 400);
@@ -126,7 +137,7 @@ test('MCP 서버: 도구 목록과 메시지 미리보기', async () => {
   const client = new Client({ name: 'test', version: '1.0.0' });
   await Promise.all([server.connect(a), client.connect(b)]);
   const tools = (await client.listTools()).tools.map(t => t.name).sort();
-  assert.deepEqual(tools, ['capture_excel', 'closing_followup', 'find_customers', 'import_customers', 'list_capture_presets', 'list_message_keywords', 'list_rules', 'organize_files', 'prepare_messages', 'read_file_text', 'send_messages']);
+  assert.deepEqual(tools, ['analyze_consultation', 'capture_excel', 'closing_followup', 'find_customers', 'import_customers', 'list_capture_presets', 'list_message_keywords', 'list_rules', 'organize_files', 'prepare_messages', 'read_file_text', 'save_consultation_summary', 'send_messages']);
 
   const store = require('../server/lib/store');
   store.write('customers', [{ id: 'c1', name: '이두리', phone: '010-3333-4444', stage: 'meeting' }]);

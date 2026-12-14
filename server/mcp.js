@@ -17,6 +17,8 @@ const capture = require('./lib/capture');
 const messaging = require('./lib/messaging');
 const customersLib = require('./lib/customers');
 const closing = require('./lib/closing');
+const consult = require('./lib/consult');
+const transcriber = require('./lib/transcribe');
 const Core = require('../js/core.js');
 
 const today = () => Core.toISODate(new Date());
@@ -186,6 +188,43 @@ const pageHtml = (inner, css) => `<!DOCTYPE html><html><head><meta charset="utf-
 function loadPlaywright() {
   try { return require('playwright'); } catch (e) { return null; }
 }
+
+server.registerTool('analyze_consultation', {
+  title: '상담 녹음 분석',
+  description: '상담 녹취를 8가지 항목(고객 니즈, 불만점, 이전 설계사에 대한 불만, 보험에 대한 생각, 가족력, 경제적인 상황, 보험료 납입 가능 금액, 원하는 방향)으로 정리합니다. path 에 .txt(녹취 글자) 또는 .wav(이 컴퓨터에서 Whisper로 변환, 밖으로 보내지 않음)를 주거나 text 로 녹취를 직접 줍니다. 결과의 draftCard 는 단어 규칙으로 찾은 초안이므로, transcript 를 읽고 항목마다 근거 문장을 확인해 다듬은 뒤 사용자에게 보여 주세요. 녹취에 없는 내용은 지어내지 말고 "녹음에 없음 — 다음 상담 때 확인"으로 두세요. mp3·m4a 는 업무도우미 화면 ④ 상담 녹음에서 변환하세요.',
+  inputSchema: {
+    path: z.string().optional().describe('녹취 .txt 또는 녹음 .wav 경로'),
+    text: z.string().optional().describe('녹취 글자 (path 대신)'),
+    customer: z.string().optional().describe('고객 이름'),
+  },
+}, wrap(async ({ path: p, text: t, customer }) => {
+  let transcript = t || '';
+  if (p) {
+    if (/\.txt$/i.test(p)) transcript = readLocal(p, ['.txt']).buffer.toString('utf8');
+    else if (/\.wav$/i.test(p)) transcript = await transcriber.transcribe(consult.decodeWav(readLocal(p, ['.wav']).buffer), { model: store.read('settings').consultModel || 'small' });
+    else throw new Error('.txt 또는 .wav 만 읽을 수 있습니다. mp3·m4a 는 업무도우미 화면 ④ 상담 녹음에서 변환하세요.');
+  }
+  if (!transcript.trim()) throw new Error('녹취가 비어 있습니다. path 나 text 를 주세요.');
+  const analysis = consult.analyze(transcript);
+  return text({ customer: customer || '', draftCard: consult.formatCard(customer || '', analysis, today()), items: analysis.items, transcript });
+}));
+
+server.registerTool('save_consultation_summary', {
+  title: '상담 요약 저장',
+  description: '사용자가 확인한 상담 요약 카드를 업무도우미의 상담 기록에 저장하고, 같은 이름의 고객이 있으면 고객 메모에 한 줄 남깁니다. 사용자가 저장하라고 했을 때만 호출하세요.',
+  inputSchema: { customer: z.string(), card: z.string() },
+}, wrap(async ({ customer, card }) => {
+  const list = store.read('consultations');
+  const custs = store.read('customers');
+  const c = custs.find(x => x.name === customer);
+  list.push({ id: Date.now().toString(36), date: today(), name: customer, customerId: c ? c.id : null, card, transcript: '' });
+  store.write('consultations', list.slice(-2000));
+  if (c) {
+    c.memo = [c.memo, `[상담 ${today()}] 요약은 업무도우미 ④ 상담 녹음 기록`].filter(Boolean).join('\n');
+    store.write('customers', custs);
+  }
+  return text({ saved: true, customerFound: !!c });
+}));
 
 server.registerTool('closing_followup', {
   title: '클로징 후 후속조치',

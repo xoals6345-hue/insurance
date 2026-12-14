@@ -16,6 +16,8 @@ const capture = require('./lib/capture');
 const messaging = require('./lib/messaging');
 const customers = require('./lib/customers');
 const closing = require('./lib/closing');
+const consult = require('./lib/consult');
+const transcriber = require('./lib/transcribe');
 const Core = require('../js/core.js');
 
 const PORT = Number(process.env.PORT) || 3939;
@@ -103,6 +105,7 @@ function mergeSettings(incoming) {
   const next = JSON.parse(JSON.stringify(cur));
   if (incoming.agent) next.agent = Object.assign({}, cur.agent, incoming.agent);
   if (incoming.defaultChannel) next.defaultChannel = incoming.defaultChannel;
+  if (['base', 'small', 'medium'].includes(incoming.consultModel)) next.consultModel = incoming.consultModel;
   next.channels = next.channels || {};
   Object.entries(incoming.channels || {}).forEach(([name, ch]) => {
     if (!['kakaoMemo', 'solapi', 'webhook'].includes(name)) return;
@@ -311,6 +314,39 @@ async function api(req, res, url) {
     return send(res, 200, { results: out.results, sent: out.sent, failed: out.failed });
   }
   if (p === '/api/messages/log' && m === 'GET') return send(res, 200, store.read('send-log').slice(-300).reverse());
+
+  // 상담 녹음 → 글자 → 8가지 항목 요약
+  if (p === '/api/consult/transcribe' && m === 'POST') {
+    const pcm = transcriber.pcm16ToFloat(body.pcm16);
+    if (!pcm.length) throw new HttpError(400, '녹음 데이터가 비어 있습니다.');
+    const text = await transcriber.transcribe(pcm, { model: body.model || (store.read('settings').consultModel || 'small') })
+      .catch(e => { throw new HttpError(400, e.message); });
+    return send(res, 200, { text });
+  }
+  if (p === '/api/consult/analyze' && m === 'POST') {
+    const text = String(body.text || '');
+    if (!text.trim()) throw new HttpError(400, '녹취 글자가 비어 있습니다.');
+    const analysis = consult.analyze(text);
+    return send(res, 200, { analysis, card: consult.formatCard(String(body.name || '').trim(), analysis, today()) });
+  }
+  if (p === '/api/consult/save' && m === 'POST') {
+    const name = String(body.name || '').trim();
+    if (!name) throw new HttpError(400, '고객 이름을 넣어 주세요.');
+    const card = String(body.card || '');
+    const list = store.read('consultations');
+    const custs = store.read('customers');
+    const c = custs.find(x => x.name === name);
+    list.push({ id: crypto.randomBytes(6).toString('hex'), date: today(), name, customerId: c ? c.id : null, card, transcript: body.saveTranscript ? String(body.text || '') : '' });
+    store.write('consultations', list.slice(-2000));
+    if (c) {
+      const budget = /보험료 납입 가능 금액 — ([^\n]+)/.exec(card);
+      const line = `[상담 ${today()}] 요약은 업무도우미 ④ 상담 녹음 기록${budget ? ' / 납입 가능: ' + budget[1] : ''}`;
+      c.memo = [c.memo, line].filter(Boolean).join('\n');
+      store.write('customers', custs);
+    }
+    return send(res, 200, { saved: true, customerFound: !!c });
+  }
+  if (p === '/api/consult' && m === 'GET') return send(res, 200, store.read('consultations').slice(-200).reverse().map(x => ({ id: x.id, date: x.date, name: x.name, card: x.card })));
 
   // 클로징 후속조치
   if (p === '/api/closing' && m === 'POST') {
