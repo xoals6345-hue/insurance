@@ -16,6 +16,7 @@ const organize = require('./lib/organize');
 const capture = require('./lib/capture');
 const messaging = require('./lib/messaging');
 const customersLib = require('./lib/customers');
+const closing = require('./lib/closing');
 const Core = require('../js/core.js');
 
 const today = () => Core.toISODate(new Date());
@@ -77,9 +78,13 @@ server.registerTool('prepare_messages', {
   description: '키워드 명령(예: "생일", "상령", "청구 김하나", "지급 김하나 금액=30만원", "안부 #VIP")으로 고객별 메시지를 양식에 맞춰 만듭니다. 보내지는 않습니다. 결과의 text 와 phone 을 다른 MCP(메일·메신저 등)로 보낼 때 쓸 수 있습니다.',
   inputSchema: { command: z.string().describe('키워드 명령') },
   annotations: { readOnlyHint: true },
-}, wrap(async ({ command }) => text(messaging.prepare(command, {
-  templates: store.read('message-templates'), customers: store.read('customers'), today: today(), agent: store.read('settings').agent,
-}))));
+}, wrap(async ({ command }) => {
+  const r = messaging.prepare(command, {
+    templates: store.read('message-templates'), customers: store.read('customers'), today: today(), agent: store.read('settings').agent,
+  });
+  if (r.workflow === 'closing') r.next = `클로징 후속조치는 파일로 만듭니다. closing_followup 도구에 ${r.subject ? r.subject + '님의 ' : ''}보장분석표 엑셀 경로(와 새 계약 PDF 경로)를 넣어 실행하세요.`;
+  return text(r);
+}));
 
 server.registerTool('send_messages', {
   title: '키워드 메시지 보내기',
@@ -175,6 +180,73 @@ server.registerTool('list_capture_presets', {
   inputSchema: {},
   annotations: { readOnlyHint: true },
 }, wrap(async () => text(store.read('capture-presets'))));
+
+const CAPTURE_CSS = () => fs.readFileSync(path.join(__dirname, '..', 'workbench', 'workbench.css'), 'utf8');
+const pageHtml = (inner, css) => `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css} body{margin:0;background:#fff} #s{display:inline-block;padding:8px;background:#fff}</style></head><body><div id="s">${inner}</div></body></html>`;
+function loadPlaywright() {
+  try { return require('playwright'); } catch (e) { return null; }
+}
+
+server.registerTool('closing_followup', {
+  title: '클로징 후 후속조치',
+  description: '"OOO님 클로징 후속조치" 요청에 씁니다. 보장분석표 엑셀(.xlsx)에서 구성원별 보장분석표(전)·(후)·보장차이 시트를 PNG로 저장하고, 카톡 공지 본문(청구서류 + 구성원별 월 납부 보험료·카드납 가능 금액 + 감액·면책 기간)과 인사 멘트를 만듭니다. 새 계약의 가입제안서·증권 PDF를 pdfPaths 로 주면 면책·감액 날짜를 계산합니다. 엑셀 원본은 고치지 않습니다. 결과의 warnings 를 사용자에게 꼭 알려 주세요.',
+  inputSchema: {
+    path: z.string().describe('보장분석표 엑셀(.xlsx) 경로'),
+    pdfPaths: z.array(z.string()).optional().describe('새로 가입한 보험의 가입제안서·증권 PDF 경로들'),
+    customer: z.string().optional().describe('요청한 고객 이름 (파일과 맞는지 확인용)'),
+    outputDir: z.string().optional().describe('이미지를 저장할 폴더 (기본: 데이터 폴더/outputs/OOO님가정_후속조치_YYMMDD)'),
+    기준월: z.string().optional().describe('예: 26.11 (기본: 이번 달)'),
+    계약일: z.string().optional().describe('새 계약의 실제 계약일 YYYY-MM-DD (가입제안서 날짜와 다를 때)'),
+  },
+}, wrap(async ({ path: p, pdfPaths, customer, outputDir, 기준월, 계약일 }) => {
+  const { abs, buffer } = readLocal(p, ['.xlsx', '.xlsm']);
+  const pdfs = [];
+  for (const pp of pdfPaths || []) {
+    const f = readLocal(pp, ['.pdf']);
+    pdfs.push({ name: path.basename(f.abs), extracted: await extract.readPdf(f.buffer) });
+  }
+  const vars = {};
+  if (기준월) vars.기준월 = 기준월;
+  if (계약일) vars.계약일 = 계약일;
+  const r = await closing.build({ workbook: buffer, pdfs, config: store.read('closing'), today: today(), vars });
+  if (customer && !path.basename(abs).includes(customer) && !r.members.some(m => m.name === customer)) {
+    r.warnings.unshift(`요청한 고객(${customer}님)과 파일(${path.basename(abs)})이 맞지 않는 것 같습니다.`);
+  }
+  const stamp = today().slice(2).replace(/-/g, '');
+  const dir = outputDir ? path.resolve(outputDir) : path.join(store.outputsDir(), `${r.representative}님${r.members.length > 1 ? '가정' : ''}_후속조치_${stamp}`);
+  fs.mkdirSync(dir, { recursive: true });
+  const css = CAPTURE_CSS();
+  const LABEL = { before: '전', after: '후', diff: '차이' };
+  const files = [];
+  const pw = loadPlaywright();
+  const browser = pw ? await pw.chromium.launch() : null;
+  try {
+    for (const m of r.members) {
+      for (const k of ['before', 'after', 'diff']) {
+        if (!m.sheets[k]) continue;
+        const cap = await capture.renderRange(buffer, { sheet: m.sheets[k], range: 'print' });
+        const stem = path.join(dir, `${m.name}님_보장분석_${LABEL[k]}_${stamp}`);
+        if (browser) {
+          const page = await browser.newPage({ deviceScaleFactor: 2 });
+          await page.setContent(pageHtml(cap.html, css));
+          await (await page.$('#s')).screenshot({ path: stem + '.png' });
+          await page.close();
+          files.push(stem + '.png');
+        } else {
+          fs.writeFileSync(stem + '.html', pageHtml(cap.html, css));
+          files.push(stem + '.html');
+        }
+      }
+    }
+  } finally { if (browser) await browser.close(); }
+  fs.writeFileSync(path.join(dir, '공지_본문.txt'), r.notice + '\n');
+  fs.writeFileSync(path.join(dir, '인사_멘트.txt'), r.greeting + '\n');
+  return text({
+    folder: dir, images: files, notice: r.notice, greeting: r.greeting, warnings: r.warnings,
+    members: r.members.map(m => ({ name: m.name, basis: m.basis, total: m.premiums && m.premiums.total, cardTotal: m.premiums && m.premiums.cardTotal })),
+    order: '카톡 공지: 보험사 전화번호 → 명함 → 구성원별 전·후·차이 이미지 → 공지 본문, 그다음 인사 멘트',
+  });
+}));
 
 server.registerTool('capture_excel', {
   title: '엑셀 고정 범위 캡처',

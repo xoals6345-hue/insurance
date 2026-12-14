@@ -392,6 +392,14 @@
 
   function renderPrepared() {
     const p = prepared;
+    $('#closing-panel').hidden = p.workflow !== 'closing';
+    if (p.workflow === 'closing') {
+      $('#msg-result').hidden = true;
+      $('#closing-subject').textContent = p.subject ? `— ${p.subject}님` : '';
+      $('#closing-warnings').innerHTML = p.warnings.length ? `<div class="warn-box">${esc(p.warnings.join('\n'))}</div>` : '';
+      $('#closing-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     $('#msg-result').hidden = false;
     $('#msg-title').textContent = `${p.template.title} — ${p.messages.length}명` + (p.autoTarget ? ` (${p.autoTarget})` : '');
     $('#msg-warnings').innerHTML = p.warnings.length ? `<div class="warn-box">${esc(p.warnings.join('\n'))}</div>` : '';
@@ -529,6 +537,84 @@
     guard(e.currentTarget, async () => { await api('/api/message-templates/reset', 'POST', {}); delete $('#tpl-list').dataset.dirty; await refresh(); });
   });
 
+  // ── 클로징 후속조치 ──────────────────────────────────────────
+  let closingXlsx = null, closingPdfs = [], closingImages = [];
+  function showClosingFiles() {
+    $('#closing-files').textContent = [closingXlsx ? `보장분석표: ${closingXlsx.name}` : '보장분석표 엑셀을 선택하세요.', closingPdfs.length ? `PDF: ${closingPdfs.map(f => f.name).join(', ')}` : ''].filter(Boolean).join('  ·  ');
+  }
+  $('#closing-xlsx').addEventListener('change', e => { closingXlsx = e.target.files[0] || null; e.target.value = ''; showClosingFiles(); });
+  $('#closing-pdfs').addEventListener('change', e => { closingPdfs = Array.from(e.target.files); e.target.value = ''; showClosingFiles(); });
+
+  $('#closing-run').addEventListener('click', e => {
+    if (!closingXlsx) return toast('보장분석표 엑셀을 먼저 선택하세요.');
+    guard(e.currentTarget, async () => {
+      const body = {
+        file: await fileToPayload(closingXlsx),
+        pdfs: await Promise.all(closingPdfs.map(fileToPayload)),
+        vars: (prepared && prepared.vars) || {},
+        subject: (prepared && prepared.subject) || '',
+      };
+      const r = await api('/api/closing', 'POST', body);
+      const warns = ((prepared && prepared.warnings) || []).concat(r.warnings);
+      $('#closing-warnings').innerHTML = warns.length ? `<div class="warn-box">${esc(warns.join('\n'))}</div>` : '';
+      $('#closing-notice').value = r.notice;
+      $('#closing-greeting').value = r.greeting;
+      $('#closing-out').hidden = false;
+      // 시트마다 이미지로
+      closingImages = [];
+      $('#closing-caps').innerHTML = '';
+      const stage = $('#closing-stage');
+      for (const c of r.captures) {
+        stage.innerHTML = c.html;
+        const w = stage.scrollWidth || 1000;
+        const scale = Math.max(1, Math.min(2, 12000 / w));
+        const canvas = await window.html2canvas(stage, { scale, backgroundColor: '#ffffff', logging: false });
+        const url = canvas.toDataURL('image/png');
+        closingImages.push({ name: c.fileName, url });
+        const box = document.createElement('div');
+        box.className = 'closing-cap';
+        box.innerHTML = `<img alt="${esc(c.member)}님 보장분석 ${esc(c.kind)}" src="${url}"><div class="name">${esc(c.fileName)}<br><span class="muted">${esc(c.sheet)} · ${esc(c.range)}</span></div><a class="btn small" download="${esc(c.fileName)}" href="${url}">PNG 저장</a>`;
+        $('#closing-caps').appendChild(box);
+      }
+      stage.innerHTML = '';
+      toast(`이미지 ${r.captures.length}장과 공지·인사 멘트를 만들었습니다.`);
+    });
+  });
+  $('#closing-save-all').addEventListener('click', () => {
+    closingImages.forEach((im, i) => setTimeout(() => {
+      const a = document.createElement('a');
+      a.download = im.name; a.href = im.url; a.click();
+    }, i * 300));
+  });
+  $('#closing-out').addEventListener('click', async e => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText($('#' + b.dataset.copy).value); toast('복사했습니다. 카톡에 붙여넣으세요.'); }
+    catch (err) { $('#' + b.dataset.copy).select(); toast('Ctrl+C 로 복사하세요.'); }
+  });
+
+  function renderClosingForm() {
+    const f = $('#closing-form');
+    const c = S.closing || {};
+    f.elements.header.value = c.header || '';
+    f.elements.greeting.value = c.greeting || '';
+    f.elements.cardPayOk.value = (c.cardPayOk || []).join(', ');
+    f.elements.cardPayNo.value = (c.cardPayNo || []).join(', ');
+  }
+  $('#closing-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    guard(e.submitter, async () => {
+      S = await api('/api/closing-config', 'PUT', { header: f.elements.header.value, greeting: f.elements.greeting.value, cardPayOk: f.elements.cardPayOk.value, cardPayNo: f.elements.cardPayNo.value });
+      renderClosingForm();
+      toast('클로징 후속조치 양식을 저장했습니다.');
+    });
+  });
+  $('#closing-reset').addEventListener('click', e => {
+    if (!confirm('클로징 후속조치 양식을 기본값으로 되돌릴까요?')) return;
+    guard(e.currentTarget, async () => { S = await api('/api/closing-config/reset', 'POST', {}); renderClosingForm(); });
+  });
+
   // ════════════════════ 고객 데이터 ════════════════════
   let custCache = [];
   async function renderCustomers() {
@@ -577,6 +663,7 @@
   }
 
   function renderSettings() {
+    renderClosingForm();
     const f = $('#settings-form');
     f.elements.defaultChannel.innerHTML = opts(Object.entries(S.channels).map(([k, v]) => ({ value: k, label: v.label })), S.settings.defaultChannel || 'preview');
     Array.from(f.elements).forEach(el => {

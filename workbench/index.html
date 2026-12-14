@@ -134,11 +134,33 @@
       <div class="card">
         <h2>키워드로 메시지 만들기</h2>
         <form id="msg-form" class="cmd">
-          <input id="msg-cmd" autocomplete="off" placeholder="예: 생일   /   상령   /   청구 김하나   /   지급 김하나 금액=30만원   /   안부 #VIP" aria-label="키워드 명령">
+          <input id="msg-cmd" autocomplete="off" placeholder="예: 생일   /   상령   /   청구 김하나   /   지급 김하나 금액=30만원   /   안부 #VIP   /   클로징 김하나" aria-label="키워드 명령">
           <button class="btn primary" type="submit">만들기</button>
         </form>
         <div id="msg-chips" class="chips" style="margin-top:10px"></div>
         <p class="muted" style="margin-top:6px">키워드만 입력하면 자동 대상(예: 오늘 생일인 고객)에게, 이름을 붙이면 그 고객에게 만듭니다. <code>이름=값</code> 으로 양식의 {빈칸}을 채울 수 있고, <code>#태그</code> 로 여러 명을 고를 수 있습니다.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px" id="closing-panel" hidden>
+        <h2>클로징 후 후속조치 <span class="muted" id="closing-subject"></span></h2>
+        <p class="muted">보장분석표 엑셀에서 구성원별 <b>보장분석표(전)·(후)·보장차이</b> 시트를 이미지로 뜨고, 카톡 공지 본문(청구서류 + 구성원별 월 납부 보험료 + 감액·면책 기간)과 인사 멘트를 만듭니다. 새로 가입한 보험의 가입제안서·증권 PDF를 같이 넣으면 면책·감액 날짜까지 계산합니다. 엑셀 원본은 고치지 않습니다.</p>
+        <div class="toolbar">
+          <label class="btn">보장분석표 엑셀 선택<input type="file" id="closing-xlsx" accept=".xlsx" hidden></label>
+          <label class="btn">가입제안서·증권 PDF (선택, 여러 개)<input type="file" id="closing-pdfs" accept=".pdf,application/pdf" multiple hidden></label>
+          <button class="btn primary" id="closing-run" type="button">만들기</button>
+        </div>
+        <div class="muted" id="closing-files" style="margin-top:6px"></div>
+        <div id="closing-warnings" style="margin-top:8px"></div>
+        <div id="closing-out" hidden>
+          <div class="toolbar"><h3 class="grow" style="margin:0">① 보장분석 이미지</h3><button class="btn small" type="button" id="closing-save-all">모두 PNG 저장</button></div>
+          <div id="closing-caps" class="closing-caps"></div>
+          <div class="toolbar" style="margin-top:12px"><h3 class="grow" style="margin:0">② 공지 본문 (청구서류 + 월 납부 보험료 + 감액·면책)</h3><button class="btn small" type="button" data-copy="closing-notice">복사</button></div>
+          <textarea id="closing-notice" class="closing-text" rows="24" aria-label="공지 본문"></textarea>
+          <div class="toolbar" style="margin-top:12px"><h3 class="grow" style="margin:0">③ 인사 멘트</h3><button class="btn small" type="button" data-copy="closing-greeting">복사</button></div>
+          <textarea id="closing-greeting" class="closing-text" rows="9" aria-label="인사 멘트"></textarea>
+          <p class="muted">카톡 공지에 올릴 순서: 보험사 전화번호 → 명함 → 구성원별 전·후·차이 이미지 → 공지 본문, 그다음 인사 멘트. 보낼 때는 꼭 내용을 한 번 읽고 고쳐 주세요(주요 보장 한 줄 요약은 초안입니다).</p>
+        </div>
+        <div id="closing-stage" class="offscreen-stage" aria-hidden="true"></div>
       </div>
 
       <div class="card" style="margin-top:16px" id="msg-result" hidden>
@@ -234,6 +256,19 @@
           </div>
         </div>
         <div class="toolbar" style="margin-top:16px"><span class="grow"></span><button class="btn primary" type="submit">설정 저장</button></div>
+      </form>
+
+      <form id="closing-form" class="card" style="margin-top:16px">
+        <h2>클로징 후속조치 양식</h2>
+        <p class="muted">키워드 <code>클로징</code> · <code>후속조치</code> 로 만드는 카톡 공지의 머리말과 인사 멘트입니다. 머리말의 빈칸: {대표이름} {가정}(구성원이 여러 명이면 " 가정") {기준월}. 인사 멘트의 빈칸: {호칭}(대표이름 끝 두 글자 + 님).</p>
+        <div class="form-grid">
+          <label class="full">공지 머리말 (청구서류·연락처) <textarea name="header" rows="16"></textarea></label>
+          <label class="full">인사 멘트 <textarea name="greeting" rows="8"></textarea></label>
+          <label>카드납 <b>가능</b> 보험사 (쉼표 구분) <input name="cardPayOk"></label>
+          <label>카드납 <b>불가</b> 보험사 (쉼표 구분) <input name="cardPayNo"></label>
+        </div>
+        <p class="muted">두 목록에 없는 보험사는 공지에 "(카드납 확인 필요)"로 표시하고 카드납 금액에서 뺍니다. 이름은 "삼성화재", "DB손해", "KB라이프"처럼 짧게 써도 됩니다(손해보험→손해, 화재해상보험→화재로 맞춰 비교).</p>
+        <div class="toolbar"><span class="grow"></span><button class="btn danger" type="button" id="closing-reset">기본값으로</button><button class="btn primary" type="submit">양식 저장</button></div>
       </form>
     </section>
   </main>

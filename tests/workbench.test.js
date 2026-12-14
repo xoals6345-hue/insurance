@@ -239,6 +239,118 @@ const CUSTOMERS = [
 ];
 const ctx = { templates, customers: CUSTOMERS, today: '2026-12-13', agent: { name: '김설계', phone: '010-9999-0000' } };
 
+// 보장분석표 양식을 본뜬 가상 엑셀 (실존 고객 아님)
+async function coverageWorkbook(members) {
+  const wb = new ExcelJS.Workbook();
+  members.forEach((mb, mi) => {
+    const pre = mi === 0 ? '' : `${mi + 1}-`;
+    [['전', mb.before], ['후', mb.after]].forEach(([k, cols], ki) => {
+      const ws = wb.addWorksheet(`${pre}${ki + 1}. 보장분석표(${k})`);
+      ws.getCell('C2').value = mb.name;
+      ws.getCell('D2').value = `님 보장 분석표 - 심사${k}`;
+      ws.getCell('B4').value = '계약정보'; ws.getCell('C4').value = '보험회사'; ws.getCell('D4').value = '고객\n보장합산';
+      ws.getCell('C5').value = '보험회사';
+      ws.getCell('C6').value = '보험료';
+      ws.getCell('C7').value = '계약자';
+      const rows = [['실비', '상해/질병 입원 치료비'], ['암', '일반암 진단비'], ['암', '항암방사선약물치료비'], ['뇌', '뇌혈관 진단비'], ['수술', '질병 수술비'], ['운전자', '교통사고처리지원금'], ['배상책임', '가족일상배상책임']];
+      rows.forEach(([cat, label], i) => { ws.getCell(8 + i, 2).value = cat; ws.getCell(8 + i, 3).value = label; });
+      (cols || []).forEach((col, ci) => {
+        const c = 5 + ci;
+        ws.getCell(4, c).value = col.company; ws.getCell(5, c).value = col.product || '상품';
+        if (col.premium != null) ws.getCell(6, c).value = col.premium;
+        ws.getCell(7, c).value = mb.name + '님';
+        Object.entries(col.cov || {}).forEach(([label, v]) => { ws.getCell(8 + rows.findIndex(r => r[1] === label), c).value = v; });
+      });
+      const last = String.fromCharCode(68 + (cols || []).length);
+      ws.getCell('D6').value = (cols || []).length ? { formula: `SUM(E6:${last}6)` } : 0;
+      ws.pageSetup.printArea = `B2:${String.fromCharCode(68 + Math.max(1, (cols || []).length))}14`;
+    });
+    const d = wb.addWorksheet(`${pre}3-1. 보장차이`);
+    d.getCell('C2').value = mb.name; d.getCell('D2').value = '님_ 보장 분석표';
+    d.getCell('B5').value = '구성'; d.getCell('D5').value = '전'; d.getCell('E5').value = '후';
+  });
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+test('클로징 후속조치: 가정 구성원별 월 납부 보험료 · 카드납 · 요약 · 감액·면책', async () => {
+  const closing = require('../server/lib/closing');
+  const cfg = require('../server/defaults/closing.json');
+  const buf = await coverageWorkbook([
+    { name: '홍길동', before: [{ company: '가나생명', premium: 50000 }], after: [
+      { company: '흥국화재해상보험', premium: 100000, cov: { '상해/질병 입원 치료비': 5000, '교통사고처리지원금': 20000, '가족일상배상책임': 10000 } },
+      { company: '삼성생명보험', premium: 30000, cov: { '일반암 진단비': 3000 } },
+      { company: '삼성생명보험', premium: 20000, cov: { '항암방사선약물치료비': 2000 } },
+      { company: 'DB손해보험', premium: 10000, cov: { '교통사고처리지원금': 20000 } },
+      { company: '다라생명', premium: 5000, cov: { '뇌혈관 진단비': 1000, '질병 수술비': 30 } },
+      { company: '마바손해보험', product: '납입완료 상품' },
+    ] },
+    { name: '김영희', before: [], after: [{ company: 'KB라이프생명', premium: 40000, cov: { '일반암 진단비': 10000 } }] },
+  ]);
+  const lines = [
+    '계약자 홍길동님을 위한', '피보험자  홍*동  ( 상령일 2027-03-15 )', '보험기간  2026-12-01 부터 2046-12-01 까지',
+    '[가입설계용] 예시생명',
+    '주계약 무배당튼튼간편건강보험(3.5.5)(해약환급금미지급형_갱신형)  홍*동  1,000 20년 20년 월납  330',
+    '특약 무배당간편고지암진단특약(3.5.5)(해약환급금미지급형_갱신형)  홍*동  1,000 20년 20년 월납  21,000',
+    '보장급부명  지급사유  지급금액',
+    '무배당간편고지암진단특약(3.5.5)(해약환급금미지급형_갱신형)',
+    '피보험자가보험기간중암보장개시일이후에암으로진단확정되었을때  10,000,000원',
+    '(단,보험계약일부터1년이지난보험계약해당일전일이전에지급사유가',
+    '발생하였을경우에는지급금액의50%를지급함)',
+    '암보장개시일은 최초계약의 경우 계약일부터 그 날을 포함하여 90일이 지난 날의 다음 날로 합니다.',
+    '무배당간편고지뇌출혈진단특약(3.5.5)(해약환급금미지급형_갱신형)',
+    '비교 공시: 가입금액의 50%',
+  ];
+  const r = await closing.build({ workbook: buf, pdfs: [{ name: '제안서.pdf', extracted: { type: 'pdf', pages: [{ lines }] } }], config: cfg, today: '2026-12-14', vars: { 기준월: '26.11' } });
+
+  assert.deepEqual(r.members.map(m => m.name), ['홍길동', '김영희']);
+  assert.deepEqual(r.members[0].sheets, { before: '1. 보장분석표(전)', after: '2. 보장분석표(후)', diff: '3-1. 보장차이' });
+  const hong = r.members[0].premiums;
+  assert.deepEqual(hong.items.map(g => [g.company, g.count, g.premium, g.cardPay]), [
+    ['흥국화재', 1, 100000, true], ['삼성생명', 2, 50000, false], ['DB손해', 1, 10000, true], ['다라생명', 1, 5000, null],
+  ]);
+  assert.equal(hong.total, 165000);
+  assert.equal(hong.cardTotal, 110000);
+  assert.equal(hong.items[0].summary, '실손·일상배상·운전자까지 종합 보장!');
+  assert.equal(hong.items[1].summary, '암 진단비·치료비 위주!');
+
+  assert.match(r.notice, /^😊홍길동님 가정 보장분석표 \(26\.11ver\)/);
+  assert.match(r.notice, /#통원서류/);
+  assert.match(r.notice, /✔️홍길동님 월 납부 보험료!!\n\nㅡ흥국화재 100,000원 카드납 가능!\n-실손·일상배상·운전자까지 종합 보장!/);
+  assert.match(r.notice, /ㅡ삼성생명 \(2건\) 50,000원\n/);
+  assert.match(r.notice, /ㅡ다라생명 5,000원 \(카드납 확인 필요\)/);
+  assert.match(r.notice, /ㅡ총 금액 165,000원\n-카드납부 가능 금액 110,000원/);
+  assert.match(r.notice, /✔️김영희님 월 납부 보험료!![\s\S]*ㅡKB라이프생명 40,000원\n/);
+  assert.match(r.notice, /\n\n\n\n✔️김영희님/); // 구성원 사이 빈 줄 3개
+
+  const t = r.terms[0];
+  assert.equal(t.contractDate, '2026-12-01');
+  assert.deepEqual([t.exempt.days, t.exempt.until, t.exempt.start], [90, '2027-02-28', '2027-03-01']);
+  assert.deepEqual([t.reduction.years, t.reduction.pct, t.reduction.until], [1, 50, '2027-11-30']);
+  assert.deepEqual(t.reduction.coverages, ['암진단특약']); // 비교 공시의 50% 는 제외
+  assert.match(r.notice, /-면책기간: 26\.12\.01 ~ 27\.02\.28 \(90일\)\n → 27\.03\.01부터 암 보장 시작!/);
+  assert.match(r.notice, /-감액기간: 26\.12\.01 ~ 27\.11\.30 \(1년\)\n → 이 기간 청구 시 50%만 지급!/);
+
+  assert.match(r.greeting, /^안녕하세요 길동님 /);
+  assert.ok(r.warnings.some(w => w.includes('다라생명')));
+  assert.ok(r.warnings.some(w => w.includes('납입완료')));
+  assert.ok(r.warnings.some(w => w.includes('가입제안서 기준 날짜')));
+  assert.ok(r.warnings.some(w => w.includes('김영희님: 보장분석표(후)') === false));
+
+  // (후)가 비어 있으면 (전) 기준 + 경고
+  const empty = await coverageWorkbook([{ name: '홍길동', before: [{ company: '가나생명', premium: 50000 }], after: [] }]);
+  const r2 = await closing.build({ workbook: empty, pdfs: [], config: cfg, today: '2026-12-14' });
+  assert.equal(r2.members[0].basis, '전');
+  assert.match(r2.notice, /^😊홍길동님 보장분석표 \(26\.12ver\)/);
+  assert.ok(r2.warnings.some(w => w.includes('(전) 기준')));
+  assert.ok(r2.warnings.some(w => w.includes('가입제안서나 증권 PDF')));
+
+  // 키워드
+  const p = messaging.prepare('클로징 후 후속조치 홍길동님 기준월=26.11', { templates: templates.filter(x => !x.workflow), customers: [], today: '2026-12-14', agent: {} });
+  assert.equal(p.workflow, 'closing');
+  assert.equal(p.subject, '홍길동');
+  assert.equal(p.vars.기준월, '26.11');
+});
+
 test('키워드 메시지: 자동 대상 / 이름 / 변수 / 태그 / 수신거부', () => {
   let r = messaging.prepare('생일', ctx);
   assert.equal(r.template.id, 'birthday');

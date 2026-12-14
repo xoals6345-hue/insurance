@@ -88,6 +88,28 @@ test('로컬 서버: 보안 검사와 주요 API', async t => {
     assert.equal(dl.buf.slice(0, 2).toString(), 'PK');
     assert.equal((await request(port, 'GET', '/api/outputs/..%2F..%2Fsettings.json')).status, 404);
 
+    // 클로징 후속조치: 키워드 → 엑셀로 캡처 + 공지
+    const ExcelJS = require('exceljs');
+    const wb = new ExcelJS.Workbook();
+    ['1. 보장분석표(전)', '2. 보장분석표(후)', '3-1. 보장차이'].forEach(n => {
+      const ws = wb.addWorksheet(n);
+      ws.getCell('C2').value = '홍길동'; ws.getCell('D2').value = '님 보장 분석표';
+      ws.getCell('C4').value = '보험회사'; ws.getCell('D4').value = '고객 보장합산'; ws.getCell('E4').value = '흥국화재';
+      ws.getCell('C6').value = '보험료'; ws.getCell('E6').value = 12345;
+      ws.getCell('B7').value = '암'; ws.getCell('C7').value = '일반암 진단비'; ws.getCell('E7').value = 3000;
+    });
+    const xlsx = Buffer.from(await wb.xlsx.writeBuffer()).toString('base64');
+    const kw = await request(port, 'POST', '/api/messages/prepare', { headers: H, body: { command: '클로징 홍길동' } });
+    assert.equal(kw.json.workflow, 'closing');
+    const cl = await request(port, 'POST', '/api/closing', { headers: H, body: { file: { name: '홍길동님_보장분석표.xlsx', base64: xlsx }, subject: '홍길동' } });
+    assert.equal(cl.status, 200);
+    assert.equal(cl.json.captures.length, 3);
+    assert.match(cl.json.captures[0].fileName, /^홍길동님_보장분석_전_\d{6}\.png$/);
+    assert.match(cl.json.notice, /ㅡ흥국화재 12,345원 카드납 가능!/);
+    assert.equal((await request(port, 'POST', '/api/closing', { headers: H, body: { file: { name: 'a.pdf', base64: xlsx } } })).status, 400);
+    const cfg = await request(port, 'PUT', '/api/closing-config', { headers: H, body: { cardPayOk: '흥국화재, 새회사' } });
+    assert.deepEqual(cfg.json.closing.cardPayOk, ['흥국화재', '새회사']);
+
     // 잘못된 규칙 저장 거부
     const badRule = await request(port, 'PUT', '/api/rules', { headers: H, body: { rules: [{ id: 'x', name: 'x', input: 'pdf', pdf: { items: { pattern: '(' } } }] } });
     assert.equal(badRule.status, 400);
@@ -104,7 +126,7 @@ test('MCP 서버: 도구 목록과 메시지 미리보기', async () => {
   const client = new Client({ name: 'test', version: '1.0.0' });
   await Promise.all([server.connect(a), client.connect(b)]);
   const tools = (await client.listTools()).tools.map(t => t.name).sort();
-  assert.deepEqual(tools, ['capture_excel', 'find_customers', 'import_customers', 'list_capture_presets', 'list_message_keywords', 'list_rules', 'organize_files', 'prepare_messages', 'read_file_text', 'send_messages']);
+  assert.deepEqual(tools, ['capture_excel', 'closing_followup', 'find_customers', 'import_customers', 'list_capture_presets', 'list_message_keywords', 'list_rules', 'organize_files', 'prepare_messages', 'read_file_text', 'send_messages']);
 
   const store = require('../server/lib/store');
   store.write('customers', [{ id: 'c1', name: '이두리', phone: '010-3333-4444', stage: 'meeting' }]);

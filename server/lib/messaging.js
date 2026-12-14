@@ -76,6 +76,13 @@ function parseCommand(input, templates, customers, todayISO) {
     throw new Error(`키워드를 찾지 못했습니다. 사용할 수 있는 키워드: ${list}`);
   }
 
+  // 파일로 일하는 키워드(예: 클로징 후속조치)는 고객 목록 대신 이름만 받아 둠
+  if (template.workflow) {
+    const words = rest.split(/\s+/).filter(w => w && !(template.keywords || []).includes(w) && !/^(후|후속|조치|후속조치|정리|해줘|정리해줘)$/.test(w));
+    const subject = (words.find(w => /^[가-힣]{2,5}(님)?$/.test(w)) || '').replace(/님$/, '');
+    return { template, targets: [], vars, warnings, autoLabel: null, workflow: template.workflow, subject };
+  }
+
   // 대상 고객
   let targets = [];
   let remaining = ' ' + rest.replace(/[,，、]/g, ' ') + ' ';
@@ -169,8 +176,33 @@ function fill(text, vars) {
   return { text: out, missing: Array.from(missing) };
 }
 
+const BUILTIN_WORKFLOWS = [
+  { id: 'closing-followup', title: '클로징 후 후속조치', keywords: ['클로징', '후속조치', '클로징후속조치'], workflow: 'closing', text: '보장분석표 엑셀(전·후·보장차이)로 캡처와 카톡 공지(청구서류 + 월 납부 보험료 + 감액·면책 기간), 인사 멘트를 만듭니다. 머리말·인사 멘트·카드납 보험사는 채널·설정에서 고칩니다.' },
+];
+
+// 예전에 저장한 양식 목록에도 파일 작업 키워드가 빠지지 않게
+function withWorkflows(templates) {
+  const list = (templates || []).slice();
+  BUILTIN_WORKFLOWS.forEach(w => {
+    if (list.some(t => t.workflow === w.workflow)) return;
+    const used = new Set(list.flatMap(t => t.keywords || []));
+    list.push(Object.assign({}, w, { keywords: w.keywords.filter(k => !used.has(k)) }));
+  });
+  return list;
+}
+
 function prepare(command, { templates, customers, today, agent }) {
-  const parsed = parseCommand(command, templates, customers, today);
+  const parsed = parseCommand(command, withWorkflows(templates), customers, today);
+  if (parsed.workflow) {
+    return {
+      template: { id: parsed.template.id, title: parsed.template.title, keywords: parsed.template.keywords },
+      workflow: parsed.workflow,
+      subject: parsed.subject,
+      vars: parsed.vars,
+      messages: [],
+      warnings: parsed.warnings,
+    };
+  }
   const messages = parsed.targets.map(c => {
     const vars = variablesFor(c, { today, agent, vars: parsed.vars });
     const { text, missing } = fill(parsed.template.text, vars);
@@ -352,6 +384,7 @@ async function kakaoExchangeCode({ restApiKey, clientSecret, redirectUri, code, 
 }
 
 module.exports = {
+  withWorkflows,
   AUTO_TARGETS, parseCommand, prepare, fill, variablesFor, send, channelStatus, channelConfig,
   solapiAuth, solapiPayload, maskPhone, isOptOut, kakaoAuthorizeUrl, kakaoExchangeCode, nextAnniversary,
 };

@@ -15,6 +15,7 @@ const organize = require('./lib/organize');
 const capture = require('./lib/capture');
 const messaging = require('./lib/messaging');
 const customers = require('./lib/customers');
+const closing = require('./lib/closing');
 const Core = require('../js/core.js');
 
 const PORT = Number(process.env.PORT) || 3939;
@@ -125,7 +126,8 @@ function state() {
   const settings = store.read('settings');
   return {
     rules: store.read('rules'),
-    templates: store.read('message-templates'),
+    templates: messaging.withWorkflows(store.read('message-templates')),
+    closing: store.read('closing'),
     presets: store.read('capture-presets'),
     formTemplates: fs.readdirSync(store.templatesDir()).filter(f => f.endsWith('.xlsx')),
     customerCount: store.read('customers').length,
@@ -309,6 +311,49 @@ async function api(req, res, url) {
     return send(res, 200, { results: out.results, sent: out.sent, failed: out.failed });
   }
   if (p === '/api/messages/log' && m === 'GET') return send(res, 200, store.read('send-log').slice(-300).reverse());
+
+  // 클로징 후속조치
+  if (p === '/api/closing' && m === 'POST') {
+    if (!body.file) throw new HttpError(400, '보장분석표 엑셀(.xlsx)을 넣어 주세요.');
+    const [wbFile] = decodeFiles([body.file]);
+    if (!/\.xlsx$/i.test(wbFile.name)) throw new HttpError(400, '보장분석표는 .xlsx 파일이어야 합니다.');
+    const pdfs = [];
+    for (const f of (Array.isArray(body.pdfs) && body.pdfs.length ? decodeFiles(body.pdfs) : [])) {
+      const ex = await extract.readFile(f.name, f.buffer).catch(e => { throw new HttpError(400, `${f.name}: ${e.message}`); });
+      if (ex.type !== 'pdf') throw new HttpError(400, `${f.name}: PDF 파일만 넣어 주세요.`);
+      pdfs.push({ name: f.name, extracted: ex });
+    }
+    const result = await closing.build({ workbook: wbFile.buffer, pdfs, config: store.read('closing'), today: today(), vars: body.vars || {} })
+      .catch(e => { throw new HttpError(400, e.message); });
+    const subject = String(body.subject || '').trim();
+    if (subject && !wbFile.name.includes(subject) && !result.members.some(x => x.name === subject)) {
+      result.warnings.unshift(`요청한 고객(${subject}님)과 파일(${wbFile.name})이 맞지 않는 것 같습니다. 파일을 확인하세요.`);
+    }
+    const LABEL = { before: '전', after: '후', diff: '차이' };
+    result.captures = [];
+    for (const mb of result.members) {
+      for (const k of ['before', 'after', 'diff']) {
+        if (!mb.sheets[k]) continue;
+        const r = await capture.renderRange(wbFile.buffer, { sheet: mb.sheets[k], range: 'print' });
+        result.captures.push({ member: mb.name, kind: LABEL[k], sheet: r.sheet, range: r.range, html: r.html, fileName: `${mb.name}님_보장분석_${LABEL[k]}_${today().slice(2).replace(/-/g, '')}.png` });
+      }
+    }
+    result.source = wbFile.name;
+    return send(res, 200, result);
+  }
+  if (p === '/api/closing-config' && m === 'PUT') {
+    const cur = store.read('closing');
+    const list = v => (Array.isArray(v) ? v : String(v || '').split(/[,，\n]/)).map(x => String(x).trim()).filter(Boolean);
+    const next = {
+      header: typeof body.header === 'string' ? body.header : cur.header,
+      greeting: typeof body.greeting === 'string' ? body.greeting : cur.greeting,
+      cardPayOk: body.cardPayOk != null ? list(body.cardPayOk) : cur.cardPayOk,
+      cardPayNo: body.cardPayNo != null ? list(body.cardPayNo) : cur.cardPayNo,
+    };
+    store.write('closing', next);
+    return send(res, 200, state());
+  }
+  if (p === '/api/closing-config/reset' && m === 'POST') { store.write('closing', store.readDefault('closing')); return send(res, 200, state()); }
 
   // 설정
   if (p === '/api/settings' && m === 'PUT') { mergeSettings(body); return send(res, 200, state()); }
