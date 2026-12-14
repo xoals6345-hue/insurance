@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>보험영업 기반관리</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>보험영업 기반관리</h1>
+    <nav class="tabs" role="tablist" aria-label="메뉴">
+      <button role="tab" data-view="dashboard" aria-selected="true">대시보드</button>
+      <button role="tab" data-view="customers">고객·파이프라인</button>
+      <button role="tab" data-view="activities">활동기록</button>
+      <button role="tab" data-view="coverage">보장점검</button>
+      <button role="tab" data-view="playbook">프로세스·화법</button>
+      <button role="tab" data-view="settings">목표·백업</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 대시보드 -->
+    <section class="view" id="view-dashboard">
+      <div id="dash-notice"></div>
+      <div class="grid cols-4" id="dash-stats"></div>
+      <div class="grid cols-2" style="margin-top:16px">
+        <div class="card">
+          <h2>오늘 할 일</h2>
+          <ul class="tasks" id="dash-tasks"></ul>
+        </div>
+        <div class="card">
+          <h2>이번 달 활동 목표 <span class="muted" id="dash-pace"></span></h2>
+          <div id="dash-kpi"></div>
+          <div class="toolbar" style="margin-top:12px" id="quick-acts"></div>
+        </div>
+        <div class="card">
+          <h2>단계별 전환율</h2>
+          <div class="table-wrap"><table id="dash-funnel"></table></div>
+        </div>
+        <div class="card">
+          <h2>유입경로별 성과</h2>
+          <div class="table-wrap"><table id="dash-sources"></table></div>
+          <p class="muted" style="margin-top:8px">계약이 잘 나오는 경로에 활동을 더 배분하세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 고객 -->
+    <section class="view" id="view-customers" hidden>
+      <div class="toolbar">
+        <input type="search" id="cust-search" placeholder="이름·연락처·직업·소개자·메모 검색" class="grow" aria-label="고객 검색">
+        <select id="cust-stage" aria-label="단계 필터"></select>
+        <button class="btn" id="cust-toggle">파이프라인 보기</button>
+        <button class="btn" id="cust-csv">CSV 내보내기</button>
+        <button class="btn primary" id="cust-add">+ 고객 추가</button>
+      </div>
+      <div class="card" id="cust-table-wrap">
+        <div class="table-wrap"><table id="cust-table"></table></div>
+      </div>
+      <div class="pipeline" id="cust-pipeline" hidden></div>
+    </section>
+
+    <!-- 활동기록 -->
+    <section class="view" id="view-activities" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <h2>활동 기록하기</h2>
+        <form id="act-form" class="form-grid">
+          <label>날짜 <input type="date" name="date" required></label>
+          <label>종류 <select name="type" required></select></label>
+          <label>고객 (선택) <select name="customerId"></select></label>
+          <label class="full">메모 <input name="memo" placeholder="통화 내용, 다음 약속 등"></label>
+          <div class="full"><button class="btn primary" type="submit">기록</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <h2 class="grow" style="margin:0">활동 내역</h2>
+          <input type="month" id="act-month" aria-label="조회 월">
+          <select id="act-type-filter" aria-label="종류 필터"></select>
+        </div>
+        <div id="act-summary" class="muted" style="margin-bottom:8px"></div>
+        <div class="table-wrap"><table id="act-table"></table></div>
+      </div>
+    </section>
+
+    <!-- 보장점검 -->
+    <section class="view" id="view-coverage" hidden>
+      <div class="toolbar">
+        <select id="cov-customer" aria-label="고객 선택" class="grow"></select>
+        <button class="btn" id="cov-print">인쇄 / PDF</button>
+      </div>
+      <div id="cov-body"></div>
+    </section>
+
+    <!-- 프로세스·화법 -->
+    <section class="view playbook" id="view-playbook" hidden>
+      <div class="grid cols-2">
+        <div>
+          <h2>영업 프로세스</h2>
+          <div id="pb-process"></div>
+          <h2 style="margin-top:20px">준법 체크</h2>
+          <div class="card"><ul id="pb-compliance"></ul></div>
+        </div>
+        <div>
+          <h2>화법</h2>
+          <div id="pb-scripts"></div>
+          <h2 style="margin-top:20px">메시지 템플릿</h2>
+          <div class="card">
+            <div class="toolbar"><label class="field grow">받는 고객 <select id="tpl-customer"></select></label></div>
+            <div id="pb-templates"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 설정 -->
+    <section class="view" id="view-settings" hidden>
+      <div class="grid cols-2">
+        <div class="card">
+          <h2>월 활동 목표</h2>
+          <p class="muted">처음엔 작게 잡고, 3개월 실적을 보고 조정하세요.</p>
+          <form id="goal-form" class="form-grid"></form>
+        </div>
+        <div class="card">
+          <h2>보장점검 권장 기준 (만원)</h2>
+          <p class="muted">고객 소득·부양가족에 따라 다릅니다. 내 기준으로 바꿔 쓰세요.</p>
+          <form id="rec-form" class="form-grid"></form>
+        </div>
+        <div class="card">
+          <h2>백업 · 복원</h2>
+          <p class="muted">데이터는 이 브라우저에만 저장됩니다. 브라우저 기록을 지우면 사라지니 주 1회 백업하세요.</p>
+          <div class="toolbar">
+            <button class="btn primary" id="backup-export">백업 파일 저장(JSON)</button>
+            <label class="btn">백업 불러오기<input type="file" id="backup-import" accept="application/json,.json" hidden></label>
+          </div>
+          <p class="muted" id="backup-info"></p>
+        </div>
+        <div class="card">
+          <h2>체험 · 초기화</h2>
+          <div class="toolbar">
+            <button class="btn" id="sample-load">예시 데이터 넣기</button>
+            <button class="btn danger" id="reset-all">전체 초기화</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 고객 편집 -->
+  <dialog id="cust-dialog">
+    <form id="cust-form" method="dialog">
+      <h2 id="cust-dialog-title">고객</h2>
+      <div class="form-grid">
+        <label>이름* <input name="name" required autocomplete="off"></label>
+        <label>연락처 <input name="phone" inputmode="tel" placeholder="010-0000-0000"></label>
+        <label>생년월일 <input type="date" name="birth"></label>
+        <label>성별 <select name="gender"><option value="">-</option><option>남</option><option>여</option></select></label>
+        <label>직업 <input name="job"></label>
+        <label>유입경로 <select name="source"></select></label>
+        <label>소개자 <input name="referrer" list="referrer-list"></label>
+        <label>단계 <select name="stage"></select></label>
+        <label>다음 연락일 <input type="date" name="nextContact"></label>
+        <label>월 보험료(원, 계약 시) <input type="number" name="premium" min="0" step="1000"></label>
+        <label>계약일 <input type="date" name="contractDate"></label>
+        <label>태그 (쉼표 구분) <input name="tags" placeholder="가족력, 자영업"></label>
+        <label class="full">메모 <textarea name="memo" placeholder="가족관계, 관심사, 걱정하는 위험, 병력 여부(고지 필요 여부만)"></textarea></label>
+      </div>
+      <datalist id="referrer-list"></datalist>
+      <div class="errors" id="cust-errors"></div>
+      <div id="cust-extra"></div>
+      <div class="actions">
+        <button class="btn danger" type="button" id="cust-delete">삭제</button>
+        <span style="flex:1"></span>
+        <button class="btn" type="button" id="cust-cancel">닫기</button>
+        <button class="btn primary" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/playbook.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
