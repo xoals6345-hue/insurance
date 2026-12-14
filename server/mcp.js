@@ -195,10 +195,10 @@ server.registerTool('closing_followup', {
     pdfPaths: z.array(z.string()).optional().describe('새로 가입한 보험의 가입제안서·증권 PDF 경로들'),
     customer: z.string().optional().describe('요청한 고객 이름 (파일과 맞는지 확인용)'),
     outputDir: z.string().optional().describe('이미지를 저장할 폴더 (기본: 데이터 폴더/outputs/OOO님가정_후속조치_YYMMDD)'),
-    기준월: z.string().optional().describe('예: 26.11 (기본: 이번 달)'),
-    계약일: z.string().optional().describe('새 계약의 실제 계약일 YYYY-MM-DD (가입제안서 날짜와 다를 때)'),
+    baseMonth: z.string().optional().describe('기준월. 예: 26.11 (기본: 이번 달)'),
+    contractDate: z.string().optional().describe('새 계약의 실제 계약일 YYYY-MM-DD (가입제안서 날짜와 다를 때)'),
   },
-}, wrap(async ({ path: p, pdfPaths, customer, outputDir, 기준월, 계약일 }) => {
+}, wrap(async ({ path: p, pdfPaths, customer, outputDir, baseMonth, contractDate }) => {
   const { abs, buffer } = readLocal(p, ['.xlsx', '.xlsm']);
   const pdfs = [];
   for (const pp of pdfPaths || []) {
@@ -206,8 +206,8 @@ server.registerTool('closing_followup', {
     pdfs.push({ name: path.basename(f.abs), extracted: await extract.readPdf(f.buffer) });
   }
   const vars = {};
-  if (기준월) vars.기준월 = 기준월;
-  if (계약일) vars.계약일 = 계약일;
+  if (baseMonth) vars.기준월 = baseMonth;
+  if (contractDate) vars.계약일 = contractDate;
   const r = await closing.build({ workbook: buffer, pdfs, config: store.read('closing'), today: today(), vars });
   if (customer && !path.basename(abs).includes(customer) && !r.members.some(m => m.name === customer)) {
     r.warnings.unshift(`요청한 고객(${customer}님)과 파일(${path.basename(abs)})이 맞지 않는 것 같습니다.`);
