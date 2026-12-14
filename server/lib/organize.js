@@ -77,6 +77,7 @@ function transform(value, type) {
     case 'won': { const n = parseKoreanMoney(v); return n == null ? '' : Math.round(n); }
     case 'manwon': { const n = parseKoreanMoney(v); return n == null ? '' : Math.round(n / 1e4 * 100) / 100; }
     case 'phone': return toPhone(v);
+    case 'coverage': return cleanCoverageName(v);
     case 'date': return v === '' ? '' : toDateString(v);
     case 'gender': {
       const s = String(v).trim();
@@ -88,6 +89,16 @@ function transform(value, type) {
       if (v instanceof Date) return toDateString(v);
       return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v;
   }
+}
+
+// 담보·상품명 정리: 무배당/버전표기/(해약환급금…) 꼬리 제거. 줄바꿈으로 잘린 꼬리도 지움
+function cleanCoverageName(v) {
+  let s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  s = s.replace(/^\(?무\)?\s*배당\s*|^\(무\)\s*/, '');
+  s = s.replace(/\((?:해약|무해약|저해약|납입면제|갱신|비갱신|세만기|년만기)[^)]*\)?.*$/, '');
+  s = s.replace(/\(\s*\d+(?:\.\d+)+\s*\)/g, '');
+  s = s.replace(/[_\s(]+$/, '');
+  return s.trim();
 }
 
 const norm = s => String(s == null ? '' : s).replace(/[\s_\-·.()\[\]]/g, '').toLowerCase();
@@ -156,6 +167,15 @@ function compile(pattern, flags) {
   }
 }
 
+// pattern 은 문자열 또는 배열(앞에서부터 처음 맞는 것 사용)
+function matchFirst(text, pattern, flags) {
+  for (const p of [].concat(pattern || [])) {
+    const m = text.match(compile(p, flags));
+    if (m) return m;
+  }
+  return null;
+}
+
 function organizePdf(rule, extracted, fileName) {
   const pr = rule.pdf || {};
   const warnings = [];
@@ -167,7 +187,7 @@ function organizePdf(rule, extracted, fileName) {
   Object.entries(pr.fields || {}).forEach(([name, f]) => {
     if (f.from === 'fileName') { docValues[name] = fileName || ''; return; }
     if (f.value != null) { docValues[name] = f.value; return; }
-    const m = text.match(compile(f.pattern, 'm'));
+    const m = matchFirst(text, f.pattern, 'm');
     const raw = m ? (m.groups && m.groups.value != null ? m.groups.value : (m[1] != null ? m[1] : m[0])) : '';
     if (!m && f.required) warnings.push(`"${name}" 값을 문서에서 찾지 못했습니다.`);
     docValues[name] = transform(raw, f.type);
@@ -176,18 +196,34 @@ function organizePdf(rule, extracted, fileName) {
   const rows = [];
   if (pr.items && pr.items.pattern) {
     const it = pr.items;
-    const re = compile(it.pattern, '');
+    const res = [].concat(it.pattern).map(p => compile(p, ''));
+    // 표 칸 안에서 줄바꿈된 행: 이 패턴에 맞는 줄은 바로 앞 줄(항목이 아닌 줄)을 앞에 붙여 읽음
+    const joinRe = it.joinPrevious ? compile(it.joinPrevious, '') : null;
+    const joinIf = it.joinPreviousIf ? compile(it.joinPreviousIf, '') : null;
+    const coalesce = it.coalesce || {};
     const include = (it.include || []).map(s => compile(s, ''));
     const exclude = (it.exclude || []).map(s => compile(s, ''));
     const types = it.types || {};
     const seen = new Set();
-    lines.forEach(line => {
-      if (include.length && !include.some(r => r.test(line))) return;
-      if (exclude.some(r => r.test(line))) return;
-      const m = line.match(re);
-      if (!m || !m.groups) return;
+    let prevUnmatched = null;
+    lines.forEach(orig => {
+      let line = orig;
+      if (joinRe && prevUnmatched != null && joinRe.test(orig) && (!joinIf || joinIf.test(prevUnmatched))) {
+        line = prevUnmatched + ' ' + orig;
+      }
+      const skip = (include.length && !include.some(r => r.test(line))) || exclude.some(r => r.test(line));
+      let m = null;
+      if (!skip) for (const re of res) { m = line.match(re); if (m && m.groups) break; m = null; }
+      if (!m) { prevUnmatched = orig; return; }
+      prevUnmatched = null;
+      const groups = Object.assign({}, m.groups);
+      Object.entries(coalesce).forEach(([k, srcs]) => {
+        const hit = [].concat(srcs).map(x => groups[x]).find(v => v != null && v !== '');
+        [].concat(srcs).forEach(x => { if (x !== k) delete groups[x]; });
+        groups[k] = hit == null ? '' : hit;
+      });
       const row = Object.assign({}, docValues);
-      Object.entries(m.groups).forEach(([k, v]) => { row[k] = transform(v == null ? '' : v, types[k]); });
+      Object.entries(groups).forEach(([k, v]) => { row[k] = transform(v == null ? '' : v, types[k]); });
       const key = JSON.stringify(row);
       if (it.dedupe !== false && seen.has(key)) return;
       seen.add(key);
@@ -335,11 +371,13 @@ function validateRule(rule) {
   if (rule.input === 'pdf' && !(rule.pdf && (rule.pdf.fields || rule.pdf.items))) errs.push('pdf.fields 또는 pdf.items 를 넣으세요.');
   const patterns = [];
   if (rule.pdf) {
-    Object.values(rule.pdf.fields || {}).forEach(f => f.pattern && patterns.push(f.pattern));
-    if (rule.pdf.items) patterns.push(rule.pdf.items.pattern, ...(rule.pdf.items.include || []), ...(rule.pdf.items.exclude || []));
+    Object.values(rule.pdf.fields || {}).forEach(f => f.pattern && patterns.push(...[].concat(f.pattern)));
+    const it = rule.pdf.items;
+    if (it) patterns.push(...[].concat(it.pattern || []), ...(it.include || []), ...(it.exclude || []), it.joinPrevious, it.joinPreviousIf);
   }
   patterns.filter(Boolean).forEach(p => { try { new RegExp(p); } catch (e) { errs.push(`정규식 오류: ${p}`); } });
   return errs;
 }
 
-module.exports = { organize, writeExcel, parseKoreanMoney, transform, toDateString, toPhone, validateRule, columnsOf };
+module.exports = {
+  cleanCoverageName, organize, writeExcel, parseKoreanMoney, transform, toDateString, toPhone, validateRule, columnsOf };

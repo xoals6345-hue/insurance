@@ -70,6 +70,50 @@ test('PDF → 계약 요약 (파일당 1줄)', async () => {
   assert.equal(res.objects[0].월보험료, 87400);
 });
 
+test('가입제안서 계약사항 표: 줄바꿈된 특약명 이어 읽기 · 꼬리 정리 · 요약 필드', () => {
+  // 실제 가입제안서의 줄 모양을 본뜬 가상 문서 (실존 고객 아님)
+  const lines = [
+    '계약자 홍길동님을 위한',
+    '피보험자  홍*동  ( 상령일 2027-03-15 )',
+    '합계보험료  33,330원',
+    '보험기간  2026-12-01 부터 2046-12-01 까지',
+    '홍*동  성명  홍*동  성별  남자  가입나이  52',
+    '계약사항',
+    '구분  상품명  피보험자',
+    '주계약 무배당튼튼간편건강보험(3.5.5)(해약환급금미지급형_갱신형)  홍*동  1,000 20년 20년 월납  330',
+    '무배당간편고지통합암수술특약(3.5.5)(해약환급금미지급형_갱신',
+    '특약  홍*동  2,000 20년 20년 월납  12,000',
+    '형)',
+    '특약 무배당간편고지뇌혈관진단특약(3.5.5)(해약환급금미지급형_갱신형)  홍*동  1,000 20년 20년 월납  21,000',
+    '납입보험료  33,330',
+    '예시보험주식회사 www.example.com 예시생명',
+  ];
+  const extracted = { type: 'pdf', pages: [{ lines }] };
+  const res = organize.organize(rules.find(r => r.id === 'proposal-contract-table'), [{ name: '제안서.pdf', extracted }]);
+  assert.deepEqual(res.warnings, []);
+  assert.equal(res.rows.length, 3);
+  assert.deepEqual(res.objects.map(o => o.담보명), ['튼튼간편건강보험', '간편고지통합암수술특약', '간편고지뇌혈관진단특약']);
+  assert.deepEqual(res.objects.map(o => o.구분), ['주계약', '특약', '특약']);
+  assert.equal(res.objects[1].가입금액, 2000);
+  assert.equal(res.objects.reduce((a, o) => a + o.보험료, 0), 33330);
+  assert.equal(res.objects[0].계약자, '홍길동');
+  assert.equal(res.objects[0].피보험자, '홍*동');
+  assert.ok(res.headers.includes('가입금액(만원)'));
+
+  const sum = organize.organize(rules.find(r => r.id === 'policy-pdf-summary'), [{ name: '제안서.pdf', extracted }]).objects[0];
+  assert.equal(sum.상품명, '튼튼간편건강보험');
+  assert.equal(sum.피보험자, '홍*동');
+  assert.equal(sum.계약자, '홍길동');
+  assert.equal(sum.성별, '남');
+  assert.equal(sum.가입나이, 52);
+  assert.equal(sum.상령일, '2027-03-15');
+  assert.equal(sum.계약일, '2026-12-01');
+  assert.equal(sum.월보험료, 33330);
+
+  assert.equal(organize.cleanCoverageName('무배당간편고지비급여(전액본인부담포함)암직접치료특약(3.10.5)(해약'), '간편고지비급여(전액본인부담포함)암직접치료특약');
+  assert.equal(organize.cleanCoverageName('(무)든든종신보험(해약환급금 일부지급형)'), '든든종신보험');
+});
+
 test('엑셀 고객명단 → 표준 고객명단 (제목 행 자동 탐지, 중복·빈 이름 제거)', async () => {
   const ex = await extract.readExcel(await customerListXlsx());
   const res = organize.organize(rules.find(r => r.id === 'customer-list'), [{ name: '명단.xlsx', extracted: ex }]);
@@ -147,6 +191,38 @@ test('엑셀 고정 범위 캡처 → HTML (병합·서식·숨김열·표시형
   assert.equal(r.range, 'A1:C3');
   await assert.rejects(() => capture.renderRange(buf, { sheet: '없는시트', range: 'A1:B2' }), /시트를 찾지 못했습니다/);
   assert.throws(() => capture.parseRange('A1-B2'), /범위 형식/);
+});
+
+test('엑셀 표시 형식: 원·만원 꼬리, 만""원, 0 숨김, 음수 괄호, 천원 단위', () => {
+  const { formatNumber } = require('../server/lib/xlformat');
+  assert.equal(formatNumber(212910, '#,###"원"'), '212,910원');
+  assert.equal(formatNumber(2000, '#,###"만원"'), '2,000만원');
+  assert.equal(formatNumber(12000, '#,##0"만""원"'), '12,000만원');
+  assert.equal(formatNumber(0, '#,###"만원"'), '만원');
+  assert.equal(formatNumber(-1234.5, '#,##0_);[Red](#,##0)'), '(1,235)');
+  assert.equal(formatNumber(0, '#,##0;-#,##0;"-"'), '-');
+  assert.equal(formatNumber(0.256, '0.0%'), '25.6%');
+  assert.equal(formatNumber(1234567, '#,##0,"천원"'), '1,235천원');
+  assert.equal(formatNumber(30000000, '[$₩-412]#,##0'), '₩30,000,000');
+  assert.equal(formatNumber(3.5, 'General'), '3.5');
+});
+
+test('캡처: 결과 없는 수식 계산 · 제목 글자 넘침', async () => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('2. 보장분석표(후)');
+  const data = wb.addWorksheet('자료');
+  ws.getCell('B2').value = '홍길동';
+  ws.getCell('C2').value = '님 보장 분석표 - 아주 긴 제목이 오른쪽 빈 칸으로 넘쳐 보여야 함';
+  ws.getCell('B4').value = 3000; ws.getCell('C4').value = 2000;
+  ws.getCell('D4').value = { formula: 'SUM(B4:C4)' }; // 캐시된 결과 없음
+  ws.getCell('D4').numFmt = '#,###"만원"';
+  ws.getCell('B5').value = { formula: "자료!A1*2+ROUND(10/3,0)" };
+  data.getCell('A1').value = 50;
+  const buf = Buffer.from(await wb.xlsx.writeBuffer());
+  const r = await capture.renderRange(buf, { sheet: '보장분석표(후)', range: 'B2:E5' });
+  assert.match(r.html, /5,000만원/);
+  assert.match(r.html, />103</);
+  assert.match(r.html, /overflow:visible[^"]*">님 보장 분석표/);
 });
 
 test('캡처: 테마 색과 tint', () => {

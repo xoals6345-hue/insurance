@@ -4,6 +4,7 @@
  */
 'use strict';
 const { loadWorkbook, cellValue } = require('./extract');
+const { formatNumber, makeEvaluator } = require('./xlformat');
 
 // 기본 Office 테마 색 (theme 인덱스 0~9)
 const THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47'];
@@ -57,30 +58,19 @@ function esc(s) {
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
-// 표시 형식 간단 적용 (#,##0 / 0.0% / 날짜)
+// 표시 형식 적용. v 는 이미 계산된 값(수식이면 결과)
 function formatValue(v, numFmt) {
   v = cellValue(v);
+  if (v && typeof v === 'object' && v.error) return v.error === '#VALUE!' ? '' : v.error;
   if (v instanceof Date) {
-    const d = `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`;
-    if (numFmt && /yy.*m.*d|m.*d.*yy/i.test(numFmt) && /[년월일]/.test(numFmt)) return `${v.getUTCFullYear()}년 ${v.getUTCMonth() + 1}월 ${v.getUTCDate()}일`;
-    return d;
+    const y = v.getUTCFullYear(), m = v.getUTCMonth() + 1, d = v.getUTCDate();
+    const f = String(numFmt || '');
+    if (/[년월일]/.test(f)) return `${y}년 ${m}월 ${d}일`;
+    if (/yyyy\.mm\.dd|yyyy\\?\.mm/i.test(f)) return `${y}.${pad(m)}.${pad(d)}`;
+    if (/yy\/m|m\/d/i.test(f)) return `${y}/${pad(m)}/${pad(d)}`;
+    return `${y}-${pad(m)}-${pad(d)}`;
   }
-  if (typeof v === 'number') {
-    const fmt = numFmt || 'General';
-    if (/%/.test(fmt)) {
-      const dec = (fmt.match(/\.(0+)/) || [, ''])[1].length;
-      return (v * 100).toFixed(dec) + '%';
-    }
-    if (/#,##0|0,0/.test(fmt) || /[₩\\]/.test(fmt)) {
-      const dec = (fmt.split(';')[0].match(/\.(0+)/) || [, ''])[1].length;
-      const prefix = /₩|\[\$₩/.test(fmt) ? '₩' : '';
-      const suffix = (fmt.split(';')[0].match(/"([^"]*)"\s*$/) || [, ''])[1];
-      return prefix + v.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suffix;
-    }
-    const dec = (fmt.match(/^0\.(0+)$/) || [, null])[1];
-    if (dec) return v.toFixed(dec.length);
-    return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6);
-  }
+  if (typeof v === 'number') return formatNumber(v, numFmt);
   if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
   return v == null ? '' : String(v);
 }
@@ -136,6 +126,9 @@ async function renderRange(buffer, preset) {
     else rangeStr = 'A1:' + numToColLetter(Math.max(ws.columnCount, 1)) + Math.max(ws.rowCount, 1);
   }
   const R = parseRange(rangeStr);
+  const evaluator = makeEvaluator(wb, cellValue);
+  const isFormula = v => v && typeof v === 'object' && !(v instanceof Date) && ('formula' in v || 'sharedFormula' in v);
+  const valueOf = cell => (isFormula(cell.value) ? evaluator.cellResult(ws, Number(cell.row), Number(cell.col)) : cellValue(cell.value));
 
   // 병합 정보
   const merges = (ws.model.merges || []).map(parseRange);
@@ -171,15 +164,24 @@ async function renderRange(buffer, preset) {
       if (covered.has(key)) continue;
       const span = spanAt[key];
       const cell = span ? ws.getCell(...span.master.split(':').map(Number)) : row.getCell(c);
-      const raw = cellValue(cell.value);
-      const text = formatValue(cell.value, cell.numFmt || (cell.style && cell.style.numFmt));
+      const raw = valueOf(cell);
+      const text = formatValue(raw, cell.numFmt || (cell.style && cell.style.numFmt));
       let colspan = 1;
       if (span) {
         colspan = 0;
         for (let cc = c; cc < c + span.cols; cc++) if (visibleCols.has(cc)) colspan++;
       }
       const attrs = (span && span.rows > 1 ? ` rowspan="${span.rows}"` : '') + (colspan > 1 ? ` colspan="${colspan}"` : '');
-      tds.push(`<td${attrs} style="${cellCss(cell, typeof raw === 'number')}">${esc(text)}</td>`);
+      let css = cellCss(cell, typeof raw === 'number');
+      // 엑셀처럼 줄바꿈 없는 글자는 오른쪽 빈 칸으로 넘쳐 보이게
+      if (!span && typeof raw === 'string' && text && !/white-space:pre-wrap/.test(css) && /text-align:left/.test(css)) {
+        const next = row.getCell(c + 1);
+        const nextEmpty = c < R.c2 && !covered.has(r + ':' + (c + 1)) && !spanAt[r + ':' + (c + 1)] && (valueOf(next) === '' || valueOf(next) == null);
+        if (nextEmpty) css += ';overflow:visible;position:relative;z-index:1';
+        // 캡처 범위의 오른쪽 끝 칸이면 잘리지 않게 칸 안에서 줄바꿈
+        else if (c === R.c2) css += ';white-space:normal;word-break:keep-all';
+      }
+      tds.push(`<td${attrs} style="${css}">${esc(text)}</td>`);
     }
     trs.push(`<tr style="height:${hpx}px">${tds.join('')}</tr>`);
   }

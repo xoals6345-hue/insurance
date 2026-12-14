@@ -2,22 +2,32 @@
   {
     "id": "coverage-table",
     "category": "보장분석표",
-    "name": "보장분석표 전체 (A1:H54)",
-    "sheet": "first",
-    "range": "A1:H54",
+    "name": "보장분석표(전) 전체 (인쇄영역)",
+    "sheet": "보장분석표(전)",
+    "range": "print",
     "scale": 2,
     "filePath": "",
-    "note": "기존 54행 보장분석표 양식. 범위·시트는 내 양식에 맞게 고치세요."
+    "note": "기존 54행 양식의 \"1. 보장분석표(전)\" 시트. 인쇄 영역(B2:AG54 등)을 그대로 찍습니다. 가입 회사가 많으면 가로로 길어집니다."
   },
   {
     "id": "coverage-summary",
     "category": "보장분석표",
-    "name": "보장분석표 요약 (A1:H20)",
-    "sheet": "first",
-    "range": "A1:H20",
+    "name": "보장분석표(전) 합산만 (B2:D54) — 카톡용",
+    "sheet": "보장분석표(전)",
+    "range": "B2:D54",
     "scale": 2,
     "filePath": "",
-    "note": "카톡용으로 윗부분만"
+    "note": "담보명과 \"고객 보장합산\" 열만. 휴대폰에서 보기 좋습니다."
+  },
+  {
+    "id": "coverage-after",
+    "category": "보장분석표",
+    "name": "보장분석표(후) (인쇄영역)",
+    "sheet": "보장분석표(후)",
+    "range": "print",
+    "scale": 2,
+    "filePath": "",
+    "note": "리모델링 후 보장. 비어 있는 합계 수식도 계산해서 보여 줍니다."
   },
   {
     "id": "proposal-compare",
