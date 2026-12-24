@@ -8,7 +8,7 @@
 'use strict';
 const { loadWorkbook, cellValue } = require('./extract');
 const { makeEvaluator } = require('./xlformat');
-const { cleanCoverageName, organize } = require('./organize');
+const { cleanCoverageName, numberedCoverageName, organize } = require('./organize');
 const RULES = require('../defaults/rules.json');
 
 const KIND_RE = { before: /보장분석표\s*\(\s*전\s*\)/, after: /보장분석표\s*\(\s*후\s*\)/, diff: /보장\s*차이/ };
@@ -97,44 +97,120 @@ function parseCoverageSheet(ws, ev) {
     const premium = typeof pv === 'number' ? pv : Number(String(pv || '').replace(/[^\d.]/g, '')) || 0;
     const coverages = covRows
       .map(x => ({ label: x.label, cat: x.cat, value: val(x.r, c) }))
-      .filter(x => typeof x.value === 'number' ? x.value > 0 : text(x.value) !== '');
+      .filter(x => isCovered(x.value));
     columns.push({ company, product: productRow ? text(val(productRow, c)) : '', premium, coverages });
   }
   return { columns, sumPremium };
 }
 
 // ── 한 줄 요약 ("~ 위주!") ───────────────────────────────────
-const GROUPS = [
-  ['실손', x => /실비|실손/.test(x.cat + x.label)],
-  ['일상배상', x => /배상/.test(x.label)],
-  ['운전자', x => /운전자/.test(x.cat) || /교통사고|벌금|변호사/.test(x.label)],
-  ['암 진단비', x => /암/.test(x.label) && /진단/.test(x.label)],
-  ['암 치료비', x => /암/.test(x.label) && /치료|수술|일당/.test(x.label)],
-  ['뇌심 진단비', x => /^(뇌|심장)$/.test(x.cat) || /(뇌|심근|심장|허혈|부정맥).*진단/.test(x.label)],
-  ['뇌심 치료비', x => /뇌\s*,?\s*심/.test(x.label) || /뇌,심/.test(x.cat)],
-  ['수술비', x => /수술/.test(x.cat + x.label)],
-  ['후유장해', x => /후유장해/.test(x.label)],
-  ['사망', x => /사망/.test(x.label)],
-  ['골절', x => /골절|깁스|화상/.test(x.label)],
-  ['입원일당', x => /입원/.test(x.cat) || /입원\s*일당|간병/.test(x.label)],
+// 칸에 금액(숫자)이 있거나 "지원/가입/O" 같은 짧은 표시만 가입으로 본다.
+// "28년 이후 해지", "교통사고 한정"처럼 칸에 적어 둔 메모나 옆에서 넘친 설명 글은 가입이 아님.
+function isCovered(v) {
+  if (typeof v === 'number') return v > 0;
+  return /^(지원|가입|O|○|◯|V|✔|✔️|있음)$/i.test(text(v));
+}
+
+// 담보 하나를 종류·이름·크기로 분류. score = 금액 ÷ 그 종류의 보통 금액(만원)
+const DISEASES = [
+  ['유사암', /유사암|소액암/], ['암', /암/], ['뇌졸중', /뇌졸중/], ['뇌출혈', /뇌출혈/], ['뇌혈관', /뇌혈관/],
+  ['허혈성', /허혈/], ['심근경색', /심근/], ['부정맥', /부정맥/],
 ];
+function classify(x) {
+  const l = x.label.replace(/\s+/g, ''), cat = x.cat || '';
+  const v = typeof x.value === 'number' ? x.value : 0;
+  const r = (kind, name, base) => ({ kind, name, v, score: base ? v / base : 1 });
+  if (/실비|실손/.test(cat + l)) return r('실손', '실손');
+  if (/배상/.test(l)) return r('배상', '일상배상');
+  if (/운전자/.test(cat) || /교통사고|벌금|변호사/.test(l)) return Object.assign(r('운전자', '운전자'), { score: /교통사고처리/.test(l) ? 1.5 : 0.2 });
+  if (/진단/.test(l) && !/골절|화상/.test(l)) {
+    if (/외상성/.test(l)) return null;
+    const d = DISEASES.find(([, re]) => re.test(l));
+    if (d) return r('진단', d[0], d[0] === '유사암' ? 1500 : 1000);
+  }
+  if (/외상성뇌출혈/.test(l)) return null;
+  if (/중입자/.test(l)) return r('치료', '중입자', 3000);
+  if (/표적/.test(l)) return r('치료', '표적항암', 3000);
+  if (/항암방사선/.test(l)) return r('치료', '항암방사선', 3000);
+  if (/뇌,?심/.test(cat + l) && /치료/.test(l)) return r('치료', '뇌심 주요치료비', 1000);
+  if (/암/.test(l) && /주요치료|통합치료/.test(l)) return r('치료', '암주요치료비', 1000);
+  if (/암/.test(l) && /수술/.test(l)) return r('치료', '암 수술비', 300);
+  if (/사망/.test(l)) return r('상해', /질병/.test(l) ? '질병사망' : '상해사망', 5000);
+  if (/후유장해/.test(l)) return r('상해', /질병/.test(l) ? '질병후유장해' : '상해후유장해', 3000);
+  if (/수술/.test(cat + l)) return r('수술', /상해/.test(l) ? '상해 수술비' : /질병/.test(l) ? '질병 수술비' : '수술비', 150);
+  if (/입원일당|일당/.test(l)) return r('입원', '입원일당', 2);
+  if (/간병/.test(l)) return Object.assign(r('입원', '간병인'), { score: 0.3 });
+  if (/골절|깁스|화상/.test(l)) return Object.assign(r('골절', '골절·화상'), { score: Math.min(1, v / 300) });
+  return null;
+}
+
+function amountText(v) {
+  if (!(v > 0)) return '';
+  if (v >= 10000) return `${+(v / 10000).toFixed(1)}억`;
+  if (v >= 1000 && v % 1000 === 0) return `${v / 1000}천`;
+  return v.toLocaleString('en-US');
+}
+
+function joinNames(names, suffix) {
+  // "암·뇌졸중·심근경색 진단비" / 하나면 "암 진단비"
+  return names.join('·') + (suffix ? ' ' + suffix : '');
+}
 
 function summarize(coverages) {
-  const hits = new Map();
-  coverages.forEach(x => {
-    const g = GROUPS.find(([, test]) => test(x));
-    if (g) hits.set(g[0], (hits.get(g[0]) || 0) + 1);
-  });
-  if (!hits.size) return '';
-  if (hits.has('실손')) {
-    const parts = ['실손', '일상배상', '운전자'].filter(k => hits.has(k));
+  const items = coverages.map(classify).filter(Boolean);
+  if (!items.length) return '';
+  const kinds = new Set(items.map(i => i.kind));
+  if (kinds.has('실손')) {
+    const parts = ['실손', '일상배상', '운전자'].filter(k => k === '실손' || kinds.has(k === '일상배상' ? '배상' : k));
     return `${parts.join('·')}${parts.length === 3 ? '까지' : ' 포함'} 종합 보장!`;
   }
-  const order = GROUPS.map(g => g[0]);
-  const top = Array.from(hits.entries()).sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0])).slice(0, 2).map(e => e[0]);
-  // "암 진단비, 암 치료비" → "암 진단비·치료비"
-  if (top.length === 2 && top[0].split(' ')[0] === top[1].split(' ')[0]) return `${top[0]}·${top[1].split(' ')[1]} 위주!`;
-  return `${top.join(', ')} 위주!`;
+  // 종류별로 묶어 점수 합산, 이름은 금액 큰 순
+  const groups = new Map();
+  for (const i of items) {
+    const g = groups.get(i.kind) || { kind: i.kind, score: 0, names: new Map() };
+    g.score += i.score;
+    const n = g.names.get(i.name) || { name: i.name, v: 0, score: 0 };
+    n.v = Math.max(n.v, i.v); n.score += i.score;
+    g.names.set(i.name, n);
+    groups.set(i.kind, g);
+  }
+  const ranked = Array.from(groups.values()).filter(g => g.score > 0).sort((a, b) => b.score - a.score);
+  const all = ranked.length ? ranked : Array.from(groups.values());
+  // 두 번째 묶음은 어느 정도 비중이 있을 때만 붙임 (100만원 같은 기본 담보는 빼고)
+  const top = all.slice(0, 2).filter((g, i) => i === 0 || g.score >= Math.max(0.5, all[0].score * 0.15));
+  const phrase = g => {
+    const names = Array.from(g.names.values()).sort((a, b) => b.score - a.score);
+    switch (g.kind) {
+      case '진단': {
+        const main = names.filter(n => n.name !== '유사암');
+        const list = (main.length ? main : names).slice(0, 3);
+        if (list.length === 1) {
+          const sim = names.find(n => n.name === '유사암');
+          return `${list[0].name} 진단비 ${amountText(list[0].v)}` + (sim && list[0].name === '암' ? `, 유사암 ${amountText(sim.v)}` : '');
+        }
+        const order = DISEASES.map(d => d[0]);
+        return joinNames(list.map(n => n.name).sort((a, b) => order.indexOf(a) - order.indexOf(b)), '진단비');
+      }
+      case '치료': {
+        const brainHeart = names.some(n => n.name === '뇌심 주요치료비');
+        const cancer = names.filter(n => n.name !== '뇌심 주요치료비' && n.name !== '암 수술비');
+        if (brainHeart && cancer.length) {
+          const extra = cancer.find(n => n.name === '중입자' || n.name === '표적항암');
+          return `암·뇌심 ${cancer.some(n => n.name === '암주요치료비') ? '주요' : ''}치료비` + (extra ? `, ${extra.name}` : '');
+        }
+        if (brainHeart) return '뇌심 주요치료비';
+        return joinNames(cancer.slice(0, 2).map(n => n.name)) || names[0].name;
+      }
+      case '상해': return joinNames(names.slice(0, 2).map(n => n.name));
+      case '수술': return names.length > 1 ? '수술비' : names[0].name;
+      case '입원': return names.map(n => n.name).join('·');
+      default: return names[0].name;
+    }
+  };
+  const phrases = top.map(phrase);
+  // 첫 묶음이 이미 두 가지(쉼표)를 말하면, 운전자처럼 따로 알려야 할 것만 덧붙임
+  if (phrases.length === 2 && phrases[0].includes(',') && top[1].kind !== '운전자') phrases.pop();
+  return `${phrases.join(', ')} 위주!`;
 }
 
 // ── 구성원별 월 납부 보험료 ──────────────────────────────────
@@ -184,38 +260,93 @@ function addYears(iso, n) {
 }
 const yymmdd = iso => (iso ? iso.slice(2).replace(/-/g, '.') : '');
 
+// 메리츠식 담보 줄: "71 갱신형 뇌혈관질환진단및치료비Ⅱ[뇌혈관질환진단비Ⅱ](31간편가입)"
+const NUMBERED_COVERAGE = /^\d{1,3}\s+(?!\d)(?:갱신형\s*)?[가-힣A-Za-z(]/;
+// 가입제안서·증권 첫 장에서 상품명·계약일·보험료
+function proposalBasics(lines) {
+  const out = {};
+  const prod = lines.find(l => /^\(무\)\s*\S/.test(l.trim()) && /보험/.test(l));
+  if (prod) out.product = prod.trim();
+  const flat = lines.join('\n');
+  const dm = flat.match(/계약사항\s*:[^\n]*?(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*~/);
+  if (dm) out.contractDate = `${dm[1]}-${dm[2].padStart(2, '0')}-${dm[3].padStart(2, '0')}`;
+  const pm = flat.match(/(?:^|\n)\s*(?:합계\s*)?보험료\s+([\d,]{4,})\s*원/);
+  if (pm) out.premium = Number(pm[1].replace(/,/g, ''));
+  return out;
+}
+
+// "(무) 메리츠통합간편건강보험(연만기형)2610(…)" → "메리츠통합간편건강보험"
+function shortProduct(name) {
+  return String(name || '').replace(/^\(무\)\s*/, '').replace(/\s+/g, '').replace(/\(.*$/, '').replace(/\d{4}$/, '') || String(name || '');
+}
+
 function extractTerms(extracted, opts = {}) {
-  const { contractDate, company, product } = opts;
+  const { company } = opts;
   const lines = extracted.pages.flatMap(p => p.lines);
   const compact = lines.join('').replace(/\s+/g, '');
-  const terms = { company: company || '', product: product || '', contractDate: contractDate || '', exempt: null, reduction: null, proposal: /가입설계|가입제안|상품설명서/.test(compact) };
+  const basics = proposalBasics(lines);
+  const contractDate = opts.contractDate || basics.contractDate || '';
+  const terms = { company: company || '', product: opts.product || shortProduct(basics.product), contractDate, premium: basics.premium || null, exempt: null, reduction: null, early: null, proposal: /가입설계|가입제안|상품설명서/.test(compact) };
 
-  const em = compact.match(/계약일(?:로)?부터그날을포함하여(\d+)일이지난날의다음날/);
-  if (em) terms.exempt = { days: Number(em[1]), target: /암보장개시일/.test(compact) ? '암' : '' };
+  // 담보별 덩어리 나누기 (라이나식 "(무)…특약(" / 메리츠식 번호 줄)
+  const blocks = [];
+  let cur = null, numbered = false;
+  lines.forEach((line, i) => {
+    const t = line.replace(/\s+/g, '');
+    const trimmed = line.trim();
+    let name = null;
+    if (/^(?:\(무\)|무배당).*(특약|보험)\(/.test(t) && !/임\*|\d+년\d+년/.test(t)) name = cleanCoverageName(t);
+    else if (NUMBERED_COVERAGE.test(trimmed) && !/^\d+(년|세|만|원|회|%|일|백|천|억)/.test(trimmed)) {
+      let raw = trimmed;
+      if ((raw.split('[').length !== raw.split(']').length || raw.split('(').length !== raw.split(')').length) && lines[i + 1]) raw += lines[i + 1].trim();
+      name = numberedCoverageName(raw);
+      numbered = true;
+    }
+    if (name) { cur = { name, text: '' }; blocks.push(cur); return; }
+    if (cur) cur.text += t;
+  });
 
-  // "계약일부터 1년이 지난 … 전일 이전" / "1년 이내" + "50%"
-  const re = /계약일(?:로)?부터(\d+)년(?:이지난[^()%]{0,20}?전일이전|이내|미만)[^%]{0,40}?(\d+)%/g;
+  // 면책 (암보장개시일 등): "(최초)계약일 (또는 부활일(효력회복일))부터 그 날을 포함하여 90일이 지난날의 다음날"
+  const EXEMPT = /(?:최초)?계약일(?:또는부활일\(효력회복일\))?(?:로)?부터그날을포함하여(\d+)일이지난날의다음날/;
+  // 메리츠는 '보험료 납입면제 사유'의 암보장개시일 설명이 앞 담보 밑에 붙어 나오므로, 담보 이름이 암 담보인 것만 봄
+  const exemptBlocks = blocks.filter(b => /보장개시일/.test(b.text) && EXEMPT.test(b.text) && /암/.test(b.name.replace(/유사암/g, '')));
+  const em = numbered ? (exemptBlocks[0] && exemptBlocks[0].text.match(EXEMPT)) : compact.match(EXEMPT);
+  if (em) terms.exempt = { days: Number(em[1]), target: /암(?:통합치료)?보장개시일/.test(numbered ? exemptBlocks.map(b => b.text).join('') : compact) ? '암' : '' };
+
+  // 감액: "계약일부터 1년이 지난 … 전일 이전 … 50%" (라이나) / "최초계약일부터 1년경과시점 전일 이전 … 50%" (메리츠)
+  const YEAR_RE = /계약일(?:로)?부터(\d+)년(?:이지난[^()%]{0,20}?전일이전|경과시점전일이[전내]|이내|미만)[^%]{0,60}?(\d+)%/g;
+  const DAY_RE = /계약일(?:로)?부터(\d+)일경과시점전일이전[^%]{0,40}?(\d+)%/;
   const counts = new Map();
   let m;
-  while ((m = re.exec(compact))) {
+  while ((m = YEAR_RE.exec(compact))) {
     const k = m[1] + '|' + m[2];
     counts.set(k, (counts.get(k) || 0) + 1);
   }
+  const allowed = (opts.coverageNames || []).map(n => cleanCoverageName(n));
+  const pick = names => (allowed.length && !numbered ? names.filter(n => allowed.includes(n)) : names).map(n => n.replace(/^간편고지/, ''));
   if (counts.size) {
     const [years, pct] = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0][0].split('|').map(Number);
-    // 감액 문구가 들어 있는 특약 이름 모으기
-    const names = [];
-    let current = '';
-    const flat = lines.map(l => l.replace(/\s+/g, ''));
-    flat.forEach((t, i) => {
-      if (/^(?:\(무\)|무배당).*(특약|보험)\(/.test(t) && !/임\*|\d+년\d+년/.test(t)) current = cleanCoverageName(t);
-      else if (current && t.includes(pct + '%') && flat.slice(Math.max(0, i - 2), i + 1).join('').includes(years + '년')) {
-        if (!names.includes(current)) names.push(current);
-      }
-    });
-    const allowed = (opts.coverageNames || []).map(n => cleanCoverageName(n));
-    const picked = allowed.length ? names.filter(n => allowed.includes(n)) : names;
-    terms.reduction = { years, pct, coverages: picked.map(n => n.replace(/^간편고지/, '')) };
+    let names = [];
+    if (numbered) {
+      names = blocks.filter(b => { YEAR_RE.lastIndex = 0; const x = YEAR_RE.exec(b.text); return x && Number(x[1]) === years; }).map(b => b.name);
+    } else {
+      // 감액 문구가 들어 있는 특약 이름 모으기 (줄 단위: "N년"이 현재 줄이나 위 2줄 안에 있어야 함)
+      let current = '';
+      const flat = lines.map(l => l.replace(/\s+/g, ''));
+      flat.forEach((t, i) => {
+        if (/^(?:\(무\)|무배당).*(특약|보험)\(/.test(t) && !/임\*|\d+년\d+년/.test(t)) current = cleanCoverageName(t);
+        else if (current && t.includes(pct + '%') && flat.slice(Math.max(0, i - 2), i + 1).join('').includes(years + '년')) {
+          if (!names.includes(current)) names.push(current);
+        }
+      });
+    }
+    terms.reduction = { years, pct, coverages: pick(Array.from(new Set(names))) };
+  }
+  // 메리츠: "최초계약일부터 90일경과시점 전일 이전 진단시 … (가입금액의 10%)"
+  const dm = compact.match(DAY_RE);
+  if (dm) {
+    const names = blocks.filter(b => DAY_RE.test(b.text)).map(b => b.name);
+    terms.early = { days: Number(dm[1]), pct: Number(dm[2]), coverages: Array.from(new Set(names)) };
   }
   if (terms.contractDate) {
     if (terms.exempt) {
@@ -223,14 +354,19 @@ function extractTerms(extracted, opts = {}) {
       terms.exempt.start = addDays(terms.contractDate, terms.exempt.days);
     }
     if (terms.reduction) terms.reduction.until = addDays(addYears(terms.contractDate, terms.reduction.years), -1);
+    if (terms.early) terms.early.until = addDays(terms.contractDate, terms.early.days - 1);
   }
   return terms;
+}
+
+function shortList(names, max = 5) {
+  return names.length > max ? `${names.slice(0, max).join(', ')} 외 ${names.length - max}개` : names.join(', ');
 }
 
 function termsBlock(list) {
   const out = ['✔️감액·면책 기간 안내!!', ''];
   list.forEach(t => {
-    out.push(`ㅡ${[t.company, t.product].filter(Boolean).join(' ')}${t.contractDate ? ` (계약일 ${yymmdd(t.contractDate)})` : ''}`);
+    out.push(`ㅡ${[t.company, t.label || t.product].filter(Boolean).join(' ')}${t.contractDate ? ` (계약일 ${yymmdd(t.contractDate)})` : ''}`);
     if (t.exempt) {
       out.push(`-면책기간: ${t.contractDate ? `${yymmdd(t.contractDate)} ~ ${yymmdd(t.exempt.until)} ` : ''}(${t.exempt.days}일)`);
       out.push(` → ${t.exempt.start ? yymmdd(t.exempt.start) + '부터 ' : ''}${t.exempt.target ? t.exempt.target + ' ' : ''}보장 시작!`);
@@ -238,9 +374,13 @@ function termsBlock(list) {
     if (t.reduction) {
       out.push(`-감액기간: ${t.contractDate ? `${yymmdd(t.contractDate)} ~ ${yymmdd(t.reduction.until)} ` : ''}(${t.reduction.years}년)`);
       out.push(` → 이 기간 청구 시 ${t.reduction.pct}%만 지급!`);
-      if (t.reduction.coverages.length) out.push(` (해당: ${t.reduction.coverages.join(', ')})`);
+      if (t.reduction.coverages.length) out.push(` (해당: ${shortList(t.reduction.coverages)})`);
     }
-    if (!t.exempt && !t.reduction) out.push('-문서에서 감액·면책 문구를 찾지 못했습니다. 증권에서 확인해 주세요.');
+    if (t.early) {
+      out.push(`-${t.early.days}일 이내: ${t.contractDate ? `${yymmdd(t.contractDate)} ~ ${yymmdd(t.early.until)} ` : ''}청구 시 ${t.early.pct}%만 지급!`);
+      if (t.early.coverages.length) out.push(` (해당: ${shortList(t.early.coverages)})`);
+    }
+    if (!t.exempt && !t.reduction && !t.early) out.push('-감액·면책 기간 없음 (문서에 해당 문구가 없습니다. 증권에서 한 번 확인해 주세요)');
     out.push('');
   });
   return out.join('\n').trimEnd();
@@ -295,19 +435,45 @@ async function build(opts) {
     if (sheet.sumPremium != null && Math.round(sheet.sumPremium) !== Math.round(p.total)) warnings.push(`${m.name}님: 회사별 보험료를 더한 값(${won(p.total)}원)이 엑셀 합산 칸(${won(sheet.sumPremium)}원)과 다릅니다. 확인해 주세요.`);
     if (p.paidUp) warnings.push(`${m.name}님: 보험료가 비어 있는(납입완료 등) 계약 ${p.paidUp}건은 월 납부 목록에서 뺐습니다.`);
     blocks.push(premiumBlock(m.name, p));
+    // (전)→(후) 바뀐 계약: 새로 든 것·없어진 것
+    const before = m.sheets.before && basis === '후' ? parseCoverageSheet(wb.getWorksheet(m.sheets.before), ev) : null;
+    if (before) {
+      const key = c => shortCompany(c.company) + '|' + c.product.replace(/\s+/g, '') + '|' + Math.round(c.premium);
+      const bk = new Set(before.columns.map(key)), ak = new Set(sheet.columns.map(key));
+      m.changes = {
+        added: sheet.columns.filter(c => c.premium > 0 && !bk.has(key(c))).map(c => ({ company: shortCompany(c.company), product: c.product, premium: c.premium })),
+        removed: before.columns.filter(c => c.premium > 0 && !ak.has(key(c))).map(c => ({ company: shortCompany(c.company), product: c.product, premium: c.premium })),
+      };
+    }
   });
+  const added = members.flatMap(m => (m.changes ? m.changes.added.map(a => Object.assign({ member: m.name }, a)) : []));
 
   // 감액·면책
+  const proposalFiles = [];
   const terms = (opts.pdfs || []).map(f => {
     const sum = organize(RULES.find(r => r.id === 'policy-pdf-summary'), [f]).objects[0] || {};
     const table = organize(RULES.find(r => r.id === 'proposal-contract-table'), [f]).objects.map(o => o.담보명);
     const t = extractTerms(f.extracted, { contractDate: vars.계약일 || sum.계약일, company: sum.보험사, product: sum.상품명, coverageNames: table });
-    if (t.proposal && !vars.계약일) warnings.push(`${f.name}: 가입제안서 기준 날짜입니다. 실제 계약일은 증권에서 확인하고, 다르면 "계약일=YYYY-MM-DD"로 다시 만드세요.`);
+    if (t.proposal && !vars.계약일) proposalFiles.push(f.name);
     if (!t.contractDate) warnings.push(`${f.name}: 계약일을 찾지 못했습니다. "계약일=YYYY-MM-DD"로 알려 주세요.`);
     return t;
   });
+  if (proposalFiles.length) warnings.push(`가입제안서 기준 날짜입니다 (${proposalFiles.join(', ')}). 실제 계약일은 증권에서 확인하고, 다르면 "계약일=YYYY-MM-DD"로 다시 만드세요.`);
+  // PDF ↔ (후)의 새 계약 짝짓기: 같은 보험사 중 보험료가 가장 가까운 것
+  const used = new Set();
+  terms.forEach((t, i) => {
+    const cands = added.filter((a, j) => !used.has(j) && sameCompany(a.company, t.company || ''));
+    if (!cands.length) return;
+    const best = cands.slice().sort((a, b) => Math.abs(a.premium - (t.premium || 0)) - Math.abs(b.premium - (t.premium || 0)))[0];
+    used.add(added.indexOf(best));
+    t.label = best.product;
+    t.matched = best;
+    if (t.premium && Math.abs(best.premium - t.premium) > best.premium * 0.02) warnings.push(`${opts.pdfs[i].name}: PDF 보험료 ${won(t.premium)}원 ≠ 보장분석표(후) ${best.company} ${best.product} ${won(best.premium)}원 — 같은 계약(최종 설계안)이 맞는지 확인해 주세요.`);
+  });
+  const missingPdf = added.filter((a, j) => !used.has(j));
   if (terms.length) blocks.push(termsBlock(terms));
-  else warnings.push('감액·면책 기간: 새로 가입한 보험의 가입제안서나 증권 PDF를 함께 넣으면 날짜까지 계산해 넣습니다.');
+  if (missingPdf.length) warnings.push(`감액·면책: 새로 가입한 계약 ${missingPdf.length}건(${missingPdf.map(a => `${a.company} ${a.product}`).join(', ')})의 가입제안서·증권 PDF가 없습니다. 넣으면 날짜까지 계산합니다.`);
+  else if (!terms.length) warnings.push('감액·면책 기간: 새로 가입한 보험의 가입제안서나 증권 PDF를 함께 넣으면 날짜까지 계산해 넣습니다.');
 
   const rep = vars.대표이름 || members[0].name;
   const today = opts.today || new Date().toISOString().slice(0, 10);
@@ -322,7 +488,7 @@ async function build(opts) {
 
   return {
     representative: rep,
-    members: members.map(m => ({ name: m.name, sheets: m.sheets, basis: m.basis, premiums: m.premiums && { total: m.premiums.total, cardTotal: m.premiums.cardTotal, items: m.premiums.items.map(g => ({ company: g.company, count: g.count, premium: g.premium, cardPay: g.cardPay, summary: g.summary })) } })),
+    members: members.map(m => ({ name: m.name, sheets: m.sheets, basis: m.basis, changes: m.changes || null, premiums: m.premiums && { total: m.premiums.total, cardTotal: m.premiums.cardTotal, items: m.premiums.items.map(g => ({ company: g.company, count: g.count, premium: g.premium, cardPay: g.cardPay, summary: g.summary })) } })),
     terms,
     notice,
     greeting,
@@ -330,4 +496,4 @@ async function build(opts) {
   };
 }
 
-module.exports = { build, extractTerms, summarize, shortCompany, cardPayOf, parseCoverageSheet };
+module.exports = { isCovered, classify, proposalBasics, shortProduct, build, extractTerms, summarize, shortCompany, cardPayOf, parseCoverageSheet };

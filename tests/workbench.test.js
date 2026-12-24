@@ -311,7 +311,7 @@ test('클로징 후속조치: 가정 구성원별 월 납부 보험료 · 카드
   assert.equal(hong.total, 165000);
   assert.equal(hong.cardTotal, 110000);
   assert.equal(hong.items[0].summary, '실손·일상배상·운전자까지 종합 보장!');
-  assert.equal(hong.items[1].summary, '암 진단비·치료비 위주!');
+  assert.equal(hong.items[1].summary, '암 진단비 3천, 항암방사선 위주!');
 
   assert.match(r.notice, /^😊홍길동님 가정 보장분석표 \(26\.11ver\)/);
   assert.match(r.notice, /#통원서류/);
@@ -335,6 +335,10 @@ test('클로징 후속조치: 가정 구성원별 월 납부 보험료 · 카드
   assert.ok(r.warnings.some(w => w.includes('납입완료')));
   assert.ok(r.warnings.some(w => w.includes('가입제안서 기준 날짜')));
   assert.ok(r.warnings.some(w => w.includes('김영희님: 보장분석표(후)') === false));
+
+  // (전)→(후) 바뀐 계약
+  assert.deepEqual(r.members[0].changes.removed.map(c => c.company), ['가나생명']);
+  assert.equal(r.members[0].changes.added.length, 5);
 
   // (후)가 비어 있으면 (전) 기준 + 경고
   const empty = await coverageWorkbook([{ name: '홍길동', before: [{ company: '가나생명', premium: 50000 }], after: [] }]);
@@ -523,4 +527,83 @@ test('데이터 저장소: 기본값 읽기, 파일 이름 정리', () => {
   assert.equal(store.read('customers')[0].name, 'a');
   assert.equal(store.safeName('../../etc/passwd'), 'passwd');
   assert.equal(store.safeName('a:b?.xlsx'), 'a_b_.xlsx');
+});
+
+test('클로징: 칸 메모는 가입으로 안 봄 · 금액 기준 한 줄 요약', () => {
+  const closing = require('../server/lib/closing');
+  assert.equal(closing.isCovered('28년 이후 해지'), false);
+  assert.equal(closing.isCovered('지원'), true);
+  assert.equal(closing.isCovered(0), false);
+  const cov = (cat, label, value) => ({ cat, label, value });
+  assert.equal(closing.summarize([cov('암', '일반암 진단비', 4000), cov('암', '소액암(유사암) 진단비', 1600)]), '암 진단비 4천, 유사암 1,600 위주!');
+  assert.equal(closing.summarize([cov('암', '일반암 진단비', 3000), cov('뇌', '뇌졸중 진단비', 1000), cov('심장', '급성심근경색 진단비', 1000), cov('사망', '상해 사망 보험금', 100)]), '암·뇌졸중·심근경색 진단비 위주!');
+  assert.equal(closing.summarize([cov('후유장해', '일반 상해 후유장해(3%~)', 8000), cov('사망', '상해 사망 보험금', 8000), cov('골절', '골절진단비', 50)]), '상해후유장해·상해사망 위주!');
+  assert.equal(closing.summarize([cov('암', '암주요치료비', 2000), cov('뇌,심', '뇌,심주요치료비', 3000), cov('암', '표적항암약물치료비', 2900)]), '암·뇌심 주요치료비, 표적항암 위주!');
+});
+
+test('클로징: 메리츠식 가입제안서(번호 담보 줄)에서 계약일·감액·90일 단계', () => {
+  const closing = require('../server/lib/closing');
+  const lines = [
+    '고객님을 위한 가입제안서',
+    '(무) 예시간편건강보험2610 (해약환급금미지급형)',
+    '보험료  43,740 원',
+    '계약사항 : 20년납 20년만기 | 월납 | 자동이체 | 2026년 11월 16일 ~2046년 11월 16일 24시 (20년)',
+    '1 갱신형 일반상해사망(315간편가입)[기본계약]  20년/ 20년',
+    '1백만원  85',
+    '71 갱신형 뇌혈관질환진단및치료비Ⅱ[뇌혈관질환진단비Ⅱ](31간편가입)',
+    '- 최초계약일부터 90일경과시점 전일 이전 진단시 30만원(가입금액의 10%) 지급  20년/ 20년',
+    '- 최초계약일부터 90일경과시점 이후 최초계약일부터 1년경과시점 전일 이전 진단  3백만원  11,442',
+    '시 1백50만원(가입금액의 50%) 지급',
+    '① 암보장개시일 이후 암(유사암제외)으로 진단확정되었을 경우',
+    '※ 암보장개시일 : 최초계약일 또는 부활일(효력회복일)부터 그 날을 포함하여 90일이 지난날의 다음날',
+  ];
+  const t = closing.extractTerms({ pages: [{ lines }] }, { company: '예시화재' });
+  assert.equal(t.contractDate, '2026-11-16');
+  assert.equal(t.product, '예시간편건강보험');
+  assert.equal(t.premium, 43740);
+  assert.equal(t.exempt, null); // 납입면제 설명의 암보장개시일은 암 담보가 아니므로 면책 아님
+  assert.deepEqual([t.reduction.years, t.reduction.pct, t.reduction.until, t.reduction.coverages], [1, 50, '2027-11-15', ['뇌혈관질환진단비Ⅱ']]);
+  assert.deepEqual([t.early.days, t.early.pct, t.early.until], [90, 10, '2027-02-13']);
+});
+
+test('금액: 천·백·십이 섞인 한글 금액', () => {
+  const { parseKoreanMoney: p } = require('../server/lib/organize');
+  assert.equal(p('1백50만원'), 1500000);
+  assert.equal(p('2천5백만원'), 25000000);
+  assert.equal(p('1억 5,000만원'), 150000000);
+  assert.equal(p('3,000만원'), 30000000);
+  assert.equal(p('안내참조'), null);
+});
+
+test('정리 규칙: 담보 줄과 금액 줄이 나뉜 가입제안서(번호 담보)', () => {
+  const { organize } = require('../server/lib/organize');
+  const rule = require('../server/defaults/rules.json').find(r => r.id === 'proposal-contract-table');
+  const lines = [
+    '예시화재', '계약자  홍길동', '계약사항 : 20년납 20년만기 | 월납 | 자동이체 | 2026년 12월 14일 ~2046년 12월 14일 24시 (20년)',
+    // 요약표 (한 줄)
+    '265 원격지사고시운반비용(자가용)  50만원  15',
+    // 상세표
+    '기본계약',
+    '1 갱신형 일반상해사망(315간편가입)[기본계약]  20년/ 20년',
+    '1백만원  85',
+    '선택계약',
+    '71 갱신형 뇌혈관질환진단및치료비Ⅱ[뇌혈관질환진단비Ⅱ](31간편가입)',
+    '- 최초계약일부터 90일경과시점 이후 최초계약일부터 1년경과시점 전일 이전 진단  3백만원  11,442',
+    '35  운전자용 자동차사고부상치료비(1-14급)[4-14급]  3,561',
+    '참조  [비갱신형]',
+    '36  ┗ 운전자용 자동차사고부상치료비(4급)  9백만원',
+    '81  자동차사고 변호사선임비용(Ⅲ)  223',
+    '5백만원',
+    // 같은 담보가 다시 나와도 한 번만
+    '265 원격지사고시운반비용(자가용)',
+    '50만원  15',
+  ];
+  const r = organize(rule, [{ name: '예시.pdf', extracted: { type: 'pdf', pages: [{ lines }] } }]);
+  assert.deepEqual(r.objects.map(o => [o.구분, o.담보명, o.가입금액, o.보험료, o.납입기간]), [
+    ['', '원격지사고시운반비용(자가용)', 50, 15, '20년'],
+    ['기본계약', '일반상해사망', 100, 85, '20년'],
+    ['선택계약', '뇌혈관질환진단비Ⅱ', 300, 11442, '20년'],
+    ['선택계약', '운전자용자동차사고부상치료비[4-14급]', '', 3561, '20년'],
+    ['선택계약', '자동차사고변호사선임비용(Ⅲ)', 500, 223, '20년'],
+  ]);
 });

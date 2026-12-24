@@ -287,7 +287,7 @@ server.registerTool('closing_followup', {
   fs.writeFileSync(path.join(dir, '인사_멘트.txt'), r.greeting + '\n');
   return text({
     folder: dir, images: [...assetFiles, ...files], notice: r.notice, greeting: r.greeting, warnings: r.warnings,
-    members: r.members.map(m => ({ name: m.name, basis: m.basis, total: m.premiums && m.premiums.total, cardTotal: m.premiums && m.premiums.cardTotal })),
+    members: r.members.map(m => ({ name: m.name, basis: m.basis, total: m.premiums && m.premiums.total, cardTotal: m.premiums && m.premiums.cardTotal, changes: m.changes })),
     order: '카톡 공지: 보험사 전화번호 → 명함 → 구성원별 전·후·차이 이미지 → 공지 본문, 그다음 인사 멘트',
   });
 }));

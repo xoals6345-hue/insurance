@@ -12,24 +12,34 @@ const { loadWorkbook, cellValue } = require('./extract');
 function parseKoreanMoney(input) {
   if (input == null || input === '') return null;
   if (typeof input === 'number') return input;
-  let s = String(input).replace(/[,\s]/g, '').replace(/원$/, '');
+  const s = String(input).replace(/[,\s]/g, '').replace(/원$/, '');
   if (!s) return null;
-  const units = { '조': 1e12, '억': 1e8, '천만': 1e7, '백만': 1e6, '십만': 1e5, '만': 1e4, '천': 1e3 };
   if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-  let total = 0;
-  let matched = false;
-  const re = /(\d+(?:\.\d+)?)(조|억|천만|백만|십만|만|천)/g;
-  let m;
-  let last = 0;
-  while ((m = re.exec(s))) {
-    total += Number(m[1]) * units[m[2]];
-    matched = true;
-    last = re.lastIndex;
+  if (!/^[\d.조억만천백십]+$/.test(s) || !/\d/.test(s)) return null;
+  // "2천5백만" = (2×1000 + 5×100)만, "1억5,000만" = 1억 + 5000만, "1백50만" = (1×100 + 50)만
+  const small = seg => {
+    if (!seg) return 0;
+    let v = 0, rest = seg;
+    const re = /(\d+(?:\.\d+)?)?([천백십])/g;
+    let m, last = 0;
+    while ((m = re.exec(seg))) {
+      v += (m[1] ? Number(m[1]) : 1) * { 천: 1000, 백: 100, 십: 10 }[m[2]];
+      last = re.lastIndex;
+    }
+    rest = seg.slice(last);
+    if (rest) { if (!/^\d+(\.\d+)?$/.test(rest)) return NaN; v += Number(rest); }
+    return v;
+  };
+  let total = 0, rest = s;
+  for (const [u, mul] of [['조', 1e12], ['억', 1e8], ['만', 1e4]]) {
+    const i = rest.indexOf(u);
+    if (i < 0) continue;
+    const seg = rest.slice(0, i);
+    total += (seg ? small(seg) : 1) * mul;
+    rest = rest.slice(i + 1);
   }
-  const rest = s.slice(last);
-  if (rest && /^\d+(\.\d+)?$/.test(rest)) { total += Number(rest); matched = true; }
-  else if (rest) return matched ? total : null;
-  return matched ? total : null;
+  total += small(rest);
+  return Number.isFinite(total) ? total : null;
 }
 
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -75,6 +85,8 @@ function transform(value, type) {
       return String(v).trim() === '' || isNaN(n) ? '' : n;
     }
     case 'won': { const n = parseKoreanMoney(v); return n == null ? '' : Math.round(n); }
+    // 가입금액(만원): "3백만원" → 300, 숫자만 있으면 그대로
+    case 'manwon': { if (typeof v === 'number' || /^[\d,.]+$/.test(String(v).trim())) return Number(String(v).replace(/,/g, '')) || ''; const n = parseKoreanMoney(v); return n == null ? String(v).trim() : Math.round(n / 10000); }
     case 'manwon': { const n = parseKoreanMoney(v); return n == null ? '' : Math.round(n / 1e4 * 100) / 100; }
     case 'phone': return toPhone(v);
     case 'coverage': return cleanCoverageName(v);
@@ -229,11 +241,79 @@ function organizePdf(rule, extracted, fileName) {
       seen.add(key);
       rows.push(row);
     });
+    if (!rows.length && it.blocks) blockItems(it.blocks, lines, docValues, types).forEach(r => rows.push(r));
     if (!rows.length) warnings.push('규칙에 맞는 항목 줄을 찾지 못했습니다. "원문 보기"로 줄 모양을 확인하고 items.pattern 을 조정하세요.');
   } else {
     rows.push(docValues);
   }
   return { rows, warnings };
+}
+
+// 담보 이름 한 줄 + 몇 줄 아래 금액 줄로 된 표 (메리츠식 가입제안서)
+// "71 갱신형 뇌혈관질환진단및치료비Ⅱ[뇌혈관질환진단비Ⅱ](31간편가입)" … "- … 진단  3백만원  11,442"
+function numberedCoverageName(raw) {
+  let t = String(raw || '').replace(/^\d{1,3}\s+/, '').replace(/^갱신형\s*/, '').replace(/\s+/g, '');
+  const br = t.match(/\[([^\]]+)\]/);
+  if (br && !/기본계약/.test(br[1])) {
+    // "[1급]" "[4-14급]"처럼 짧은 세부 구분은 앞 이름에 붙여 둠
+    t = /^[\d~\-]+급$/.test(br[1]) ? t.slice(0, br.index).replace(/\([\d~\-]+급\)$/, '') + '[' + br[1] + ']' : br[1];
+  }
+  t = t.replace(/\[기본계약\]/g, '').replace(/\((?:\d+|통합)간편가입\)/g, '').replace(/\([^)]*$/, '').replace(/\[[^\]]*$/, '');
+  return t.trim();
+}
+
+function blockItems(cfg, lines, docValues, types) {
+  const start = compile(cfg.start, '');
+  const amount = compile(cfg.amount, '');
+  const section = cfg.section ? compile(cfg.section, '') : null;
+  const period = cfg.period ? compile(cfg.period, '') : null;
+  const maxLines = cfg.maxLines || 8;
+  const premiumOnly = cfg.premiumOnly ? compile(cfg.premiumOnly, '') : null;
+  const amountOnly = /^((?:[\d,.]+[조억천백십만]+)+원)$/;
+  const out = [];
+  const seen = new Set();
+  let sec = '';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const sm = section && line.match(section);
+    if (sm) { sec = sm[1] || sm[0]; continue; }
+    const hm = line.match(start);
+    if (!hm || /^\d+(년|세|만|원|회|%|일|백|천|억)/.test(line)) continue;
+    let raw = hm.groups && hm.groups.담보명 != null ? hm.groups.담보명 : line;
+    const unbalanced = x => x.split('[').length !== x.split(']').length || x.split('(').length !== x.split(')').length;
+    if (unbalanced(raw) && lines[i + 1] && !start.test(lines[i + 1].trim())) raw += lines[i + 1].trim();
+    let am = null, pm = null;
+    for (let j = i; j < Math.min(lines.length, i + 1 + maxLines); j++) {
+      if (j > i && start.test(lines[j].trim())) break;
+      if (!pm && period) pm = lines[j].match(period);
+      am = lines[j].match(amount);
+      if (am) break;
+    }
+    // 보험료만 담보 줄 끝에 있고 가입금액은 아래 줄에 따로 있거나 "세부보장 참조"인 경우
+    if (!am && premiumOnly) {
+      const po = line.match(premiumOnly);
+      if (po) {
+        let amt = '';
+        for (let j = i + 1; j < Math.min(lines.length, i + 5); j++) {
+          const t = lines[j].trim();
+          if (start.test(t)) break;
+          const a = t.match(amountOnly);
+          if (a) { amt = a[1]; break; }
+          if (/세부보장/.test(t)) { amt = '세부보장 참조'; break; }
+        }
+        am = { groups: { 가입금액: amt, 보험료: po.groups.보험료 } };
+      }
+    }
+    if (!am) continue;
+    const row = Object.assign({}, docValues, { 구분: sec, 담보명: numberedCoverageName(raw) });
+    Object.entries(Object.assign({}, pm ? pm.groups : {}, am.groups)).forEach(([k, v]) => { row[k] = transform(v == null ? '' : v, types[k]); });
+    // 요약표와 상세표에 같은 담보가 두 번 나오므로 이름+보험료로 한 번만
+    const key = row.담보명 + '|' + row.보험료;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(row);
+  }
+  return out;
 }
 
 // ── 공통 ─────────────────────────────────────────────────────
@@ -379,5 +459,5 @@ function validateRule(rule) {
   return errs;
 }
 
-module.exports = {
+module.exports = { numberedCoverageName,
   cleanCoverageName, organize, writeExcel, parseKoreanMoney, transform, toDateString, toPhone, validateRule, columnsOf };

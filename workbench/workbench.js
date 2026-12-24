@@ -556,7 +556,11 @@
       };
       const r = await api('/api/closing', 'POST', body);
       const warns = ((prepared && prepared.warnings) || []).concat(r.warnings);
-      $('#closing-warnings').innerHTML = warns.length ? `<div class="warn-box">${esc(warns.join('\n'))}</div>` : '';
+      const chg = r.members.filter(m => m.changes && (m.changes.added.length || m.changes.removed.length)).map(m =>
+        `${m.name}님 — 새 계약 ${m.changes.added.length}건: ${m.changes.added.map(c => `${c.company} ${c.product}`).join(', ') || '없음'}\n` +
+        `　　해지·정리 ${m.changes.removed.length}건: ${m.changes.removed.map(c => `${c.company} ${c.product}`).join(', ') || '없음'}`);
+      $('#closing-warnings').innerHTML = (warns.length ? `<div class="warn-box">${esc(warns.join('\n'))}</div>` : '')
+        + (chg.length ? `<div class="info-box">${esc('보장분석표 (전)→(후) 변경\n' + chg.join('\n'))}</div>` : '');
       $('#closing-notice').value = r.notice;
       $('#closing-greeting').value = r.greeting;
       $('#closing-out').hidden = false;
