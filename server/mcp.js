@@ -17,6 +17,7 @@ const capture = require('./lib/capture');
 const messaging = require('./lib/messaging');
 const customersLib = require('./lib/customers');
 const closing = require('./lib/closing');
+const closingAssets = require('./lib/closing-assets');
 const consult = require('./lib/consult');
 const transcriber = require('./lib/transcribe');
 const Core = require('../js/core.js');
@@ -278,13 +279,34 @@ server.registerTool('closing_followup', {
       }
     }
   } finally { if (browser) await browser.close(); }
+  const fixed = closingAssets.ordered();
+  const assetFiles = fixed.items.map(a => { const to = path.join(dir, a.fileName); fs.copyFileSync(a.file, to); return to; });
+  const mw = closingAssets.missingWarning(fixed.missing);
+  if (mw) r.warnings.push(mw);
   fs.writeFileSync(path.join(dir, '공지_본문.txt'), r.notice + '\n');
   fs.writeFileSync(path.join(dir, '인사_멘트.txt'), r.greeting + '\n');
   return text({
-    folder: dir, images: files, notice: r.notice, greeting: r.greeting, warnings: r.warnings,
+    folder: dir, images: [...assetFiles, ...files], notice: r.notice, greeting: r.greeting, warnings: r.warnings,
     members: r.members.map(m => ({ name: m.name, basis: m.basis, total: m.premiums && m.premiums.total, cardTotal: m.premiums && m.premiums.cardTotal })),
     order: '카톡 공지: 보험사 전화번호 → 명함 → 구성원별 전·후·차이 이미지 → 공지 본문, 그다음 인사 멘트',
   });
+}));
+
+server.registerTool('set_closing_asset', {
+  title: '클로징 고정 이미지 등록',
+  description: '클로징 후속조치 공지 세트 맨 앞에 매번 붙는 고정 이미지(phone=보험사 전화번호, cardFront=명함 앞, cardBack=명함 뒤)를 등록합니다. PNG·JPG·WEBP. 한 번 등록하면 closing_followup 결과 폴더에 순서대로 복사됩니다. path 를 비우면 등록 상태만 보여 줍니다.',
+  inputSchema: {
+    slot: z.enum(['phone', 'cardFront', 'cardBack']).optional(),
+    path: z.string().optional().describe('이미지 파일 경로'),
+  },
+}, wrap(async ({ slot, path: p }) => {
+  if (slot && p) {
+    const { buffer } = readLocal(p, ['.png', '.jpg', '.jpeg', '.webp']);
+    closingAssets.save(slot, buffer);
+  } else if (slot || p) {
+    return fail('slot 과 path 를 함께 주세요.');
+  }
+  return text(closingAssets.list());
 }));
 
 server.registerTool('capture_excel', {

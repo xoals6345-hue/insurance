@@ -16,6 +16,7 @@ const capture = require('./lib/capture');
 const messaging = require('./lib/messaging');
 const customers = require('./lib/customers');
 const closing = require('./lib/closing');
+const closingAssets = require('./lib/closing-assets');
 const consult = require('./lib/consult');
 const transcriber = require('./lib/transcribe');
 const Core = require('../js/core.js');
@@ -131,6 +132,7 @@ function state() {
     rules: store.read('rules'),
     templates: messaging.withWorkflows(store.read('message-templates')),
     closing: store.read('closing'),
+    closingAssets: closingAssets.list(),
     presets: store.read('capture-presets'),
     formTemplates: fs.readdirSync(store.templatesDir()).filter(f => f.endsWith('.xlsx')),
     customerCount: store.read('customers').length,
@@ -374,6 +376,10 @@ async function api(req, res, url) {
         result.captures.push({ member: mb.name, kind: LABEL[k], sheet: r.sheet, range: r.range, html: r.html, fileName: `${mb.name}님_보장분석_${LABEL[k]}_${today().slice(2).replace(/-/g, '')}.png` });
       }
     }
+    const fixed = closingAssets.ordered();
+    result.assets = fixed.items.map(a => ({ slot: a.slot, label: a.label, fileName: a.fileName, url: closingAssets.dataUrl(a) }));
+    const mw = closingAssets.missingWarning(fixed.missing);
+    if (mw) result.warnings.push(mw);
     result.source = wbFile.name;
     return send(res, 200, result);
   }
@@ -388,6 +394,19 @@ async function api(req, res, url) {
     };
     store.write('closing', next);
     return send(res, 200, state());
+  }
+  if (p === '/api/closing-assets' && m === 'PUT') {
+    const [f] = decodeFiles([body.file]);
+    try { closingAssets.save(String(body.slot || ''), f.buffer); } catch (e) { throw new HttpError(400, e.message); }
+    return send(res, 200, state());
+  }
+  if (p === '/api/closing-assets' && m === 'DELETE') {
+    try { closingAssets.remove(String(url.searchParams.get('slot') || '')); } catch (e) { throw new HttpError(400, e.message); }
+    return send(res, 200, state());
+  }
+  if (p === '/api/closing-assets/preview' && m === 'GET') {
+    const a = closingAssets.ordered().items.find(x => x.slot === url.searchParams.get('slot'));
+    return send(res, 200, { url: a ? closingAssets.dataUrl(a) : null });
   }
   if (p === '/api/closing-config/reset' && m === 'POST') { store.write('closing', store.readDefault('closing')); return send(res, 200, state()); }
 

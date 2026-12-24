@@ -106,6 +106,22 @@ test('로컬 서버: 보안 검사와 주요 API', async t => {
     assert.equal(cl.json.captures.length, 3);
     assert.match(cl.json.captures[0].fileName, /^홍길동님_보장분석_전_\d{6}\.png$/);
     assert.match(cl.json.notice, /ㅡ흥국화재 12,345원 카드납 가능!/);
+    assert.equal(cl.json.assets.length, 0);
+    assert.ok(cl.json.warnings.some(w => /고정 이미지\(보험사 전화번호, 명함 앞, 명함 뒤\)/.test(w)));
+    // 고정 이미지 등록 → 다음 공지 세트 맨 앞에 순서대로
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4520000000049454e44ae426082', 'hex').toString('base64');
+    assert.equal((await request(port, 'PUT', '/api/closing-assets', { headers: H, body: { slot: 'cardFront', file: { name: 'x.txt', base64: Buffer.from('hello').toString('base64') } } })).status, 400);
+    assert.equal((await request(port, 'PUT', '/api/closing-assets', { headers: H, body: { slot: 'nope', file: { name: 'a.png', base64: png } } })).status, 400);
+    for (const slot of ['cardBack', 'phone']) {
+      const up = await request(port, 'PUT', '/api/closing-assets', { headers: H, body: { slot, file: { name: 'a.png', base64: png } } });
+      assert.equal(up.status, 200);
+    }
+    const cl2 = await request(port, 'POST', '/api/closing', { headers: H, body: { file: { name: '홍길동님_보장분석표.xlsx', base64: xlsx } } });
+    assert.deepEqual(cl2.json.assets.map(a => a.fileName), ['01_보험사_전화번호.png', '03_명함_뒤.png']);
+    assert.match(cl2.json.assets[0].url, /^data:image\/png;base64,/);
+    assert.ok(cl2.json.warnings.some(w => /고정 이미지\(명함 앞\)/.test(w)));
+    const del = await request(port, 'DELETE', '/api/closing-assets?slot=phone', { headers: H });
+    assert.deepEqual(del.json.closingAssets.map(a => a.registered), [false, false, true]);
     assert.equal((await request(port, 'POST', '/api/closing', { headers: H, body: { file: { name: 'a.pdf', base64: xlsx } } })).status, 400);
     const cfg = await request(port, 'PUT', '/api/closing-config', { headers: H, body: { cardPayOk: '흥국화재, 새회사' } });
     assert.deepEqual(cfg.json.closing.cardPayOk, ['흥국화재', '새회사']);
@@ -137,7 +153,7 @@ test('MCP 서버: 도구 목록과 메시지 미리보기', async () => {
   const client = new Client({ name: 'test', version: '1.0.0' });
   await Promise.all([server.connect(a), client.connect(b)]);
   const tools = (await client.listTools()).tools.map(t => t.name).sort();
-  assert.deepEqual(tools, ['analyze_consultation', 'capture_excel', 'closing_followup', 'find_customers', 'import_customers', 'list_capture_presets', 'list_message_keywords', 'list_rules', 'organize_files', 'prepare_messages', 'read_file_text', 'save_consultation_summary', 'send_messages']);
+  assert.deepEqual(tools, ['analyze_consultation', 'capture_excel', 'closing_followup', 'find_customers', 'import_customers', 'list_capture_presets', 'list_message_keywords', 'list_rules', 'organize_files', 'prepare_messages', 'read_file_text', 'save_consultation_summary', 'send_messages', 'set_closing_asset']);
 
   const store = require('../server/lib/store');
   store.write('customers', [{ id: 'c1', name: '이두리', phone: '010-3333-4444', stage: 'meeting' }]);

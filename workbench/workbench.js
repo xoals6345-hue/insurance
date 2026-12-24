@@ -563,6 +563,14 @@
       // 시트마다 이미지로
       closingImages = [];
       $('#closing-caps').innerHTML = '';
+      // 고정 이미지(보험사 전화번호 → 명함 앞·뒤)를 맨 앞에
+      for (const a of r.assets || []) {
+        closingImages.push({ name: a.fileName, url: a.url });
+        const box = document.createElement('div');
+        box.className = 'closing-cap fixed';
+        box.innerHTML = `<img alt="${esc(a.label)}" src="${a.url}"><div class="name">${esc(a.fileName)}<br><span class="muted">고정 이미지 · ${esc(a.label)}</span></div><a class="btn small" download="${esc(a.fileName)}" href="${a.url}">저장</a>`;
+        $('#closing-caps').appendChild(box);
+      }
       const stage = $('#closing-stage');
       for (const c of r.captures) {
         stage.innerHTML = c.html;
@@ -577,7 +585,7 @@
         $('#closing-caps').appendChild(box);
       }
       stage.innerHTML = '';
-      toast(`이미지 ${r.captures.length}장과 공지·인사 멘트를 만들었습니다.`);
+      toast(`이미지 ${closingImages.length}장(고정 ${(r.assets || []).length}장 포함)과 공지·인사 멘트를 만들었습니다.`);
     });
   });
   $('#closing-save-all').addEventListener('click', () => {
@@ -600,7 +608,40 @@
     f.elements.greeting.value = c.greeting || '';
     f.elements.cardPayOk.value = (c.cardPayOk || []).join(', ');
     f.elements.cardPayNo.value = (c.cardPayNo || []).join(', ');
+    renderClosingAssets();
   }
+  async function renderClosingAssets() {
+    const box = $('#closing-assets');
+    box.innerHTML = '';
+    for (const a of S.closingAssets || []) {
+      const el = document.createElement('div');
+      el.className = 'closing-cap';
+      el.innerHTML = `<div class="name"><b>${esc(a.label)}</b> — ${a.registered ? '등록됨' : '<span class="muted">없음</span>'}</div>`
+        + (a.registered ? '<img alt="">' : '<div class="asset-empty muted">이미지 없음</div>')
+        + `<div class="toolbar"><label class="btn small">올리기<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-asset="${a.slot}"></label>`
+        + (a.registered ? `<button class="btn small danger" type="button" data-asset-del="${a.slot}">지우기</button>` : '') + '</div>';
+      box.appendChild(el);
+      if (a.registered) api('/api/closing-assets/preview?slot=' + encodeURIComponent(a.slot)).then(r => { if (r.url) el.querySelector('img').src = r.url; }).catch(() => {});
+    }
+  }
+  $('#closing-assets').addEventListener('change', e => {
+    const inp = e.target.closest('[data-asset]');
+    if (!inp || !inp.files[0]) return;
+    const file = inp.files[0];
+    guard(null, async () => {
+      S = await api('/api/closing-assets', 'PUT', { slot: inp.dataset.asset, file: await fileToPayload(file) });
+      renderClosingAssets();
+      toast('고정 이미지를 등록했습니다.');
+    });
+  });
+  $('#closing-assets').addEventListener('click', e => {
+    const b = e.target.closest('[data-asset-del]');
+    if (!b || !confirm('이 고정 이미지를 지울까요?')) return;
+    guard(b, async () => {
+      S = await api('/api/closing-assets?slot=' + encodeURIComponent(b.dataset.assetDel), 'DELETE');
+      renderClosingAssets();
+    });
+  });
   $('#closing-form').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target;
