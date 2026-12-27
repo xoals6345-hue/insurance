@@ -361,7 +361,9 @@
       contact: counts.call + counts.meet,
       meeting: counts.consult,
       proposal: counts.proposal,
-      contract: counts.contract,
+      // 목표가 '명'이므로 한 고객이 여러 건을 계약해도 1명으로 셉니다.
+      contract: new Set(activities.filter(a => a.type === 'contract' && monthKey(a.date) === month)
+        .map((a, i) => a.customerId || 'none' + i)).size,
     };
   }
 
