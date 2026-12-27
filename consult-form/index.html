@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보험 상담 신청</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; word-break: keep-all; background: #f3f5f8; color: #1d2733; font: 16px/1.55 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 14px 40px; }
+  h1 { font-size: 22px; margin: 4px 0 6px; }
+  .lead { margin: 0 0 16px; color: #4b5866; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  label.field, legend { display: block; font-weight: 700; margin: 14px 0 6px; padding: 0; }
+  .card > :first-child, fieldset > legend:first-child { margin-top: 0; }
+  fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+  .req { color: #c43d3d; }
+  .opt { color: #6d7986; font-weight: 400; font-size: 13px; }
+  input[type=text], input[type=tel], input[type=number], textarea { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #c9d1da; border-radius: 10px; }
+  textarea { min-height: 88px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { display: flex; align-items: center; gap: 6px; border: 1px solid #c9d1da; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+  .hint { font-size: 13px; color: #6d7986; margin: 4px 0 0; }
+  .terms { font-size: 13px; color: #4b5866; background: #f3f5f8; border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; }
+  .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
+  button { width: 100%; border: 0; border-radius: 12px; background: #1f5eff; color: #fff; font: inherit; font-weight: 700; padding: 15px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  #message { color: #c43d3d; font-weight: 700; margin: 0 0 10px; }
+  .hp { position: absolute; left: -9999px; }
+  #done { text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>보험 상담 신청</h1>
+  <p class="lead">담당 설계사 <b>김태민</b> (AFG금융그룹)에게 전달됩니다. 1~2분이면 됩니다.</p>
+
+  <form id="form" novalidate>
+    <div class="card">
+      <label class="field" for="name">성함 <span class="req">*</span></label>
+      <input type="text" id="name" maxlength="30" autocomplete="name">
+      <label class="field" for="phone">연락처 <span class="req">*</span></label>
+      <input type="tel" id="phone" maxlength="20" autocomplete="tel" placeholder="010-0000-0000">
+      <fieldset id="topics">
+        <legend>받고 싶은 상담 <span class="req">*</span> <span class="opt">여러 개 선택</span></legend>
+        <div class="chips" data-name="topics" data-options="보장 점검|보험료 조정|미청구 보험금 확인|보험금 청구 도움|새 보험 상담|기타"></div>
+      </fieldset>
+    </div>
+
+    <div class="card">
+      <p class="hint">아래는 적을 수 있는 만큼만 적어 주세요. 비워 두셔도 신청됩니다.</p>
+      <label class="field" for="age">나이 <span class="opt">선택</span></label>
+      <input type="number" id="age" min="1" max="120" inputmode="numeric">
+      <label class="field" for="premium">한 달 보험료 <span class="opt">선택</span></label>
+      <input type="text" id="premium" maxlength="20" placeholder="예: 25만원">
+      <label class="field" for="complaint">지금 보험에서 불만족하거나 궁금한 점 <span class="opt">선택</span></label>
+      <textarea id="complaint" maxlength="500"></textarea>
+      <p class="hint">주민등록번호, 병명·진료내용은 적지 마세요.</p>
+      <fieldset>
+        <legend>가입한 보장 <span class="opt">선택</span></legend>
+        <div class="chips" data-name="coverages" data-options="실손|암|뇌·심장|수술·입원|종신·정기|간병·치매|연금|자동차|운전자|잘 모름"></div>
+      </fieldset>
+      <fieldset>
+        <legend>아직 청구하지 않은 보험금 <span class="opt">선택</span></legend>
+        <div class="chips" data-name="unclaimed" data-type="radio" data-options="있는 것 같음|없음|잘 모름"></div>
+      </fieldset>
+      <fieldset>
+        <legend>이전 담당 설계사 <span class="opt">선택</span></legend>
+        <div class="chips" data-name="prevAgent" data-type="radio" data-options="연락 됨|연락 안 됨|없음"></div>
+      </fieldset>
+      <label class="field" for="callTime">통화 가능한 시간 <span class="opt">선택</span></label>
+      <input type="text" id="callTime" maxlength="50" placeholder="예: 평일 저녁 7시 이후">
+      <label class="field" for="referrer">소개해 주신 분 <span class="opt">선택</span></label>
+      <input type="text" id="referrer" maxlength="30">
+    </div>
+
+    <div class="card">
+      <p class="terms">
+        <b>개인정보 수집·이용 안내</b><br>
+        수집하는 사람: 김태민 (AFG금융그룹 보험설계사)<br>
+        목적: 보험 상담 연락과 상담 준비<br>
+        항목: 성함, 연락처, 선택해서 적은 나이·보험료·보장·불만족한 점·미청구 보험금 여부·이전 담당자 연락 여부·상담 내용·통화 가능 시간·소개해 주신 분<br>
+        보유 기간: 상담 종료 후 1년 (삭제를 요청하시면 바로 삭제)<br>
+        보관 위치: 담당 설계사의 구글 계정(구글 시트)<br>
+        동의하지 않을 수 있으며, 동의하지 않으면 이 페이지로는 상담 신청을 할 수 없습니다.
+      </p>
+      <label class="agree"><input type="checkbox" id="consent"> <span><span class="req">[필수]</span> 위 개인정보 수집·이용에 동의합니다.</span></label>
+      <label class="agree"><input type="checkbox" id="marketing"> <span>[선택] 보험 정보와 안내 문자를 받는 데 동의합니다. (개인정보 보유 기간 동안, 언제든 거부 가능)</span></label>
+    </div>
+
+    <div class="hp" aria-hidden="true"><label>website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+    <p id="message" role="alert"></p>
+    <button type="submit" id="submit">상담 신청하기</button>
+  </form>
+
+  <div id="done" class="card" hidden>
+    <h2>신청이 접수되었습니다</h2>
+    <p>담당 설계사가 확인 후 연락드리겠습니다.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  document.querySelectorAll('.chips').forEach(function (box) {
+    box.dataset.options.split('|').forEach(function (value) {
+      var label = document.createElement('label');
+      var input = document.createElement('input');
+      input.type = box.dataset.type || 'checkbox';
+      input.name = box.dataset.name;
+      input.value = value;
+      label.append(input, document.createTextNode(value));
+      box.append(label);
+    });
+  });
+
+  function checked(name) {
+    return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked'), function (i) { return i.value; });
+  }
+
+  function problem(data) {
+    if (!data.name) return ['성함을 입력해 주세요.', 'name'];
+    if (!/^0\d{8,10}$/.test(data.phone.replace(/[^0-9]/g, ''))) return ['연락처를 정확히 입력해 주세요.', 'phone'];
+    if (!data.topics.length) return ['받고 싶은 상담을 하나 이상 선택해 주세요.', 'topics'];
+    if (!data.consent) return ['개인정보 수집·이용에 동의해 주세요.', 'consent'];
+    return null;
+  }
+
+  $('form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var data = {
+      name: $('name').value.trim(),
+      phone: $('phone').value.trim(),
+      topics: checked('topics'),
+      age: $('age').value,
+      premium: $('premium').value,
+      complaint: $('complaint').value,
+      coverages: checked('coverages'),
+      unclaimed: checked('unclaimed')[0] || '',
+      prevAgent: checked('prevAgent')[0] || '',
+      callTime: $('callTime').value,
+      referrer: $('referrer').value,
+      consent: $('consent').checked,
+      marketing: $('marketing').checked,
+      website: $('website').value
+    };
+    var bad = problem(data);
+    $('message').textContent = bad ? bad[0] : '';
+    if (bad) { $(bad[1]).scrollIntoView({ block: 'center' }); return; }
+
+    $('submit').disabled = true;
+    $('submit').textContent = '보내는 중…';
+    google.script.run
+      .withSuccessHandler(function () {
+        $('form').hidden = true;
+        $('done').hidden = false;
+        window.scrollTo(0, 0);
+      })
+      .withFailureHandler(function () {
+        $('submit').disabled = false;
+        $('submit').textContent = '상담 신청하기';
+        $('message').textContent = '전송하지 못했습니다. 잠시 후 다시 눌러 주세요.';
+      })
+      .submitRequest(data);
+  });
+})();
+</script>
+</body>
+</html>
