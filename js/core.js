@@ -20,6 +20,9 @@
   // 온라인으로 들어온 문의 (24시간 안에 첫 연락할 대상)
   const ONLINE_SOURCES = ['블로그', 'SNS', '카톡채널', '온라인'];
 
+  // 상담 니즈: 고객 태그에 이 이름을 넣으면 나이대·성별 표에 집계됩니다.
+  const NEEDS = ['보장 점검', '보험료 조정', '미청구 보험금', '청구 도움', '새 보험'];
+
   const ACTIVITY_TYPES = [
     { id: 'call', label: '전화·문자' },
     { id: 'meet', label: '만남' },
@@ -316,6 +319,24 @@
   }
 
 
+  // 나이대·성별 분류. 생년월일·성별이 없으면 '미입력'으로 모읍니다.
+  function segments(customers, todayISO) {
+    const groups = new Map();
+    customers.forEach(c => {
+      const a = age(c.birth, todayISO);
+      const band = a == null ? '나이 미입력' : a < 30 ? '20대 이하' : a >= 60 ? '60대 이상' : Math.floor(a / 10) * 10 + '대';
+      const gender = c.gender || '미입력';
+      const key = band + '|' + gender;
+      if (!groups.has(key)) groups.set(key, { band, gender, n: 0, needs: {} });
+      const g = groups.get(key);
+      g.n++;
+      NEEDS.filter(x => (c.tags || []).includes(x)).forEach(x => { g.needs[x] = (g.needs[x] || 0) + 1; });
+    });
+    const order = ['20대 이하', '30대', '40대', '50대', '60대 이상', '나이 미입력'];
+    return Array.from(groups.values())
+      .sort((x, y) => order.indexOf(x.band) - order.indexOf(y.band) || x.gender.localeCompare(y.gender));
+  }
+
   // ── 고객유치: 목표 역산 ──────────────────────────────────────
   // 각 단계의 "이전 단계 대비 전환율(%)" 시작값. 내 데이터가 쌓이면 그 값을 씁니다.
   const DEFAULT_RATES = { contact: 50, meeting: 40, proposal: 70, contract: 50 };
@@ -495,7 +516,7 @@
     uid, normalizeCustomer, validateCustomer, searchCustomers, updateMaxStage, stageIndex,
     coverageGap, formatManwon, countActivities, goalProgress, funnel, todayTasks,
     customersToCSV, csvEscape, validateBackup, emptyState,
-    ONLINE_SOURCES, DEFAULT_RATES, PLAN_STAGES, ratesFromFunnel, reversePlan, monthActuals,
+    NEEDS, segments, ONLINE_SOURCES, DEFAULT_RATES, PLAN_STAGES, ratesFromFunnel, reversePlan, monthActuals,
     referralCandidates, referralStats, CHANNELS, CONTENT_STATUS, normalizeContent, contentIssues, contentStats,
   };
 

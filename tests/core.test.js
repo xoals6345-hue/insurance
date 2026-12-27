@@ -184,3 +184,13 @@ test('고객유치: 콘텐츠 심의 확인과 온라인 문의 알림', () => {
   assert.equal(C.todayTasks([{ id: 'n', name: '홍길동', source: '블로그', stage: 'prospect', createdAt: '2026-12-26', lastActivity: '2026-12-26' }], '2026-12-27')
     .filter(t => t.kind === 'newLead').length, 0);
 });
+
+test('나이대·성별 분류', () => {
+  const rows = C.segments([
+    { birth: '1990-01-01', gender: '여', tags: ['청구 도움', '자영업'] },
+    { birth: '1991-05-05', gender: '여', tags: ['청구 도움'] },
+    { birth: '', gender: '', tags: [] },
+  ], '2026-12-27');
+  assert.deepEqual(rows.map(r => [r.band, r.gender, r.n]), [['30대', '여', 2], ['나이 미입력', '미입력', 1]]);
+  assert.deepEqual(rows[0].needs, { '청구 도움': 2 });
+});

@@ -155,6 +155,14 @@
         <td class="num">${i === 0 ? '-' : r.rate + '%'}</td></tr>`).join('') +
       `<tr><td>보류</td><td class="num">${custs.filter(c => c.stage === 'hold').length}</td><td></td><td></td></tr>`;
 
+    const segs = C.segments(custs, today());
+    $('#dash-segments').innerHTML = segs.length
+      ? '<tr><th>나이대</th><th>성별</th><th class="num">고객</th><th>상담 니즈</th></tr>' + segs.map(g =>
+        `<tr><td>${esc(g.band)}</td><td>${esc(g.gender)}</td><td class="num">${g.n}</td><td>${esc(Object.entries(g.needs)
+          .sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ') || '-')}</td></tr>`).join('')
+      : '<tr><td class="empty">고객을 등록하면 보입니다.</td></tr>';
+    $('#dash-segments-note').textContent = '고객 태그에 ' + C.NEEDS.join(', ') + ' 중 해당하는 것을 넣으세요. 한 칸이 10명 미만이면 경향으로 보지 마세요.';
+
     const bySource = C.SOURCES.map(s => {
       const list = custs.filter(c => c.source === s);
       const won_ = list.filter(c => c.stage === 'contract');
