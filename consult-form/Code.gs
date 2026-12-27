@@ -4,6 +4,8 @@
  * 이름이 _ 로 끝나는 함수는 웹 방문자가 호출할 수 없습니다. 공개 함수는 최소로 둡니다.
  */
 var SHEET_NAME = '상담신청';
+// 광고 심의를 받은 뒤 받은 번호를 그대로 적습니다. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
+var REVIEW_NO = '';
 var CASE_SHEET = '사례';
 // 공개 열은 앞의 5개입니다. '고객 동의'와 '심의 완료'가 모두 Y인 행만 페이지에 나옵니다.
 var CASE_HEADERS = ['공개 제목', '상황', '도운 일', '지급액', '지급 연월', '고객 동의', '심의 완료'];
@@ -19,6 +21,7 @@ function doGet() {
   var page = HtmlService.createTemplateFromFile('index');
   // 태그로 해석되지 않도록 < 를 바꿔서 넣습니다.
   page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
+  page.review = JSON.stringify(REVIEW_NO).replace(/</g, '\\u003c');
   return page.evaluate()
     .setTitle('보험 상담 신청')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');

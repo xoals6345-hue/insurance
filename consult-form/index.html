@@ -113,12 +113,21 @@
     <h2>신청이 접수되었습니다</h2>
     <p>담당 설계사가 확인 후 연락드리겠습니다.</p>
   </div>
+  <footer class="hint">
+    AFG금융그룹 · 보험설계사 김태민<br>
+    계약 체결 전에 상품설명서와 약관을 읽어 보시기 바랍니다.<br>
+    <b id="review">심의 전 시험용 화면입니다.</b>
+  </footer>
 </main>
 
 <script type="application/json" id="case-data"><?!= cases ?></script>
+<script type="application/json" id="review-data"><?!= review ?></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+
+  var reviewNo = JSON.parse($('review-data').textContent);
+  if (reviewNo) $('review').textContent = '광고심의필 ' + reviewNo;
 
   JSON.parse($('case-data').textContent).forEach(function (item) {
     var card = document.createElement('div');
