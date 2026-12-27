@@ -17,7 +17,8 @@
       if (!raw) return C.emptyState();
       const data = JSON.parse(raw);
       if (C.validateBackup(data)) return C.emptyState();
-      return Object.assign(C.emptyState(), data, { goals: Object.assign({}, C.DEFAULT_GOALS, data.goals) });
+      return Object.assign(C.emptyState(), data, { goals: Object.assign({}, C.DEFAULT_GOALS, data.goals),
+        growth: Object.assign({ target: 10, rates: {} }, data.growth), contents: data.contents || [] });
     } catch (e) {
       console.error('저장 데이터 읽기 실패', e);
       return C.emptyState();
@@ -78,7 +79,7 @@
   }
 
   function render() {
-    ({ dashboard: renderDashboard, customers: renderCustomers, activities: renderActivities,
+    ({ dashboard: renderDashboard, customers: renderCustomers, growth: renderGrowth, activities: renderActivities,
       coverage: renderCoverage, playbook: renderPlaybook, settings: renderSettings })[currentView]();
   }
 
@@ -122,7 +123,7 @@
     ].map(([l, n]) => `<div class="card stat"><div class="label">${esc(l)}</div><div class="num">${esc(n)}</div></div>`).join('');
 
     const tasks = C.todayTasks(custs, today());
-    const icon = { followup: '📞', birthday: '🎂', ageChange: '⏰', anniversary: '📅', stale: '💤' };
+    const icon = { newLead: '🔔', followup: '📞', birthday: '🎂', ageChange: '⏰', anniversary: '📅', stale: '💤' };
     $('#dash-tasks').innerHTML = tasks.length
       ? tasks.slice(0, 30).map(t => `<li>
           <span aria-hidden="true">${icon[t.kind]}</span>
@@ -346,6 +347,189 @@
     toast('삭제했습니다.');
   });
 
+
+  // ── 고객유치 ────────────────────────────────────────────────
+  const statusLabel = id => (C.CONTENT_STATUS.find(s => s.id === id) || {}).label || id;
+  const gf = $('#gr-content-form');
+  gf.elements.channel.innerHTML = options(C.CHANNELS.map(c => ({ value: c, label: c })), C.CHANNELS[0]);
+  gf.elements.status.innerHTML = options(C.CONTENT_STATUS.map(s => ({ value: s.id, label: s.label })), 'idea');
+  $('#gr-idea-list').innerHTML = P.CONTENT_IDEAS.map(i => `<option value="${esc(i.topic)}">`).join('');
+  $('#gr-ideas').innerHTML = P.CONTENT_IDEAS.map((i, n) =>
+    `<li><a href="#" data-idea="${n}">${esc(i.topic)}</a> <span class="muted">· ${esc(i.target)} · ${esc(i.channel)}</span></li>`).join('');
+  $('#gr-sns-compliance').innerHTML = P.SNS_COMPLIANCE.map(x => `<li>${esc(x)}</li>`).join('');
+  $('#gr-routine').innerHTML = '<tr><th>요일</th><th>할 일</th></tr>' +
+    P.WEEKLY_ROUTINE.map(r => `<tr><td>${esc(r.day)}</td><td>${esc(r.task)}</td></tr>`).join('');
+
+  function growthPlan() {
+    const g = state.growth;
+    const { rates, origin } = C.ratesFromFunnel(state.customers, g.rates);
+    return { plan: C.reversePlan(g.target, rates), rates, origin };
+  }
+
+  function renderGrowth() {
+    const month = thisMonth();
+    const g = state.growth;
+    if (document.activeElement !== $('#gr-target')) $('#gr-target').value = g.target;
+
+    // ① 목표 역산
+    const { plan, origin } = growthPlan();
+    const actual = C.monthActuals(state.customers, state.activities, month);
+    const t = new Date();
+    const pace = t.getDate() / new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    const actualLabel = { prospect: '새 명단', contact: '전화·만남', meeting: '보장상담', proposal: '설계제안', contract: '계약' };
+    $('#gr-plan').innerHTML = '<tr><th>단계</th><th class="num">월 필요</th><th class="num">주 필요</th><th class="num">이번 달 실적</th><th>전환율 (이전 단계 대비)</th></tr>' +
+      plan.map(r => {
+        const expected = Math.round(r.month * pace);
+        const a = actual[r.id];
+        const cls = a >= expected ? 'gap-ok' : 'gap-bad';
+        const rateCell = r.rate == null ? '-' :
+          `<input type="number" min="1" max="100" data-rate="${r.id}" value="${r.rate}" style="width:60px">% <span class="muted">${esc(origin[r.id])}</span>`;
+        return `<tr><td>${esc(r.label)}</td><td class="num"><b>${r.month}</b></td><td class="num">${r.week}</td>
+          <td class="num"><span class="${cls}" title="오늘까지 기대치 ${expected}">${a}</span> <span class="muted">${esc(actualLabel[r.id])}</span></td><td>${rateCell}</td></tr>`;
+      }).join('');
+    $('#gr-plan-note').textContent = '빨간 숫자는 오늘까지 있어야 할 양보다 적은 단계입니다. 전환율 "시작값"은 출발점일 뿐이니, ' +
+      '고객을 단계별로 꾸준히 옮겨 기록하면 5명 이상 쌓인 단계부터 내 실제 전환율로 바뀝니다. ' +
+      '계약이 모자라면 대개 맨 위(새 명단·상담 약속)가 모자랍니다.';
+
+    // ② 소개 엔진
+    const st = C.referralStats(state.customers, state.activities, month);
+    $('#gr-ref-stats').innerHTML = `이번 달 소개 요청 <b>${st.asks}</b>번 → 소개받음 <b>${st.received}</b>명` +
+      (st.yieldPct != null ? ` (요청 대비 ${st.yieldPct}%)` : '') + ` · 청구 도움 ${st.claims}건 · 소개로 들어온 새 고객 ${st.newFromReferral}명`;
+    const cands = C.referralCandidates(state.customers, state.activities, today());
+    $('#gr-ref-list').innerHTML = cands.length
+      ? cands.map(c => `<li><span aria-hidden="true">${c.kind === 'afterClaim' ? '💰' : '✍️'}</span>
+          <span class="who" data-open="${esc(c.customerId)}">${esc(c.name)}</span>
+          <span class="muted" style="flex:1">${esc(c.text)}</span>
+          <button class="btn small" data-ref-copy="${esc(c.customerId)}" data-kind="${c.kind}">화법 복사</button>
+          <button class="btn small primary" data-ref-ask="${esc(c.customerId)}">요청함</button></li>`).join('')
+      : '<li class="empty">지금 부탁할 고객이 없습니다. 보험금 청구를 도우면 <b>활동기록 → 청구지원</b>으로 남기세요. 30일 동안 이 목록에 뜹니다.</li>';
+    $('#gr-referrers').innerHTML = st.topReferrers.length
+      ? '<tr><th>소개자</th><th class="num">소개</th><th class="num">계약</th><th class="num">월보험료</th><th></th></tr>' +
+        st.topReferrers.map(r => {
+          const c = state.customers.find(x => x.name === r.name);
+          return `<tr><td>${esc(r.name)}</td><td class="num">${r.referred}</td><td class="num">${r.contracts}</td><td class="num">${won(r.premium)}</td>
+            <td>${c ? `<button class="btn small" data-thanks="${esc(c.id)}">감사 멘트 복사</button>` : ''}</td></tr>`;
+        }).join('')
+      : '<tr><td class="empty">고객을 등록할 때 "소개자"를 적으면 여기에 모입니다.</td></tr>';
+
+    // ③ 콘텐츠
+    const cs = C.contentStats(state.contents, state.customers, month);
+    $('#gr-content-stats').innerHTML = `이번 달: ` + C.CONTENT_STATUS.map(s => `${s.label} ${cs.byStatus[s.id]}`).join(' · ') +
+      ` &nbsp;|&nbsp; 블로그·SNS·카톡채널로 들어온 고객: 이번 달 <b>${cs.leadsThisMonth}</b>명, 누적 ${cs.leadsTotal}명 중 계약 ${cs.contractsTotal}명` +
+      (cs.blocked ? ` &nbsp;|&nbsp; <span class="gap-bad">심의번호 없이 게시 단계인 글 ${cs.blocked}개</span>` : '');
+    const list = state.contents.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    $('#gr-contents').innerHTML = list.length
+      ? '<tr><th>날짜</th><th>채널</th><th>주제</th><th>상태</th><th>심의번호</th><th></th></tr>' + list.map(x => {
+        const issues = C.contentIssues(x);
+        return `<tr><td>${esc(x.date)}</td><td>${esc(x.channel)}</td>
+          <td>${esc(x.topic)}${x.target ? ` <span class="muted">· ${esc(x.target)}</span>` : ''}${issues.map(m => `<div class="issue">⚠ ${esc(m)}</div>`).join('')}</td>
+          <td><select data-cstatus="${esc(x.id)}" aria-label="상태">${options(C.CONTENT_STATUS.map(s => ({ value: s.id, label: s.label })), x.status)}</select></td>
+          <td><input data-creview="${esc(x.id)}" value="${esc(x.reviewNo)}" placeholder="${x.hasContact ? '필요' : '선택'}" style="width:120px" aria-label="심의번호"></td>
+          <td><button class="btn small danger" data-cdel="${esc(x.id)}">삭제</button></td></tr>`;
+      }).join('')
+      : '<tr><td class="empty">아직 계획한 글이 없습니다. 주 2개(블로그 1 + 숏폼 1)부터 시작하세요.</td></tr>';
+  }
+
+  $('#gr-target').addEventListener('change', e => {
+    state.growth.target = Math.max(1, Math.min(100, Number(e.target.value) || 10));
+    save();
+    renderGrowth();
+  });
+  $('#gr-rates-reset').addEventListener('click', () => {
+    state.growth.rates = {};
+    save();
+    toast('전환율을 내 데이터(없으면 시작값)로 되돌렸습니다.');
+    renderGrowth();
+  });
+  $('#gr-apply-goals').addEventListener('click', () => {
+    const { plan } = growthPlan();
+    const n = Object.fromEntries(plan.map(r => [r.id, r.month]));
+    if (!confirm(`월 활동 목표를 바꿀까요?\n전화·문자 ${n.contact}, 보장상담 ${n.meeting}, 설계제안 ${n.proposal}, 계약 ${n.contract}, 소개요청 ${Math.max(state.goals.ask || 0, n.contract * 2)}`)) return;
+    Object.assign(state.goals, { call: n.contact, consult: n.meeting, proposal: n.proposal, contract: n.contract,
+      ask: Math.max(state.goals.ask || 0, n.contract * 2) });
+    save();
+    toast('월 활동 목표에 반영했습니다. 대시보드에서 페이스를 확인하세요.');
+  });
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    toast('복사했습니다. 카톡·문자에 붙여넣으세요.');
+  }
+
+  $('#view-growth').addEventListener('change', e => {
+    const rate = e.target.closest('[data-rate]');
+    if (rate) {
+      const v = Number(rate.value);
+      if (v > 0 && v <= 100) state.growth.rates[rate.dataset.rate] = v; else delete state.growth.rates[rate.dataset.rate];
+      save(); return renderGrowth();
+    }
+    const st = e.target.closest('[data-cstatus]');
+    const rv = e.target.closest('[data-creview]');
+    if (st || rv) {
+      const x = state.contents.find(k => k.id === (st || rv).dataset[st ? 'cstatus' : 'creview']);
+      if (!x) return;
+      if (st) x.status = st.value; else x.reviewNo = rv.value.trim();
+      save(); renderGrowth();
+    }
+  });
+
+  $('#view-growth').addEventListener('click', e => {
+    const open = e.target.closest('[data-open]');
+    if (open) return openCustomer(open.dataset.open);
+    const idea = e.target.closest('[data-idea]');
+    if (idea) {
+      e.preventDefault();
+      const i = P.CONTENT_IDEAS[Number(idea.dataset.idea)];
+      gf.elements.topic.value = i.topic; gf.elements.target.value = i.target; gf.elements.channel.value = i.channel;
+      if (!gf.elements.date.value) gf.elements.date.value = today();
+      gf.elements.topic.focus();
+      return;
+    }
+    const copy = e.target.closest('[data-ref-copy]');
+    if (copy) {
+      const c = findCustomer(copy.dataset.refCopy);
+      return copyText(P.REFERRAL_SCRIPTS[copy.dataset.kind].replace(/\{이름\}/g, c ? c.name : '○○'));
+    }
+    const thanks = e.target.closest('[data-thanks]');
+    if (thanks) {
+      const c = findCustomer(thanks.dataset.thanks);
+      return copyText(P.REFERRAL_SCRIPTS.thanksReferrer.replace(/\{이름\}/g, c ? c.name : '○○'));
+    }
+    const ask = e.target.closest('[data-ref-ask]');
+    if (ask) {
+      const c = findCustomer(ask.dataset.refAsk);
+      const memo = prompt(`${c ? c.name : ''}님께 소개를 요청했습니다. 받은 이름·반응을 메모하세요 (비워도 됨)`, '');
+      if (memo === null) return;
+      addActivity({ type: 'ask', customerId: ask.dataset.refAsk, memo: memo.trim() });
+      toast('소개 요청을 기록했습니다. 소개받은 분은 고객 추가 때 소개자를 꼭 적으세요.');
+      return renderGrowth();
+    }
+    const del = e.target.closest('[data-cdel]');
+    if (del && confirm('이 콘텐츠 계획을 삭제할까요?')) {
+      state.contents = state.contents.filter(k => k.id !== del.dataset.cdel);
+      save(); renderGrowth();
+    }
+  });
+
+  gf.addEventListener('submit', e => {
+    e.preventDefault();
+    const x = C.normalizeContent({
+      date: gf.elements.date.value, channel: gf.elements.channel.value, topic: gf.elements.topic.value,
+      target: gf.elements.target.value.trim(), status: gf.elements.status.value,
+      hasContact: gf.elements.hasContact.checked, reviewNo: gf.elements.reviewNo.value,
+    });
+    if (!x.topic) return toast('주제를 적어 주세요.');
+    state.contents.push(x);
+    save();
+    gf.elements.topic.value = ''; gf.elements.target.value = ''; gf.elements.reviewNo.value = '';
+    const issues = C.contentIssues(x);
+    toast(issues.length ? '추가했습니다. ⚠ 준법 확인이 필요합니다.' : '추가했습니다.');
+    renderGrowth();
+  });
+
   // ── 활동기록 ────────────────────────────────────────────────
   const actForm = $('#act-form');
   actForm.elements.type.innerHTML = options(C.ACTIVITY_TYPES.map(a => ({ value: a.id, label: a.label })), 'call');
@@ -543,7 +727,8 @@
         const err = C.validateBackup(data);
         if (err) return toast(err);
         if (!confirm(`백업(고객 ${data.customers.length}명, 활동 ${data.activities.length}건)으로 현재 데이터를 바꿀까요?`)) return;
-        state = Object.assign(C.emptyState(), data, { goals: Object.assign({}, C.DEFAULT_GOALS, data.goals) });
+        state = Object.assign(C.emptyState(), data, { goals: Object.assign({}, C.DEFAULT_GOALS, data.goals),
+          growth: Object.assign({ target: 10, rates: {} }, data.growth), contents: data.contents || [] });
         state.customers = state.customers.map(c => C.updateMaxStage(C.normalizeCustomer(c)));
         save();
         toast('복원했습니다.');
@@ -577,6 +762,7 @@
       { name: '예시 정다섯', birth: '1983-09-05', job: '교사', source: '지인', stage: 'prospect', nextContact: d(3) },
       { name: '예시 한여섯', birth: '1990-01-15', job: '공무원', source: '소개', referrer: '예시 박세나', stage: 'contract', premium: 85000, contractDate: d(-5) },
       { name: '예시 윤일곱', source: '지인', stage: 'hold', nextContact: d(60), memo: '연초에 다시 연락' },
+      { name: '예시 오여덟', source: '블로그', stage: 'prospect', createdAt: t, memo: '블로그 "청구 서류" 글 보고 문의' },
     ];
     samples.forEach(s => {
       const c = C.updateMaxStage(C.normalizeCustomer(Object.assign({ createdAt: d(-20) }, s)));
@@ -585,10 +771,13 @@
     });
     const ids = state.customers.slice(-samples.length).map(c => c.id);
     [[0, 'call', -10], [0, 'meet', -7], [0, 'consult', -5], [1, 'call', -6], [1, 'consult', -4], [1, 'proposal', -1],
-      [5, 'contract', -5], [2, 'care', -3], [3, 'call', -40]].forEach(([i, type, off]) => {
+      [5, 'contract', -5], [2, 'care', -3], [2, 'claim', -4], [3, 'call', -40]].forEach(([i, type, off]) => {
       addActivity({ customerId: ids[i], type, date: d(off), memo: '예시 기록' });
     });
     for (let i = 0; i < 12; i++) addActivity({ type: 'call', date: d(-(i % 8)), memo: '예시 기록' });
+    state.contents.push(
+      C.normalizeContent({ date: d(-3), channel: '네이버 블로그', topic: P.CONTENT_IDEAS[0].topic, target: '전 연령', status: 'posted', hasContact: true, reviewNo: '예시-심의-001' }),
+      C.normalizeContent({ date: d(2), channel: '인스타그램', topic: P.CONTENT_IDEAS[2].topic, target: '30~50대', status: 'approved', hasContact: true }));
     save();
     toast('예시 데이터를 넣었습니다.');
     show('dashboard');

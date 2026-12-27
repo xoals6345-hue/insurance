@@ -141,3 +141,11 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
   body, main { background: #fff; padding: 0; }
   .card { border: 0; }
 }
+
+/* 고객유치 */
+.growth-grid { grid-template-columns: 1fr 1fr; }
+@media (max-width: 820px) { .growth-grid { grid-template-columns: 1fr; } }
+.full-span { grid-column: 1 / -1; }
+.issue { color: #b45309; font-size: 12px; margin-top: 2px; }
+.gap-bad { color: #b91c1c; font-weight: 600; }
+.gap-ok { color: #15803d; font-weight: 600; }

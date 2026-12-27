@@ -16,7 +16,9 @@
     { id: 'hold', label: '보류', desc: '지금은 아님, 다시 연락할 사람' },
   ];
 
-  const SOURCES = ['지인', '소개', '개척', '온라인', 'DB', '기존고객', '기타'];
+  const SOURCES = ['지인', '소개', '개척', '블로그', 'SNS', '카톡채널', '온라인', 'DB', '기존고객', '기타'];
+  // 온라인으로 들어온 문의 (24시간 안에 첫 연락할 대상)
+  const ONLINE_SOURCES = ['블로그', 'SNS', '카톡채널', '온라인'];
 
   const ACTIVITY_TYPES = [
     { id: 'call', label: '전화·문자' },
@@ -25,12 +27,14 @@
     { id: 'proposal', label: '설계제안' },
     { id: 'contract', label: '계약' },
     { id: 'referral', label: '소개받음' },
+    { id: 'ask', label: '소개요청' },
+    { id: 'claim', label: '청구지원' },
     { id: 'care', label: '사후관리' },
   ];
 
   // 월 활동 목표 기본값 (설정에서 수정)
   const DEFAULT_GOALS = {
-    call: 120, meet: 40, consult: 20, proposal: 12, contract: 6, referral: 10, care: 20,
+    call: 120, meet: 40, consult: 20, proposal: 12, contract: 6, referral: 10, ask: 20, claim: 4, care: 20,
   };
 
   // 보장점검 담보 (금액 단위: 만원, bool = 가입 여부)
@@ -257,6 +261,13 @@
     const o = Object.assign({ birthdayDays: 7, ageChangeDays: 30, anniversaryDays: 14, staleDays: 30 }, opts || {});
     const tasks = [];
     customers.forEach(c => {
+      if (ONLINE_SOURCES.includes(c.source) && c.stage === 'prospect' && !c.lastActivity && c.createdAt) {
+        const age = daysBetween(c.createdAt, todayISO);
+        if (age != null && age >= 0 && age <= 7) {
+          tasks.push({ kind: 'newLead', priority: 0, customerId: c.id, name: c.name, days: -1 - age,
+            text: age === 0 ? `${c.source} 문의 — 오늘 안에 첫 연락` : `${c.source} 문의 ${age}일째 미연락 — 바로 연락하세요` });
+        }
+      }
       if (c.nextContact) {
         const d = daysBetween(todayISO, c.nextContact);
         if (d != null && d <= 0) {
@@ -304,6 +315,150 @@
     return tasks.sort((a, b) => a.priority - b.priority || a.days - b.days);
   }
 
+
+  // ── 고객유치: 목표 역산 ──────────────────────────────────────
+  // 각 단계의 "이전 단계 대비 전환율(%)" 시작값. 내 데이터가 쌓이면 그 값을 씁니다.
+  const DEFAULT_RATES = { contact: 50, meeting: 40, proposal: 70, contract: 50 };
+  const PLAN_STAGES = ['prospect', 'contact', 'meeting', 'proposal', 'contract'];
+
+  // 내 고객 데이터의 전환율. 이전 단계 도달 고객이 minSample 명 미만이면 시작값을 씁니다.
+  function ratesFromFunnel(customers, overrides, minSample) {
+    const min = minSample == null ? 5 : minSample;
+    const f = funnel(customers);
+    const rates = {}, origin = {};
+    PLAN_STAGES.slice(1).forEach((id, i) => {
+      const prev = f[i], cur = f[i + 1];
+      const o = overrides && overrides[id];
+      if (o != null && o !== '' && Number(o) > 0) { rates[id] = Math.min(100, Number(o)); origin[id] = '직접 입력'; }
+      else if (prev.reached >= min && cur.rate > 0) { rates[id] = cur.rate; origin[id] = `내 데이터 (${cur.reached}/${prev.reached}명)`; }
+      else { rates[id] = DEFAULT_RATES[id]; origin[id] = '시작값'; }
+    });
+    return { rates, origin };
+  }
+
+  // 월 계약 목표 → 단계별로 필요한 인원 (뒤에서부터 나눠 올라감)
+  function reversePlan(target, rates) {
+    const t = Math.max(0, Math.round(Number(target) || 0));
+    const r = Object.assign({}, DEFAULT_RATES, rates || {});
+    const need = { contract: t };
+    for (let i = PLAN_STAGES.length - 1; i > 0; i--) {
+      const id = PLAN_STAGES[i], prev = PLAN_STAGES[i - 1];
+      const rate = Math.max(1, Math.min(100, Number(r[id]) || DEFAULT_RATES[id])) / 100;
+      need[prev] = Math.ceil(need[id] / rate - 1e-9);
+    }
+    return PLAN_STAGES.map(id => ({
+      id, label: STAGES.find(s => s.id === id).label,
+      month: need[id], week: Math.ceil(need[id] / 4.3 - 1e-9),
+      rate: id === 'prospect' ? null : Number(r[id]),
+    }));
+  }
+
+  // 이번 달 단계별 실제 숫자 (명단 = 이번 달 새로 올린 고객, 나머지 = 활동기록)
+  function monthActuals(customers, activities, month) {
+    const counts = countActivities(activities, month);
+    return {
+      prospect: customers.filter(c => monthKey(c.createdAt) === month).length,
+      contact: counts.call + counts.meet,
+      meeting: counts.consult,
+      proposal: counts.proposal,
+      contract: counts.contract,
+    };
+  }
+
+  // ── 고객유치: 소개 엔진 ──────────────────────────────────────
+  // 소개를 부탁하기 좋은 순간(계약 직후·청구 도움 직후)인데 아직 요청하지 않은 고객
+  function referralCandidates(customers, activities, todayISO, windowDays) {
+    const win = windowDays == null ? 30 : windowDays;
+    const askedSince = (cid, since) => activities.some(a => a.customerId === cid && a.type === 'ask' && a.date >= since);
+    const out = new Map();
+    activities.forEach(a => {
+      if (a.type !== 'claim' || !a.customerId) return;
+      const d = daysBetween(a.date, todayISO);
+      if (d == null || d < 0 || d > win || askedSince(a.customerId, a.date)) return;
+      const c = customers.find(x => x.id === a.customerId);
+      const prev = out.get(a.customerId);
+      if (c && (!prev || prev.kind !== 'afterClaim' || prev.since < a.date)) {
+        out.set(c.id, { customerId: c.id, name: c.name, kind: 'afterClaim', since: a.date, days: d,
+          text: `보험금 청구를 도운 지 ${d}일 — 고객 만족이 가장 큰 때입니다` });
+      }
+    });
+    customers.forEach(c => {
+      if (c.stage !== 'contract' || !c.contractDate || out.has(c.id)) return;
+      const d = daysBetween(c.contractDate, todayISO);
+      if (d == null || d < 0 || d > win || askedSince(c.id, c.contractDate)) return;
+      out.set(c.id, { customerId: c.id, name: c.name, kind: 'afterContract', since: c.contractDate, days: d,
+        text: `계약 ${d}일째 — 증권 전달·감사 연락 때 소개를 부탁하세요` });
+    });
+    return [...out.values()].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'afterClaim' ? -1 : 1) || a.days - b.days);
+  }
+
+  function referralStats(customers, activities, month) {
+    const counts = countActivities(activities, month);
+    const byRef = new Map();
+    customers.forEach(c => {
+      const ref = String(c.referrer || '').trim();
+      if (!ref) return;
+      const r = byRef.get(ref) || { name: ref, referred: 0, contracts: 0, premium: 0 };
+      r.referred++;
+      if (c.stage === 'contract') { r.contracts++; r.premium += Number(c.premium) || 0; }
+      byRef.set(ref, r);
+    });
+    const newFromReferral = customers.filter(c => monthKey(c.createdAt) === month && (c.source === '소개' || c.referrer)).length;
+    return {
+      asks: counts.ask, received: counts.referral, claims: counts.claim, newFromReferral,
+      yieldPct: counts.ask ? Math.round(counts.referral / counts.ask * 100) : null,
+      topReferrers: [...byRef.values()].sort((a, b) => b.contracts - a.contracts || b.referred - a.referred).slice(0, 10),
+    };
+  }
+
+  // ── 고객유치: 콘텐츠(블로그·SNS) 관리 ────────────────────────
+  const CHANNELS = ['네이버 블로그', '인스타그램', '스레드', '유튜브 쇼츠', '카카오톡 채널', '당근', '기타'];
+  const CONTENT_STATUS = [
+    { id: 'idea', label: '아이디어' },
+    { id: 'draft', label: '초안' },
+    { id: 'review', label: '심의 요청' },
+    { id: 'approved', label: '심의 완료' },
+    { id: 'posted', label: '게시' },
+  ];
+
+  function normalizeContent(input) {
+    const x = Object.assign({ id: uid('k'), date: '', channel: CHANNELS[0], topic: '', target: '', status: 'idea',
+      hasContact: true, reviewNo: '', url: '', memo: '' }, input || {});
+    x.topic = String(x.topic).trim();
+    x.reviewNo = String(x.reviewNo || '').trim();
+    x.hasContact = !!x.hasContact;
+    if (!CONTENT_STATUS.some(s => s.id === x.status)) x.status = 'idea';
+    return x;
+  }
+
+  // 게시 전 준법 확인. 연락처·카톡ID·상담 신청 안내가 있으면 업무광고 → 심의필 번호 필요.
+  function contentIssues(x) {
+    const issues = [];
+    if (!x.topic) issues.push('주제를 적어 주세요.');
+    const live = x.status === 'approved' || x.status === 'posted';
+    if (live && x.hasContact && !x.reviewNo) {
+      issues.push('연락처·카톡ID·상담 안내가 들어간 글은 업무광고입니다. 준법감시인(필요 시 협회) 심의를 받고 심의번호를 적은 뒤 게시하세요.');
+    }
+    if (x.status === 'posted' && x.hasContact && x.reviewNo) {
+      issues.push('게시물에 대리점·설계사 이름, "계약 전 상품설명서·약관을 읽어 보세요", 심의필 표시가 들어갔는지 확인하세요.');
+    }
+    return issues;
+  }
+
+  function contentStats(contents, customers, month) {
+    const inMonth = contents.filter(x => monthKey(x.date) === month);
+    const byStatus = {};
+    CONTENT_STATUS.forEach(s => { byStatus[s.id] = inMonth.filter(x => x.status === s.id).length; });
+    const online = customers.filter(c => ONLINE_SOURCES.includes(c.source));
+    return {
+      byStatus,
+      blocked: contents.filter(x => contentIssues(x).some(m => /업무광고/.test(m))).length,
+      leadsThisMonth: online.filter(c => monthKey(c.createdAt) === month).length,
+      leadsTotal: online.length,
+      contractsTotal: online.filter(c => c.stage === 'contract').length,
+    };
+  }
+
   // ── 백업 / 내보내기 ─────────────────────────────────────────
   function csvEscape(v) {
     const s = v == null ? '' : String(v);
@@ -328,7 +483,8 @@
   }
 
   function emptyState() {
-    return { version: 1, customers: [], activities: [], goals: Object.assign({}, DEFAULT_GOALS), coverageRec: {}, profile: { name: '' } };
+    return { version: 1, customers: [], activities: [], goals: Object.assign({}, DEFAULT_GOALS), coverageRec: {}, profile: { name: '' },
+      contents: [], growth: { target: 10, rates: {} } };
   }
 
   const Core = {
@@ -337,6 +493,8 @@
     uid, normalizeCustomer, validateCustomer, searchCustomers, updateMaxStage, stageIndex,
     coverageGap, formatManwon, countActivities, goalProgress, funnel, todayTasks,
     customersToCSV, csvEscape, validateBackup, emptyState,
+    ONLINE_SOURCES, DEFAULT_RATES, PLAN_STAGES, ratesFromFunnel, reversePlan, monthActuals,
+    referralCandidates, referralStats, CHANNELS, CONTENT_STATUS, normalizeContent, contentIssues, contentStats,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

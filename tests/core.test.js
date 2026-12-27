@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Core = require('../js/core.js');
+const C = Core;
 
 test('만 나이와 보험나이', () => {
   assert.equal(Core.age('1990-06-15', '2026-06-14'), 35);
@@ -120,4 +121,66 @@ test('CSV 내보내기는 쉼표·따옴표를 처리', () => {
 test('백업 검증', () => {
   assert.equal(Core.validateBackup(Core.emptyState()), null);
   assert.ok(Core.validateBackup({}));
+});
+
+test('고객유치: 목표 역산과 내 데이터 전환율', () => {
+  const plan = C.reversePlan(10, { contact: 50, meeting: 40, proposal: 70, contract: 50 });
+  const by = Object.fromEntries(plan.map(r => [r.id, r]));
+  assert.equal(by.contract.month, 10);
+  assert.equal(by.proposal.month, 20);
+  assert.equal(by.meeting.month, 29);
+  assert.equal(by.contact.month, 73);
+  assert.equal(by.prospect.month, 146);
+  assert.equal(by.meeting.week, 7);
+  // 전환율 0이나 이상값은 1~100으로 막음
+  assert.ok(C.reversePlan(3, { contract: 0 }).every(r => Number.isFinite(r.month)));
+
+  // 제안까지 간 고객 6명 중 3명 계약 → 계약 전환율 50%는 내 데이터, 표본 부족 단계는 시작값
+  const custs = [];
+  for (let i = 0; i < 6; i++) custs.push({ stage: i < 3 ? 'contract' : 'proposal', maxStage: i < 3 ? 'contract' : 'proposal' });
+  const r = C.ratesFromFunnel(custs, {});
+  assert.equal(r.rates.contract, 50);
+  assert.match(r.origin.contract, /내 데이터/);
+  const r2 = C.ratesFromFunnel([], { meeting: 25 });
+  assert.equal(r2.rates.meeting, 25);
+  assert.equal(r2.origin.meeting, '직접 입력');
+  assert.equal(r2.origin.contract, '시작값');
+});
+
+test('고객유치: 소개 요청 대상과 통계', () => {
+  const custs = [
+    { id: 'a', name: '홍길동', stage: 'contract', contractDate: '2026-12-20', premium: 50000 },
+    { id: 'b', name: '김예시', stage: 'contract', contractDate: '2026-10-01' },
+    { id: 'c', name: '이예시', stage: 'meeting', referrer: '홍길동', createdAt: '2026-12-22', source: '소개' },
+    { id: 'd', name: '박예시', stage: 'contract', referrer: '홍길동', premium: 30000, contractDate: '2026-12-01' },
+  ];
+  const acts = [
+    { customerId: 'b', type: 'claim', date: '2026-12-15' },
+    { customerId: 'd', type: 'ask', date: '2026-12-10' },
+    { customerId: 'a', type: 'ask', date: '2026-12-26' },
+    { customerId: 'c', type: 'referral', date: '2026-12-22' },
+  ];
+  const list = C.referralCandidates(custs, acts, '2026-12-27');
+  // a는 이미 요청함, d는 계약 후 요청함 → 청구 도운 b만
+  assert.deepEqual(list.map(x => [x.name, x.kind]), [['김예시', 'afterClaim']]);
+  const st = C.referralStats(custs, acts, '2026-12');
+  assert.equal(st.asks, 2);
+  assert.equal(st.received, 1);
+  assert.equal(st.yieldPct, 50);
+  assert.deepEqual(st.topReferrers[0], { name: '홍길동', referred: 2, contracts: 1, premium: 30000 });
+});
+
+test('고객유치: 콘텐츠 심의 확인과 온라인 문의 알림', () => {
+  const x = C.normalizeContent({ topic: '청구 서류 3가지', status: 'posted', hasContact: true });
+  assert.ok(C.contentIssues(x).some(m => /업무광고/.test(m)));
+  assert.ok(!C.contentIssues(Object.assign({}, x, { reviewNo: '심의-1' })).some(m => /업무광고/.test(m)));
+  assert.deepEqual(C.contentIssues(C.normalizeContent({ topic: '정보 글', status: 'posted', hasContact: false })), []);
+  assert.equal(C.normalizeContent({ status: '이상' }).status, 'idea');
+
+  const tasks = C.todayTasks([{ id: 'n', name: '홍길동', source: '블로그', stage: 'prospect', createdAt: '2026-12-26' }], '2026-12-27');
+  assert.equal(tasks[0].kind, 'newLead');
+  assert.match(tasks[0].text, /1일째 미연락/);
+  // 연락을 한 번이라도 했으면 알림 없음
+  assert.equal(C.todayTasks([{ id: 'n', name: '홍길동', source: '블로그', stage: 'prospect', createdAt: '2026-12-26', lastActivity: '2026-12-26' }], '2026-12-27')
+    .filter(t => t.kind === 'newLead').length, 0);
 });
