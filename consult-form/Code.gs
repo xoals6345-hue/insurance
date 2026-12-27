@@ -9,6 +9,9 @@ var REVIEW_NO = '';
 var CASE_SHEET = '사례';
 // 공개 열은 앞의 5개입니다. '고객 동의'와 '심의 완료'가 모두 Y인 행만 페이지에 나옵니다.
 var CASE_HEADERS = ['공개 제목', '상황', '도운 일', '지급액', '지급 연월', '고객 동의', '심의 완료'];
+var REVIEW_SHEET = '후기';
+// 공개 열은 앞의 3개입니다. 실제 고객이 한 말만 적고, 동의와 심의가 모두 Y인 행만 나옵니다.
+var REVIEW_HEADERS = ['후기 내용', '표시 이름', '상담 종류', '고객 동의', '심의 완료'];
 var HEADERS = ['접수일시', '성함', '연락처', '나이', '월 보험료', '받고 싶은 상담', '불만족한 점',
   '가입한 보장', '미청구 보험금', '이전 담당자', '통화 가능 시간', '소개해 주신 분',
   '개인정보 동의', '광고 수신 동의', '상태'];
@@ -21,6 +24,7 @@ function doGet() {
   var page = HtmlService.createTemplateFromFile('index');
   // 태그로 해석되지 않도록 < 를 바꿔서 넣습니다.
   page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
+  page.reviews = JSON.stringify(approvedReviews_()).replace(/</g, '\\u003c');
   page.review = JSON.stringify(REVIEW_NO).replace(/</g, '\\u003c');
   return page.evaluate()
     .setTitle('보험 상담 신청')
@@ -30,7 +34,8 @@ function doGet() {
 /** 설치할 때 편집기에서 1회 실행: 시트를 만들고 권한을 승인합니다. 아무것도 돌려주지 않습니다. */
 function setup() {
   getSheet_();
-  getCaseSheet_();
+  getTab_(CASE_SHEET, CASE_HEADERS);
+  getTab_(REVIEW_SHEET, REVIEW_HEADERS);
   MailApp.getRemainingDailyQuota();
 }
 
@@ -57,26 +62,35 @@ function submitRequest(data) {
   return { ok: true };
 }
 
-function getCaseSheet_() {
+function getTab_(name, headers) {
   var book = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = book.getSheetByName(CASE_SHEET);
+  var sheet = book.getSheetByName(name);
   if (!sheet) {
-    sheet = book.insertSheet(CASE_SHEET);
-    sheet.getRange(1, 1, 1, CASE_HEADERS.length).setValues([CASE_HEADERS]).setFontWeight('bold');
+    sheet = book.insertSheet(name);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     sheet.setFrozenRows(1);
   }
   return sheet;
 }
 
-/** 승인된 사례의 공개 열만 최대 3건. 상담신청 탭은 읽지 않습니다. */
-function approvedCases_() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CASE_SHEET);
+/** '고객 동의'와 '심의 완료'(마지막 두 열)가 모두 Y인 행의 공개 열. 상담신청 탭은 읽지 않습니다. */
+function approvedRows_(name, width, limit) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
   if (!sheet || sheet.getLastRow() < 2) return [];
-  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, CASE_HEADERS.length).getDisplayValues();
   var yes = function (v) { return String(v).trim().toUpperCase() === 'Y'; };
-  return rows.filter(function (r) { return r[0] && yes(r[5]) && yes(r[6]); })
-    .slice(0, 3)
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getDisplayValues()
+    .filter(function (r) { return r[0] && yes(r[width - 2]) && yes(r[width - 1]); })
+    .slice(0, limit);
+}
+
+function approvedCases_() {
+  return approvedRows_(CASE_SHEET, CASE_HEADERS.length, 3)
     .map(function (r) { return { title: r[0], situation: r[1], help: r[2], amount: r[3], month: r[4] }; });
+}
+
+function approvedReviews_() {
+  return approvedRows_(REVIEW_SHEET, REVIEW_HEADERS.length, 6)
+    .map(function (r) { return { text: r[0], name: r[1], topic: r[2] }; });
 }
 
 function getSheet_() {

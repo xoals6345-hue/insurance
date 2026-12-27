@@ -4,46 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>보험 상담 신청</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; word-break: keep-all; background: #f3f5f8; color: #1d2733; font: 16px/1.55 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
-  main { max-width: 520px; margin: 0 auto; padding: 20px 14px 40px; }
-  h1 { font-size: 22px; margin: 4px 0 6px; }
-  .lead { margin: 0 0 16px; color: #4b5866; }
-  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-  label.field, legend { display: block; font-weight: 700; margin: 14px 0 6px; padding: 0; }
+  :root { --navy: #14284b; --envelope: #e3c48d; --paper: #f4f6f9; --ink: #1b2430; --sub: #55627a; --line: #d5dbe5; --blue: #2456c9; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; word-break: keep-all; background: var(--paper); color: var(--ink); font: 16px/1.65 "IBM Plex Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 20px; }
+  h1, h2 { font-family: "Gowun Batang", "Apple SD Gothic Neo", serif; line-height: 1.35; margin: 0; }
+  h1 { font-size: 34px; margin: 22px 0 12px; }
+  h2 { font-size: 23px; margin-bottom: 14px; }
+  .hero { background: var(--navy); color: #fff; padding: 26px 0 34px; border-bottom: 10px solid var(--envelope); }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .who img { width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--envelope); }
+  .who p { margin: 0; line-height: 1.45; color: #c9d3e8; font-size: 14px; }
+  .who b { display: block; color: #fff; font-size: 18px; }
+  .hero > .wrap > p { margin: 0 0 22px; color: #dbe2f0; }
+  .cta { display: block; text-align: center; text-decoration: none; border-radius: 10px; background: var(--envelope); color: var(--navy); font-weight: 700; padding: 15px; }
+  section { padding: 34px 0 0; }
+  .intro { list-style: none; margin: 0; padding: 0; }
+  .intro li { padding: 14px 0; border-top: 1px solid var(--line); }
+  .intro b { display: block; }
+  .intro span, .hint { color: var(--sub); }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 18px 46px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .steps li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 34px; bottom: 4px; width: 2px; background: var(--line); }
+  .steps b { display: block; }
+  .note { background: #fff; border-left: 5px solid var(--envelope); border-radius: 0 10px 10px 0; padding: 14px 16px; margin-bottom: 12px; }
+  .note b, .note p { display: block; margin: 0 0 4px; }
+  details { border-top: 1px solid var(--line); padding: 14px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 700; }
+  details p { margin: 8px 0 0; color: var(--sub); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+  label.field, legend { display: block; font-weight: 700; margin: 16px 0 6px; padding: 0; }
   .card > :first-child, fieldset > legend:first-child { margin-top: 0; }
-  fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
-  .req { color: #c43d3d; }
-  .opt { color: #6d7986; font-weight: 400; font-size: 13px; }
-  input[type=text], input[type=tel], input[type=number], textarea { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #c9d1da; border-radius: 10px; }
+  fieldset { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; }
+  .req { color: #b83232; }
+  .opt { color: var(--sub); font-weight: 400; font-size: 13px; }
+  input[type=text], input[type=tel], input[type=number], textarea { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
   textarea { min-height: 88px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, .cta:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips label { display: flex; align-items: center; gap: 6px; border: 1px solid #c9d1da; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
-  .hint { font-size: 13px; color: #6d7986; margin: 4px 0 0; }
-  .terms { font-size: 13px; color: #4b5866; background: #f3f5f8; border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; }
+  .chips label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
+  .chips label:has(input:checked) { border-color: var(--navy); background: #e8edf8; }
+  .hint { font-size: 13px; margin: 6px 0 0; }
+  .terms { font-size: 13px; color: var(--sub); background: var(--paper); border-radius: 8px; padding: 12px; margin: 0 0 10px; }
   .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
-  button { width: 100%; border: 0; border-radius: 12px; background: #1f5eff; color: #fff; font: inherit; font-weight: 700; padding: 15px; cursor: pointer; }
+  button { width: 100%; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 700; padding: 16px; cursor: pointer; }
   button:disabled { opacity: .6; }
-  #message { color: #c43d3d; font-weight: 700; margin: 0 0 10px; }
-  .intro { margin: 0 0 14px; padding-left: 20px; }
-  h2 { font-size: 18px; margin: 0 0 8px; }
-  .card p { margin: 6px 0 0; }
-  #cases { margin-bottom: 16px; }
+  #message { color: #b83232; font-weight: 700; margin: 0 0 10px; }
+  footer { padding-top: 28px; padding-bottom: 100px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: rgba(244,246,249,.96); border-top: 1px solid var(--line); }
+  .bar .cta { max-width: 520px; margin: 0 auto; background: var(--navy); color: #fff; }
   .hp { position: absolute; left: -9999px; }
-  #done { text-align: center; }
+  #done { text-align: center; margin-top: 34px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>보험 상담 신청</h1>
-  <p class="lead">담당 설계사 <b>김태민</b> (AFG금융그룹)에게 전달됩니다. 1~2분이면 됩니다.</p>
+<header class="hero">
+  <div class="wrap">
+    <div class="who">
+      <img src="data:image/jpeg;base64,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" alt="담당 설계사 김태민">
+      <p><b>김태민</b>AFG금융그룹 보험설계사</p>
+    </div>
+    <h1>내 보험에서 받을 수 있는 것부터 확인해 드립니다</h1>
+    <p>소개받고 오셨다면 성함과 연락처, 궁금한 것만 남겨 주세요. 김태민이 직접 연락드립니다.</p>
+    <a class="cta" href="#form">상담 신청하기</a>
+  </div>
+</header>
 
-  <ul class="intro">
-    <li>가입한 보험에서 받을 수 있는 것부터 확인합니다.</li>
-    <li>청구 서류 준비를 함께 챙깁니다.</li>
-    <li>안 되는 것은 안 된다고 말씀드립니다.</li>
-  </ul>
+<main class="wrap">
+  <section>
+    <h2>이렇게 상담합니다</h2>
+    <ul class="intro">
+      <li><b>받을 것부터 봅니다</b><span>가입한 보험에서 받을 수 있는 것을 먼저 확인합니다.</span></li>
+      <li><b>청구 서류를 함께 챙깁니다</b><span>어떤 서류가 필요한지 같이 정리합니다.</span></li>
+      <li><b>안 되는 것은 안 된다고 말씀드립니다</b><span>약관상 어려운 것은 어렵다고 말씀드립니다.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>신청하면 이렇게 진행됩니다</h2>
+    <ol class="steps">
+      <li><b>신청</b><span class="hint">1~2분이면 됩니다.</span></li>
+      <li><b>전화 연락</b><span class="hint">적어 주신 시간에 맞춰 연락드립니다.</span></li>
+      <li><b>지금 보험 확인</b><span class="hint">가지고 계신 보장과 청구할 것을 함께 봅니다.</span></li>
+      <li><b>필요한 경우에만 제안</b><span class="hint">새 가입은 원하실 때만 안내합니다.</span></li>
+    </ol>
+  </section>
+
+  <section id="reviews" hidden>
+    <h2>고객 후기</h2>
+    <div id="review-list"></div>
+    <p class="hint">실제 고객의 동의를 받아 싣습니다. 개인의 경험이며 지급 여부와 결과는 가입 상품과 약관에 따라 다릅니다.</p>
+  </section>
 
   <section id="cases" hidden>
     <h2>도와드린 사례</h2>
@@ -51,6 +108,16 @@
     <p class="hint">가입 상품과 약관에 따라 지급 여부와 금액이 다릅니다. 고객 동의를 받아 싣습니다.</p>
   </section>
 
+  <section>
+    <h2>자주 묻는 질문</h2>
+    <details><summary>상담을 받으면 새 보험에 가입해야 하나요?</summary><p>아닙니다. 지금 보험 확인만 받으셔도 됩니다.</p></details>
+    <details><summary>보험증권이 없어도 되나요?</summary><p>신청할 때는 필요 없습니다. 확인할 방법은 통화하면서 안내합니다.</p></details>
+    <details><summary>병명이나 진료 내용을 적어야 하나요?</summary><p>여기에는 적지 마세요. 필요하면 상담할 때 동의를 받고 확인합니다.</p></details>
+    <details><summary>남긴 정보는 어디에 쓰이나요?</summary><p>상담 연락과 준비에만 씁니다. 삭제를 요청하시면 지웁니다.</p></details>
+  </section>
+
+  <section>
+  <h2>상담 신청</h2>
   <form id="form" novalidate>
     <div class="card">
       <label class="field" for="name">성함 <span class="req">*</span></label>
@@ -113,6 +180,7 @@
     <h2>신청이 접수되었습니다</h2>
     <p>담당 설계사가 확인 후 연락드리겠습니다.</p>
   </div>
+  </section>
   <footer class="hint">
     AFG금융그룹 · 보험설계사 김태민<br>
     계약 체결 전에 상품설명서와 약관을 읽어 보시기 바랍니다.<br>
@@ -120,6 +188,9 @@
   </footer>
 </main>
 
+<div class="bar" id="bar"><a class="cta" href="#form">상담 신청하기</a></div>
+
+<script type="application/json" id="story-data"><?!= reviews ?></script>
 <script type="application/json" id="case-data"><?!= cases ?></script>
 <script type="application/json" id="review-data"><?!= review ?></script>
 <script>
@@ -129,9 +200,27 @@
   var reviewNo = JSON.parse($('review-data').textContent);
   if (reviewNo) $('review').textContent = '광고심의필 ' + reviewNo;
 
+  JSON.parse($('story-data').textContent).forEach(function (item) {
+    var card = document.createElement('div');
+    card.className = 'note';
+    [['p', item.text], ['span', [item.name, item.topic].filter(Boolean).join(', ')]].forEach(function (part) {
+      if (!part[1]) return;
+      var el = document.createElement(part[0]);
+      if (part[0] === 'span') el.className = 'hint';
+      el.textContent = part[1];
+      card.append(el);
+    });
+    $('review-list').append(card);
+    $('reviews').hidden = false;
+  });
+
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (entries) { if ($('bar')) $('bar').hidden = entries[0].isIntersecting; }).observe($('submit'));
+  }
+
   JSON.parse($('case-data').textContent).forEach(function (item) {
     var card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'note';
     [['b', item.title], ['p', item.situation], ['p', item.help],
       ['p', [item.amount && '지급액 ' + item.amount, item.month].filter(Boolean).join(' · ')]].forEach(function (part) {
       if (!part[1]) return;
@@ -194,6 +283,7 @@
     google.script.run
       .withSuccessHandler(function () {
         $('form').hidden = true;
+        $('bar').remove();
         $('done').hidden = false;
         window.scrollTo(0, 0);
       })
