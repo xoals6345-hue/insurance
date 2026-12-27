@@ -4,6 +4,9 @@
  * 이름이 _ 로 끝나는 함수는 웹 방문자가 호출할 수 없습니다. 공개 함수는 최소로 둡니다.
  */
 var SHEET_NAME = '상담신청';
+var CASE_SHEET = '사례';
+// 공개 열은 앞의 5개입니다. '고객 동의'와 '심의 완료'가 모두 Y인 행만 페이지에 나옵니다.
+var CASE_HEADERS = ['공개 제목', '상황', '도운 일', '지급액', '지급 연월', '고객 동의', '심의 완료'];
 var HEADERS = ['접수일시', '성함', '연락처', '나이', '월 보험료', '받고 싶은 상담', '불만족한 점',
   '가입한 보장', '미청구 보험금', '이전 담당자', '통화 가능 시간', '소개해 주신 분',
   '개인정보 동의', '광고 수신 동의', '상태'];
@@ -13,7 +16,10 @@ var UNCLAIMED = ['있는 것 같음', '없음', '잘 모름'];
 var PREV_AGENT = ['연락 됨', '연락 안 됨', '없음'];
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
+  var page = HtmlService.createTemplateFromFile('index');
+  // 태그로 해석되지 않도록 < 를 바꿔서 넣습니다.
+  page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
+  return page.evaluate()
     .setTitle('보험 상담 신청')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -21,6 +27,7 @@ function doGet() {
 /** 설치할 때 편집기에서 1회 실행: 시트를 만들고 권한을 승인합니다. 아무것도 돌려주지 않습니다. */
 function setup() {
   getSheet_();
+  getCaseSheet_();
   MailApp.getRemainingDailyQuota();
 }
 
@@ -45,6 +52,28 @@ function submitRequest(data) {
     console.error('알림 메일 실패: ' + e.message); // 저장은 끝났으므로 신청은 성공으로 처리
   }
   return { ok: true };
+}
+
+function getCaseSheet_() {
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = book.getSheetByName(CASE_SHEET);
+  if (!sheet) {
+    sheet = book.insertSheet(CASE_SHEET);
+    sheet.getRange(1, 1, 1, CASE_HEADERS.length).setValues([CASE_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/** 승인된 사례의 공개 열만 최대 3건. 상담신청 탭은 읽지 않습니다. */
+function approvedCases_() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CASE_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, CASE_HEADERS.length).getDisplayValues();
+  var yes = function (v) { return String(v).trim().toUpperCase() === 'Y'; };
+  return rows.filter(function (r) { return r[0] && yes(r[5]) && yes(r[6]); })
+    .slice(0, 3)
+    .map(function (r) { return { title: r[0], situation: r[1], help: r[2], amount: r[3], month: r[4] }; });
 }
 
 function getSheet_() {
