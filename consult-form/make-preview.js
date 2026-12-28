@@ -34,7 +34,7 @@ function compareData(data, base = data.rates[0]) {
   const linked = new Set(data.product.linked.map((l) => l.target));
   for (const c of data.coverages) if (c.required) d.picks[c.id] = { amount: c.default, type: Calc.FIXED };
   let diagnosis = 0;
-  const items = [], pays = [];
+  const pays = [];
   const pay = (id, amount) => {
     if (!PAYS[id]) throw new Error(`보험금 지급 조건이 없는 담보입니다: ${id}`);
     pays.push([...PAYS[id], amountText(amount)]);
@@ -45,16 +45,15 @@ function compareData(data, base = data.rates[0]) {
       d.picks[id] = { amount, type: Calc.FIXED };
       pay(id, amount);
       for (const l of data.product.linked) if (l.source === id) pay(l.target, amount * l.ratio);
-      if (c.group === '진단비') { diagnosis += amount; items.push(`${c.name.replace(/ \(.*/, '')} ${amountText(amount)}`); }
+      if (c.group === '진단비') diagnosis += amount;
     }
-    if (stage.add.length > 1) items.push(`수술비 ${stage.add.length}가지`);
     const v = Calc.variants(data, d);
     const parts = (p, end) => p.breaks.filter((a) => a < end).map((a, i, all) => {
       const total = p.at(a).total;
       if (total === null) throw new Error(`${a}세 보험료 자료가 없습니다: ${p.at(a).missing.join(', ')}`);
       return [a, all[i + 1] || end, total];
     }).filter((x) => x[2] > 0);
-    return { short: stage.short, title: `진단비 ${amountText(diagnosis)}${stage.add.length > 1 ? ' + 수술비' : ''}`, items: [...items], pays: [...pays], fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
+    return { short: stage.short, title: `진단비 ${amountText(diagnosis)}${stage.add.length > 1 ? ' + 수술비' : ''}`, pays: [...pays], fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
   });
   if ((d.maturity - d.age) % 10) throw new Error('나이 눈금이 10살 단위라 가입나이와 만기의 차이가 10의 배수여야 합니다');
   const cycle = data.renewals.find((r) => r.entry_age === d.age && r.sex === d.sex).renewal_cycle_years, extra = data.coverages.filter((c) => linked.has(c.id)).map((c) => c.name);
