@@ -1,12 +1,209 @@
 [
-  { "id": "cancer", "name": "암 진단비 (유사암 제외)", "group": "진단비", "steps": [0, 1000, 3000, 5000, 10000], "default": 5000, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "minor_cancer", "name": "유사암 진단비", "group": "진단비", "steps": [0, 200, 600, 1000, 2000], "default": 0, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "cerebrovascular", "name": "뇌혈관질환 진단비", "group": "진단비", "steps": [0, 1000, 2000, 3000], "default": 2000, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "ischemic", "name": "허혈성심장질환 진단비", "group": "진단비", "steps": [0, 1000, 2000, 3000], "default": 2000, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "disease_surgery", "name": "질병 수술비", "group": "수술비", "steps": [0, 10, 20, 30], "default": 30, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "injury_surgery", "name": "상해 수술비", "group": "수술비", "steps": [0, 30, 50, 70, 100], "default": 100, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "cerebrovascular_surgery", "name": "뇌혈관질환 수술비", "group": "수술비", "steps": [0, 1000, 2000, 3000], "default": 1000, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "ischemic_surgery", "name": "허혈성심장질환 수술비", "group": "수술비", "steps": [0, 1000, 2000, 3000], "default": 1000, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "injury_disability", "name": "상해 후유장해 3~100% (기본계약)", "group": "후유장해", "steps": [1000, 5000, 7000, 10000], "default": 1000, "required": true, "types": ["비갱신"], "renewal_cycles": [], "max_renewal_age": null },
-  { "id": "disease_disability", "name": "질병 후유장해 3~100%", "group": "후유장해", "steps": [0, 1000, 2000, 3000], "default": 0, "required": false, "types": ["비갱신", "갱신"], "renewal_cycles": [], "max_renewal_age": null }
+ {
+  "id": "cancer",
+  "name": "암 진단비 (유사암 제외)",
+  "group": "진단비",
+  "steps": [
+   0,
+   5000
+  ],
+  "default": 5000,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "minor_cancer",
+  "name": "유사암 진단비",
+  "group": "진단비",
+  "steps": [
+   0,
+   1000
+  ],
+  "default": 0,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "cerebrovascular",
+  "name": "뇌혈관질환 진단비",
+  "group": "진단비",
+  "steps": [
+   0,
+   2000
+  ],
+  "default": 2000,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "ischemic",
+  "name": "허혈성심장질환 진단비",
+  "group": "진단비",
+  "steps": [
+   0,
+   2000
+  ],
+  "default": 2000,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "disease_surgery",
+  "name": "질병 수술비",
+  "group": "수술비",
+  "steps": [
+   0,
+   20
+  ],
+  "default": 20,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "injury_surgery",
+  "name": "상해 수술비",
+  "group": "수술비",
+  "steps": [
+   0,
+   100
+  ],
+  "default": 100,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "cerebrovascular_surgery",
+  "name": "뇌혈관질환 수술비 (25% 체증형)",
+  "group": "수술비",
+  "steps": [
+   0,
+   1000
+  ],
+  "default": 1000,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "ischemic_surgery",
+  "name": "허혈성심장질환 수술비 (25% 체증형)",
+  "group": "수술비",
+  "steps": [
+   0,
+   1000
+  ],
+  "default": 1000,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "cancer_disability",
+  "name": "암 후유장해 3~100%",
+  "group": "후유장해",
+  "steps": [
+   0,
+   10000
+  ],
+  "default": 0,
+  "required": false,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "injury_death",
+  "name": "상해 사망",
+  "group": "기본 담보",
+  "steps": [
+   100
+  ],
+  "default": 100,
+  "required": true,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ },
+ {
+  "id": "injury_disability80",
+  "name": "상해 80% 이상 후유장해",
+  "group": "기본 담보",
+  "steps": [
+   100
+  ],
+  "default": 100,
+  "required": true,
+  "types": [
+   "비갱신",
+   "갱신"
+  ],
+  "renewal_cycles": [
+   20
+  ],
+  "max_renewal_age": 100
+ }
 ]

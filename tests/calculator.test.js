@@ -170,3 +170,13 @@ test('화면이 읽는 rates.js는 rates 폴더와 같다', () => {
   const js = fs.readFileSync(path.join(root, 'rates.js'), 'utf8');
   assert.deepEqual(JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1)), load(path.join(root, 'rates')));
 });
+
+test('실제 자료: 메리츠 50세 여성 진단비 3종 합계', () => {
+  const real = load(path.join(__dirname, '..', 'calculator', 'rates'));
+  const p = (amount) => ({ amount, type: '비갱신' });
+  const v = Calc.variants(real, { sex: '여', age: 50, payYears: 20, maturity: 100,
+    picks: { cancer: p(5000), cerebrovascular: p(2000), ischemic: p(2000), injury_death: p(100), injury_disability80: p(100) } });
+  assert.equal(v.fixed.now.total, 159250);
+  assert.deepEqual([50, 70, 90, 100].map((a) => v.renewal.at(a).total), [80270, 194110, 273290, 0]);
+  assert.equal(Calc.crossover(v.fixed, v.renewal), 79);
+});
