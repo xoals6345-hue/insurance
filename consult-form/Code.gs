@@ -6,8 +6,6 @@
 var SHEET_NAME = '상담신청';
 // 광고 심의를 받은 뒤 받은 번호를 그대로 적습니다. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
 var REVIEW_NO = '';
-// 화면 디자인: 'a' 신뢰형, 'b' 정보 배너 먼저, 'c' 신청서 먼저
-var THEME = 'a';
 var BANNER_SHEET = '배너';
 var BANNER_HEADERS = ['제목', '설명', '나이대', '상담 종류', '출처', '심의 완료'];
 // 처음 setup 할 때 '배너' 탭에 넣는 초안입니다. 시트에서 고치면 페이지가 바뀝니다.
@@ -39,7 +37,6 @@ function doGet() {
   page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
   page.reviews = JSON.stringify(approvedReviews_()).replace(/</g, '\\u003c');
   page.banners = JSON.stringify(banners_()).replace(/</g, '\\u003c');
-  page.theme = THEME;
   page.review = JSON.stringify(REVIEW_NO).replace(/</g, '\\u003c');
   return page.evaluate()
     .setTitle('보험 상담 신청')
