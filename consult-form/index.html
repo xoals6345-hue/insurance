@@ -65,6 +65,29 @@
   .proof p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--sub); }
   @media (max-height: 560px) { .proof { position: static; } }
   input, textarea { scroll-margin-top: 230px; }
+  .news { padding-top: 18px; }
+  .stage { display: grid; touch-action: pan-y; }
+  .stage > button { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity .4s; text-align: left; background: #fff; color: var(--ink); border: 1px solid var(--line); border-left: 6px solid var(--navy); border-radius: 12px; padding: 16px; font-weight: 400; display: flex; flex-direction: column; align-items: flex-start; }
+  .stage > button.on { visibility: visible; opacity: 1; }
+  .stage b { font-size: 18px; line-height: 1.4; margin: 6px 0 4px; }
+  .stage small { color: var(--sub); }
+  .stage .age { background: var(--envelope); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 700; }
+  .stage .go { margin-top: auto; padding-top: 8px; color: var(--blue); font-weight: 700; }
+  .ctrl { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--sub); }
+  .ctrl button { width: auto; background: none; color: var(--navy); padding: 8px 14px; font-size: 14px; }
+  #review-list { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; }
+  #review-list .note { flex: 0 0 86%; scroll-snap-align: start; margin: 0; }
+  #review-list .note:only-child { flex-basis: 100%; }
+  .t-b { --navy: #0f4c45; --envelope: #ffd45c; --paper: #f1f6f4; }
+  .t-b h1, .t-b h2, .t-c h1, .t-c h2 { font-family: "IBM Plex Sans KR", sans-serif; }
+  .t-b .news { background: var(--envelope); padding: 16px 0 6px; }
+  .t-b .stage > button { border: 0; }
+  .t-c { --navy: #2f2a63; --envelope: #bfe4ff; --paper: #fff; }
+  .t-c .hero { background: var(--envelope); color: var(--navy); padding: 18px 0 20px; border-bottom: 0; }
+  .t-c .hero b, .t-c .who p, .t-c .hero > .wrap > p { color: var(--navy); }
+  .t-c .hero h1 { font-size: 26px; margin: 12px 0 8px; }
+  .t-c .hero > .wrap > p { margin: 0; }
+  .t-c .hero .cta { display: none; }
   footer { padding-top: 28px; padding-bottom: 100px; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: rgba(244,246,249,.96); border-top: 1px solid var(--line); }
   .bar .cta { max-width: 520px; margin: 0 auto; background: var(--navy); color: #fff; }
@@ -73,7 +96,7 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
-<body>
+<body class="t-<?!= theme ?>">
 <header class="hero">
   <div class="wrap">
     <div class="who">
@@ -84,6 +107,13 @@
     <a class="cta" href="#form">상담 신청하기</a>
   </div>
 </header>
+
+<div class="news" id="news" hidden>
+  <div class="wrap" aria-roledescription="carousel" aria-label="보험 정보">
+    <div class="stage" id="stage"></div>
+    <div class="ctrl"><button type="button" id="prev">이전</button><span id="count"></span><button type="button" id="pause">멈춤</button><button type="button" id="next">다음</button></div>
+  </div>
+</div>
 
 <main class="wrap">
   <section>
@@ -135,7 +165,7 @@
     </ul>
   </section>
 
-  <section>
+  <section id="apply">
   <h2>상담 신청</h2>
   <div class="proof" id="proof">
     <button type="button" id="slides" aria-label="다음 예시 보기">
@@ -220,6 +250,7 @@
 
 <script type="application/json" id="story-data"><?!= reviews ?></script>
 <script type="application/json" id="case-data"><?!= cases ?></script>
+<script type="application/json" id="banner-data"><?!= banners ?></script>
 <script type="application/json" id="review-data"><?!= review ?></script>
 <script>
 (function () {
@@ -242,6 +273,67 @@
     $('reviews').hidden = false;
   });
 
+  function el(tag, text, cls) {
+    var node = document.createElement(tag);
+    node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 디자인별 배치
+  if (document.body.classList.contains('t-b')) document.body.prepend($('news'));
+  if (document.body.classList.contains('t-c')) $('news').parentNode.querySelector('main').prepend($('apply'));
+
+  // 정보 배너: 시트의 배너 뒤에 승인된 지급 사례를 붙입니다.
+  var banners = JSON.parse($('banner-data').textContent).concat(JSON.parse($('case-data').textContent).map(function (c) {
+    return { title: c.title, text: [c.amount && '지급액 ' + c.amount, c.month].filter(Boolean).join(', ') + ' (개인 사례이며 상품·약관에 따라 다릅니다)', age: '지급 사례', topic: '보험금 청구 도움', source: '' };
+  }));
+  var at = 0, stopped = still, startX = null;
+  function show(i) {
+    var all = $('stage').children;
+    at = (i + all.length) % all.length;
+    Array.from(all).forEach(function (b, n) { b.classList.toggle('on', n === at); });
+    $('count').textContent = (at + 1) + ' / ' + all.length;
+  }
+  function stop(value) { stopped = value; $('pause').textContent = value ? '자동 넘김' : '멈춤'; }
+  banners.forEach(function (item) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.append(el('span', item.age || '누구나', 'age'), el('b', item.title), el('span', item.text));
+    if (item.source) b.append(el('small', '출처: ' + item.source));
+    b.append(el('span', '이 내용으로 상담 신청', 'go'));
+    b.addEventListener('click', function () {
+      document.querySelectorAll('input[name="topics"]').forEach(function (input) { if (input.value === item.topic) input.checked = true; });
+      $('apply').scrollIntoView();
+    });
+    $('stage').append(b);
+  });
+  if (banners.length) {
+    $('news').hidden = false;
+    show(0);
+    stop(still);
+    $('prev').addEventListener('click', function () { stop(true); show(at - 1); });
+    $('next').addEventListener('click', function () { stop(true); show(at + 1); });
+    $('pause').addEventListener('click', function () { stop(!stopped); });
+    $('stage').addEventListener('pointerdown', function (e) { startX = e.clientX; });
+    $('stage').addEventListener('pointerup', function (e) {
+      if (startX !== null && Math.abs(e.clientX - startX) > 40) { stop(true); show(at + (e.clientX < startX ? 1 : -1)); }
+      startX = null;
+    });
+    setInterval(function () { if (!stopped) show(at + 1); }, 5000);
+  }
+
+  // 후기 자동 넘김: 손대면 멈춥니다.
+  var list = $('review-list'), touched = still;
+  ['pointerdown', 'wheel'].forEach(function (name) { list.addEventListener(name, function () { touched = true; }, { passive: true }); });
+  setInterval(function () {
+    if (touched || list.children.length < 2) return;
+    var step = list.children[1].offsetLeft - list.children[0].offsetLeft;
+    var end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 4;
+    list.scrollTo({ left: end ? 0 : list.scrollLeft + step, behavior: 'smooth' });
+  }, 5000);
+
   // slides
   var slides = $('slides').querySelectorAll('img'), current = 0;
   function nextSlide() {
@@ -250,7 +342,7 @@
     slides[current].hidden = false;
   }
   $('slides').addEventListener('click', nextSlide);
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(nextSlide, 3500);
+  if (!still) setInterval(nextSlide, 3500);
 
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (entries) { if ($('bar')) $('bar').hidden = entries[0].isIntersecting; }).observe($('form'));
@@ -323,6 +415,7 @@
         $('form').hidden = true;
         $('bar').remove();
         $('proof').remove();
+        $('news').remove();
         $('done').hidden = false;
         window.scrollTo(0, 0);
       })

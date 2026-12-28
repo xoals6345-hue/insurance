@@ -6,6 +6,19 @@
 var SHEET_NAME = '상담신청';
 // 광고 심의를 받은 뒤 받은 번호를 그대로 적습니다. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
 var REVIEW_NO = '';
+// 화면 디자인: 'a' 신뢰형, 'b' 정보 배너 먼저, 'c' 신청서 먼저
+var THEME = 'a';
+var BANNER_SHEET = '배너';
+var BANNER_HEADERS = ['제목', '설명', '나이대', '상담 종류', '출처', '심의 완료'];
+// 처음 setup 할 때 '배너' 탭에 넣는 초안입니다. 시트에서 고치면 페이지가 바뀝니다.
+var DEFAULT_BANNERS = [
+  ['보험금 청구에는 기한이 있습니다', '청구권은 3년간 행사하지 않으면 사라질 수 있습니다. 지난 병원비를 확인해 보세요.', '누구나', '보험금 청구 도움', '상법 제662조', ''],
+  ['동네 의원·약국 병원비도 앱으로 청구', '실손24가 2025년 10월 25일부터 의원·약국으로 넓어졌습니다. 연계된 곳에서만 됩니다.', '누구나', '보험금 청구 도움', '금융위원회 보도자료', ''],
+  ['잊고 있던 보험금이 있는지 조회', "'내보험찾아줌'(cont.insure.or.kr)에서 숨은 보험금을 직접 조회할 수 있습니다.", '누구나', '미청구 보험금 확인', '내보험찾아줌', ''],
+  ['수술·입원했다면 특약까지 보셨나요', '실손만 청구하고 수술비·입원 특약은 지나쳤을 수 있습니다. 가입한 특약이 있을 때 해당됩니다.', '40대', '보장 점검', '', ''],
+  ['보험료가 부담되면 겹치는 보장부터', '해지하기 전에 무엇이 겹치고 무엇이 비는지 먼저 확인하세요.', '30대', '보험료 조정', '', ''],
+  ['갱신형 보험, 다음 갱신 때는 얼마', '갱신형 특약은 갱신할 때 보험료가 달라질 수 있습니다. 증권을 함께 봅니다.', '50대', '보험료 조정', '', '']
+];
 var CASE_SHEET = '사례';
 // 공개 열은 앞의 5개입니다. '고객 동의'와 '심의 완료'가 모두 Y인 행만 페이지에 나옵니다.
 var CASE_HEADERS = ['공개 제목', '상황', '도운 일', '지급액', '지급 연월', '고객 동의', '심의 완료'];
@@ -25,6 +38,8 @@ function doGet() {
   // 태그로 해석되지 않도록 < 를 바꿔서 넣습니다.
   page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
   page.reviews = JSON.stringify(approvedReviews_()).replace(/</g, '\\u003c');
+  page.banners = JSON.stringify(banners_()).replace(/</g, '\\u003c');
+  page.theme = THEME;
   page.review = JSON.stringify(REVIEW_NO).replace(/</g, '\\u003c');
   return page.evaluate()
     .setTitle('보험 상담 신청')
@@ -36,6 +51,10 @@ function setup() {
   getSheet_();
   getTab_(CASE_SHEET, CASE_HEADERS);
   getTab_(REVIEW_SHEET, REVIEW_HEADERS);
+  var banner = getTab_(BANNER_SHEET, BANNER_HEADERS);
+  if (banner.getLastRow() < 2) {
+    banner.getRange(2, 1, DEFAULT_BANNERS.length, BANNER_HEADERS.length).setValues(DEFAULT_BANNERS);
+  }
   MailApp.getRemainingDailyQuota();
 }
 
@@ -84,13 +103,27 @@ function approvedRows_(name, width, limit) {
 }
 
 function approvedCases_() {
-  return approvedRows_(CASE_SHEET, CASE_HEADERS.length, 3)
+  return approvedRows_(CASE_SHEET, CASE_HEADERS.length, 10)
     .map(function (r) { return { title: r[0], situation: r[1], help: r[2], amount: r[3], month: r[4] }; });
 }
 
 function approvedReviews_() {
-  return approvedRows_(REVIEW_SHEET, REVIEW_HEADERS.length, 6)
+  return approvedRows_(REVIEW_SHEET, REVIEW_HEADERS.length, 30)
     .map(function (r) { return { text: r[0], name: r[1], topic: r[2] }; });
+}
+
+/** 심의 번호가 없으면(시험 중) 모든 배너를, 있으면 '심의 완료'가 Y인 배너만 보여 줍니다. */
+function banners_() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BANNER_SHEET);
+  var rows = DEFAULT_BANNERS;
+  if (sheet) {
+    rows = sheet.getLastRow() < 2 ? [] :
+      sheet.getRange(2, 1, sheet.getLastRow() - 1, BANNER_HEADERS.length).getDisplayValues();
+  }
+  return rows
+    .filter(function (r) { return r[0] && (!REVIEW_NO || String(r[5]).trim().toUpperCase() === 'Y'); })
+    .slice(0, 12)
+    .map(function (r) { return { title: r[0], text: r[1], age: r[2], topic: r[3], source: r[4] }; });
 }
 
 function getSheet_() {
