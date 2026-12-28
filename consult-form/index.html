@@ -90,6 +90,7 @@
   .sheet li { display: grid; grid-template-columns: 3.2em 6.4em 1fr; gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
   .sheet li > span:last-child { font-size: 15px; line-height: 1.45; color: var(--sub); }
   .mark { font-weight: 700; white-space: nowrap; }
+  @media (max-width: 379px) { .sheet li { grid-template-columns: 3.2em 1fr; } .sheet li > span:last-child { grid-column: 2; } }
   .mark.ok { color: #137a4b; } .mark.part { color: #935600; } .mark.none { color: #c0362c; }
   .agent { margin-top: 4px; background: var(--ink); color: #fff; border-radius: 18px; padding: 18px 20px; }
   .agent b { display: block; font-size: 20px; }
