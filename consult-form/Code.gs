@@ -6,7 +6,7 @@
 var SHEET_NAME = '상담신청';
 // 화면 파일(live.html, preview.html)을 두는 본인 드라이브 폴더. 여기 새 파일이 올라오면 다시 배포하지 않아도 화면이 바뀝니다.
 var PAGE_FOLDER_ID = '1mZKFEK_BgajIfhoDXjan3C1kNANCxRyZ';
-// '설정' 탭의 '심의 번호' 값. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
+// '설정' 탭: 심의 번호가 비어 있으면 페이지에 '심의 전 시험용'이 표시되고, 자격·등록번호는 적은 것만 나옵니다.
 var SETTING_SHEET = '설정';
 var BANNER_SHEET = '배너';
 var BANNER_HEADERS = ['제목', '설명', '나이대', '상담 종류', '출처', '심의 완료'];
@@ -27,26 +27,28 @@ var REVIEW_SHEET = '후기';
 var REVIEW_HEADERS = ['후기 내용', '표시 이름', '상담 종류', '고객 동의', '심의 완료'];
 var HEADERS = ['접수일시', '성함', '연락처', '나이', '월 보험료', '받고 싶은 상담', '불만족한 점',
   '가입한 보장', '미청구 보험금', '이전 담당자', '통화 가능 시간', '소개해 주신 분',
-  '개인정보 동의', '광고 수신 동의', '상태'];
+  '개인정보 동의', '광고 수신 동의', '상태', '연락 방법']; // 이미 쌓인 줄이 밀리지 않게 새 열은 끝에 붙입니다.
 var TOPICS = ['보장 점검', '보험료 조정', '미청구 보험금 확인', '보험금 청구 도움', '새 보험 상담', '기타'];
 var COVERAGES = ['실손', '암', '뇌·심장', '수술·입원', '종신·정기', '간병·치매', '연금', '자동차', '운전자', '잘 모름'];
 var UNCLAIMED = ['있는 것 같음', '없음', '잘 모름'];
+var CONTACTS = ['카톡 먼저', '전화', '문자'];
 var PREV_AGENT = ['연락 됨', '연락 안 됨', '없음'];
 
 function doGet(e) {
   var param = (e && e.parameter) || {};
   var preview = param.p === '1'; // 주소 뒤 ?p=1 은 공개 전 미리보기
   var json = function (value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }; // 태그로 해석되지 않게
-  var review = reviewNo_();
+  var review = setting_('심의 번호');
   var values = {
     variant: param.v === 'b' ? 'b' : 'a', // 주소 뒤 ?v=b 는 첫 장 문구 B안
     cases: json(approvedCases_()),
     reviews: json(approvedReviews_()),
     banners: json(banners_(review)),
-    review: json(review)
+    review: json(review),
+    agent: json({ license: setting_('자격'), number: setting_('등록번호') })
   };
   // 정해진 자리만 바꿉니다. 화면 파일 안의 다른 스크립트릿은 서버에서 실행하지 않습니다.
-  var html = pageSource_(preview).replace(/<\?!= (variant|cases|reviews|banners|review) \?>/g,
+  var html = pageSource_(preview).replace(/<\?!= (variant|cases|reviews|banners|review|agent) \?>/g,
     function (all, key) { return values[key]; });
   if (preview) {
     html = html.replace('<body>', '<body><p style="margin:0;padding:8px;background:#c0362c;color:#fff;text-align:center;font-weight:700">미리보기 - 아직 공개 전 화면입니다</p>');
@@ -81,14 +83,20 @@ function pageSource_(preview) {
   return HtmlService.createTemplateFromFile('index').getRawContent();
 }
 
-function reviewNo_() {
+/** '설정' 탭에서 항목 이름 옆 칸의 값. 없으면 빈 값. */
+function setting_(name) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTING_SHEET);
-  return sheet ? String(sheet.getRange('B2').getDisplayValue()).trim() : '';
+  if (!sheet || sheet.getLastRow() < 2) return '';
+  var row = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getDisplayValues()
+    .filter(function (r) { return r[0].trim() === name; })[0];
+  return row ? row[1].trim() : '';
 }
 
 /** 설치할 때 편집기에서 1회 실행: 시트를 만들고 권한을 승인합니다. 결과는 실행 로그에 나옵니다. */
 function setup() {
-  getSheet_();
+  var requests = getSheet_();
+  var last = requests.getRange(1, HEADERS.length);
+  if (!last.getDisplayValue()) last.setValue(HEADERS[HEADERS.length - 1]).setFontWeight('bold');
   getTab_(CASE_SHEET, CASE_HEADERS);
   getTab_(REVIEW_SHEET, REVIEW_HEADERS);
   var banner = getTab_(BANNER_SHEET, BANNER_HEADERS);
@@ -96,8 +104,10 @@ function setup() {
     banner.getRange(2, 1, DEFAULT_BANNERS.length, BANNER_HEADERS.length).setValues(DEFAULT_BANNERS);
   }
   var setting = getTab_(SETTING_SHEET, ['항목', '값']);
-  if (setting.getLastRow() < 2) setting.getRange('A2').setValue('심의 번호');
-  setting.getRange('B2').setNumberFormat('@');
+  if (setting.getLastRow() < 2) {
+    setting.getRange('B2:B4').setNumberFormat('@'); // 번호 앞자리 0 보존
+    setting.getRange('A2:A4').setValues([['심의 번호'], ['자격'], ['등록번호']]);
+  }
   MailApp.getRemainingDailyQuota();
   var book = SpreadsheetApp.getActiveSpreadsheet();
   console.log('신청이 저장되는 시트: ' + book.getName() + ' ' + book.getUrl());
@@ -221,6 +231,7 @@ function validate_(data) {
     coverages: pickMany_(data.coverages, COVERAGES).join(', '),
     unclaimed: pick_(data.unclaimed, UNCLAIMED),
     prevAgent: pick_(data.prevAgent, PREV_AGENT),
+    contact: pick_(data.contact, CONTACTS),
     callTime: text_(data.callTime, 50),
     referrer: text_(data.referrer, 30),
     marketing: data.marketing === true ? '동의' : '미동의'
@@ -235,7 +246,7 @@ function safe_(value) {
 function toRow_(c) {
   var now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
   return [now, c.name, c.phone, c.age, c.premium, c.topics, c.complaint, c.coverages,
-    c.unclaimed, c.prevAgent, c.callTime, c.referrer, '동의', c.marketing, '신규'].map(safe_);
+    c.unclaimed, c.prevAgent, c.callTime, c.referrer, '동의', c.marketing, '신규', c.contact].map(safe_);
 }
 
 function notify_(c) {
@@ -243,6 +254,7 @@ function notify_(c) {
     '성함: ' + c.name,
     '연락처: ' + c.phone,
     '받고 싶은 상담: ' + c.topics,
+    '연락 방법: ' + (c.contact || '선택 안 함'),
     '통화 가능 시간: ' + (c.callTime || '-'),
     '소개: ' + (c.referrer || '-'),
     '', '전체 내용은 구글 시트 [' + SHEET_NAME + '] 에서 확인하세요.'].join('\n');
