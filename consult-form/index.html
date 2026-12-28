@@ -136,10 +136,11 @@
   .kinds button { padding: 16px 4px; border-radius: 14px; font-weight: 400; line-height: 1.45; }
   .kinds b { display: block; font-size: clamp(19px, 5.7vw, 25px); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .kinds small { font-size: 14px; color: var(--sub); }
-  .live { position: sticky; top: 8px; z-index: 3; display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; padding: 12px 18px; border-radius: 14px; background: var(--blue); color: #fff; }
+  .live { position: sticky; top: 8px; z-index: 3; display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; padding: 12px 18px; border-radius: 14px; background: linear-gradient(90deg, rgba(0,0,0,.34) var(--full, 0%), transparent var(--full, 0%)) var(--blue); color: #fff; }
   .live b { font-size: 23px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .cap { margin: 0; color: var(--sub); }
   .price { margin: 0 0 16px; font-size: clamp(34px, 10vw, 44px); font-weight: 900; line-height: 1.2; letter-spacing: -.04em; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .full { height: 12px; margin: -6px 0 18px; border-radius: 6px; background: linear-gradient(90deg, var(--blue) var(--full, 0%), var(--line) var(--full, 0%)); }
   .sums { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
   .sums th { padding: 8px 4px; font-weight: 400; font-size: 14px; color: var(--sub); text-align: right; }
   .sums th:first-child { text-align: left; }
@@ -505,6 +506,7 @@
     <div class="card result">
       <p class="cap" id="cmp-kind"></p>
       <p class="price" id="cmp-price"></p>
+      <div class="full" id="cmp-full" aria-hidden="true"></div>
       <table class="sums" id="cmp-sums"></table>
       <p class="cmp-gap" id="cmp-gap"></p>
       <p class="cmp-but" id="cmp-but"></p>
@@ -962,12 +964,28 @@
       if (Array.isArray(a)) return a.map(function (v, i) { return mix(v, b[i], t); });
       return a + (b - a) * t;
     }
+    // 글 속의 숫자만 지금 보이는 값에서 새 값까지 차오르거나 내려가게 합니다.
+    var pace = 420; // 금액을 바꿀 때는 차오르는 것이 보이게 더 천천히 움직입니다
+    var NUMBER = /\d[\d,]*/g, plain = function (t) { return Number(t.replace(/,/g, '')); };
+    function count(node, text) {
+      if (node.goal === text) return;
+      var from = (node.textContent.match(NUMBER) || []).map(plain), to = (text.match(NUMBER) || []).map(plain), first = !node.textContent, begin = performance.now(), ms = pace;
+      node.goal = text;
+      cancelAnimationFrame(node.frame);
+      if (still || first || !to.length) { node.textContent = text; return; }
+      if (from.length !== to.length) from = to.map(function () { return 0; });
+      (function tick(t) {
+        var k = Math.min(1, Math.max(0, (t - begin) / ms)), i = 0;
+        node.textContent = k < 1 ? text.replace(NUMBER, function () { var n = mix(from[i], to[i], glide(k)); i++; return Math.round(n).toLocaleString('ko-KR'); }) : text;
+        if (k < 1) node.frame = requestAnimationFrame(tick);
+      })(begin);
+    }
     function moveTo(goal) {
       cancelAnimationFrame(frame);
       if (!view || still) { view = numbers = goal; paint(goal, goal); return; }
-      var from = view, was = numbers, begin = performance.now(); // 숫자는 튕기지 않고 막대와 선만 튕깁니다
+      var from = view, was = numbers, begin = performance.now(), ms = pace; // 숫자는 튕기지 않고 막대와 선만 튕깁니다
       (function tick(t) {
-        var k = Math.min(1, Math.max(0, (t - begin) / 420)), bounce = {}, count = {};
+        var k = Math.min(1, Math.max(0, (t - begin) / ms)), bounce = {}, count = {};
         for (var key in goal) { bounce[key] = mix(from[key], goal[key], spring(k)); count[key] = mix(was[key], goal[key], glide(k)); }
         view = k < 1 ? bounce : goal;
         numbers = k < 1 ? count : goal;
@@ -1039,12 +1057,14 @@
       };
       var perMonth = function (n) { return n ? won(Math.round(n / data.unit) * data.unit) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
       set(node.month.fixed, shape.monthF, count.monthF, top, perMonth); set(node.month.renewal, shape.monthR, count.monthR, top, perMonth);
+      var full = '0%', most1 = build(data, data.parts.map(function (p) { return p.scale ? LEVELS[LEVELS.length - 1] : 1; }))[picked][0][2]; // 보장을 모두 가장 크게 골랐을 때를 가득 찬 것으로 봅니다
       KINDS.forEach(function (kind, k) {
         var key = 'FR'[k], first = won(Math.round(count['first' + key] / data.unit) * data.unit);
         node[kind].price.textContent = '월 ' + first;
         [first, man(count['term' + key]), man(count['total' + key])].forEach(function (text, i) { node[kind].cells[i].textContent = text; });
-        if (kind === picked) $('cmp-price').textContent = '월 ' + first, node.live.textContent = '월 ' + first;
+        if (kind === picked) $('cmp-price').textContent = '월 ' + first, node.live.textContent = '월 ' + first, full = count['first' + key] / most1 * 100 + '%';
       });
+      [$('cmp-live'), $('cmp-full')].forEach(function (box) { box.style.setProperty('--full', full); });
       set(node.paid.fixed, shape.paidF, count.paidF, most, total); set(node.paid.renewal, shape.paidR, count.paidR, most, total);
     }
     function sentence() {
@@ -1084,7 +1104,7 @@
       var same = next === sel[i];
       sel[i] = next; made = null;
       if (same) return;
-      rescale(); draw();
+      pace = 750; rescale(); draw(); pace = 420;
       if (navigator.vibrate) navigator.vibrate(8);
     }
     function stepOf(i) { return data.parts[i].scale ? LEVELS.indexOf(sel[i]) : sel[i]; }
@@ -1093,12 +1113,11 @@
       var stage = chosen();
       Array.from($('cmp-mix').children).forEach(function (row, i) {
         var input = row.querySelector('input'), at = stepOf(i), text = !sel[i] ? '미가입' : data.parts[i].scale ? sel[i].toLocaleString('ko-KR') + '만원' : '가입';
-        input.value = at; fill(input);
         input.setAttribute('aria-valuetext', text);
         press(row.querySelector('.ticks'), at);
-        row.querySelector('.amount').textContent = text;
-        row.querySelector('.gives').textContent = build(data, sel.map(function (n, k) { return k === i ? n || (data.parts[i].scale ? data.parts[i].top : 1) : 0; })).pays.map(function (x) { return x[0] + (sel[i] ? ' ' + x[1] : ''); }).join(', ');
-        row.querySelector('strong').textContent = sel[i] ? won(partPrice(i)) : '0원';
+        count(row.querySelector('.amount'), text);
+        count(row.querySelector('.gives'), build(data, sel.map(function (n, k) { return k === i ? n || (data.parts[i].scale ? data.parts[i].top : 1) : 0; })).pays.map(function (x) { return x[0] + (sel[i] ? ' ' + x[1] : ''); }).join(', '));
+        count(row.querySelector('strong'), sel[i] ? won(partPrice(i)) : '0원');
       });
       press($('cmp-kinds'), KINDS.indexOf(picked));
       KINDS.forEach(function (kind) { node[kind].row.className = kind === picked ? 'on' : ''; });
@@ -1149,9 +1168,12 @@
       $('cmp-gap').textContent = (end - data.age) + '년 동안은 ' + gapText(end) + ' ' + data.end + '세까지는 ' + gapText(data.end);
       $('cmp-but').textContent = '비갱신형은 ' + end + '세에 납입이 끝나고, 갱신형은 보험료가 바뀌면서 계속 냅니다.' + (at ? ' 총액은 ' + at + '세쯤 역전됩니다.' : '') + ' 보험금을 받지 않고 유지했을 때입니다.';
       $('cmp-basic').textContent = '항상 들어 있는 ' + (data.basic ? data.basic[picked] : '상해 기본 담보') + ' 월 ' + won(basicPrice()) + '이 보험료에 포함되어 있습니다.';
+      var old = {};
+      Array.from($('cmp-pays').children).forEach(function (li) { old[li.firstChild.textContent] = li; });
       $('cmp-pays').replaceChildren.apply($('cmp-pays'), stage.pays.map(function (p) {
-        var li = el('li', p[0]);
-        li.append(el('b', p[1]));
+        var li = old[p[0]] || el('li', p[0]);
+        if (!old[p[0]]) li.append(el('b', ''));
+        count(li.lastChild, p[1]);
         return li;
       }));
       $('cmp-terms').replaceChildren.apply($('cmp-terms'), stage.pays.map(function (p) { return el('li', p[0] + ': ' + p[2]); }));
@@ -1201,7 +1223,7 @@
       var g = chosen(), end = termEnd(), gap = month('fixed', data.age) - month('renewal', data.age), v = saving(g, rate), pot = v.by[end];
       var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, RATES[RATES.length - 1]).by[end], 1));
       press($('save-rates'), RATES.indexOf(rate));
-      $('save-pot').textContent = man(pot);
+      count($('save-pot'), man(pot));
       $('save-how').textContent = '갱신형을 고르고 매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
       $('save-until').textContent = v.out === null ? '갱신형 보험료를 ' + data.end + '세까지 내고도 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈으로 갱신형 보험료를 ' + v.out + '세까지 낼 수 있습니다.';
       $('save-after').textContent = v.out === null ? '' : '그 뒤에도 ' + data.end + '세까지 유지하려면 ' + man(v.more) + '을 더 내야 합니다. 더 길게 보시면 비갱신형이 유리합니다.';
@@ -1266,11 +1288,10 @@
         price.append(el('strong', ''));
         what.innerHTML = ICONS[p.name] || '';
         what.append(el('b', p.scale ? p.name + ' 진단비' : p.name), el('span', '', 'gives'), price);
-        input.type = 'range'; input.className = 'drag'; input.min = 0; input.max = p.scale ? LEVELS.length - 1 : 1; input.step = 1;
+        input.type = 'range'; input.className = 'drag'; input.min = 0; input.max = p.scale ? LEVELS.length - 1 : 1;
         input.setAttribute('aria-label', p.name + ' 금액');
-        input.addEventListener('input', function () { setAmount(i, Number(input.value)); fill(input); });
-        input.addEventListener('change', function () { input.value = stepOf(i); fill(input); });
-        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : ['미가입', '가입'], function (n) { setAmount(i, n); });
+        slider(input, function () { return stepOf(i); }, function (n) { setAmount(i, Math.max(0, Math.min(Number(input.max), Math.round(n)))); }, 1);
+        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : ['미가입', '가입'], function (n) { setAmount(i, n); settle(input, stepOf(i)); });
         control.append(el('span', '', 'amount'), input, ticks);
         row.append(what, control);
         $('cmp-mix').append(row);
