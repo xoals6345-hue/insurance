@@ -4,21 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>보험 상담 신청</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   :root { --blue: #1c3ed3; --sun: #ffc83d; --ink: #131a33; --sub: #545d78; --soft: #eef1fb; --line: #d9deee; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; word-break: keep-all; background: #fff; color: var(--ink); font: 17px/1.65 "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  body { margin: 0; word-break: keep-all; background: #fff; color: var(--ink); font: 17px/1.65 "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 0 22px; }
   h1, h2 { font-weight: 900; line-height: 1.28; letter-spacing: -.02em; margin: 0; }
-  h1 { font-size: 36px; margin: 34px 0 10px; }
+  h1 { font-size: 38px; margin: 18px 0 16px; }
   h2 { font-size: 27px; margin-bottom: 18px; }
   .hero { background: var(--blue); color: #fff; padding: 20px 0 34px; }
-  .who { margin: 0; font-size: 14px; color: #cfd8ff; }
-  .who b { color: #fff; font-size: 16px; margin-right: 8px; }
-  .lead { margin: 0 0 22px; color: #dfe5ff; }
+  .lead { margin: 0 0 26px; font-size: 20px; font-weight: 700; line-height: 1.6; color: #fff; }
   .ages { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ages button { font-size: 26px; font-weight: 900; padding: 22px 0; border-radius: 16px; background: #fff; color: var(--blue); }
   .ages button[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
@@ -96,9 +94,8 @@
 <body>
 <header class="hero">
   <div class="wrap">
-    <p class="who"><b>김태민</b>AFG금융그룹 보험설계사</p>
     <h1>보험,<br>아프기 전에<br>봐야 할까요?</h1>
-    <p class="lead" id="lead">병원에 다녀오고 진단을 받은 뒤에 알아도 될까요?<br>나이대를 눌러 보세요. 확인할 것 3가지를 보여 드립니다.</p>
+    <p class="lead" id="lead">병원에 다녀와 진단받은 뒤에<br>알아도 될까요?<br><br>나이대를 누르면<br>확인할 것 3가지가 나옵니다.</p>
     <div id="finder">
       <div class="ages" id="ages">
         <button type="button" aria-pressed="false">30대</button>
