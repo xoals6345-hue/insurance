@@ -61,3 +61,11 @@ test('나이대: 상품이 다른 자료를 따로 받아 각 나이대에 넣�
   assert.match(b.data.note, /다른 상품 안내/);
   assert.deepEqual(c.data, compareData(data));
 });
+test('계산기: 담보를 따로 켠 조합도 나이 구간이 같고, 순서대로 켠 조합은 그래프 단계와 금액이 같다', () => {
+  const d = compareData(data);
+  assert.equal(d.mixes.length, 2 ** d.stages.length);
+  assert.equal(d.parts.length, d.stages.length);
+  d.stages.forEach(({ short, ...stage }, i) => assert.deepEqual(d.mixes[2 ** (i + 1) - 1], stage));
+  for (const m of d.mixes.slice(1)) for (const kind of ['fixed', 'renewal']) assert.deepEqual(m[kind].map((p) => p.slice(0, 2)), d.stages[0][kind].map((p) => p.slice(0, 2)));
+  assert.deepEqual(d.mixes[2].pays.map((p) => p[0]), ['뇌혈관질환 진단']);
+});

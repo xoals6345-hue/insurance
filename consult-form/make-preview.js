@@ -31,10 +31,13 @@ function compareData(data, base = data.rates[0]) {
   const most = (id) => Math.max(...byId.get(id).steps);
   const amountOf = (id) => (linked.has(id) ? most(linked.get(id).source) * linked.get(id).ratio : most(id));
   for (const c of data.coverages) if (c.required) d.picks[c.id] = { amount: c.default, type: Calc.FIXED };
-  let diagnosis = 0, surgery = false;
-  const pays = [];
-  const stages = plan.map((stage) => {
-    for (const [name, when, ids] of stage.pays) {
+  const base0 = { ...d.picks };
+  // 고른 단계들(담보 묶음)로 한 벌을 계산한다
+  const design = (chosen) => {
+    let diagnosis = 0, surgery = false;
+    const pays = [];
+    d.picks = { ...base0 };
+    for (const [name, when, ids] of chosen.flatMap((stage) => stage.pays)) {
       for (const id of ids) {
         if (!byId.has(id)) throw new Error(`coverages.json에 없는 담보입니다: ${id}`);
         if (!linked.has(id)) d.picks[id] = { amount: most(id), type: Calc.FIXED };
@@ -51,18 +54,22 @@ function compareData(data, base = data.rates[0]) {
       if (total === null) throw new Error(`${a}세 보험료 자료가 없습니다: ${p.at(a).missing.join(', ')}`);
       return [a, all[i + 1] || end, total];
     }).filter((x) => x[2] > 0);
-    return { short: stage.short, title: `진단비 ${amountText(diagnosis)}${surgery ? ' + 수술비' : ''}`, pays: [...pays], fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
-  });
+    return { title: [diagnosis && `진단비 ${amountText(diagnosis)}`, surgery && '수술비'].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
+  };
+  const stages = plan.map((stage, i) => ({ short: stage.short, ...design(plan.slice(0, i + 1)) }));
+  // 계산기에서 담보를 따로 켜고 끌 수 있게 모든 조합을 미리 계산한다. 자리 번호는 담보 순서대로 1, 2, 4, 8을 더한 수
+  const mixes = Array.from({ length: 2 ** plan.length }, (_, mask) => (mask ? design(plan.filter((_, i) => mask & (1 << i))) : null));
+  const parts = plan.map((stage) => { const x = design([stage]); return [stage.short.replace('+', ''), x.title === '수술비' ? '질병·상해 수술' : x.title]; });
   const ages = [];
   for (let a = d.age; a < d.maturity; a += 10) ages.push(a);
   ages.push(d.maturity);
   const cycle = data.renewals.find((r) => r.entry_age === d.age && r.sex === d.sex).renewal_cycle_years, extra = data.coverages.filter((c) => linked.has(c.id)).map((c) => c.name);
   return {
     age: d.age, end: d.maturity, start: 2, ages,
-    who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. 막대를 옆으로 밀면 금액이 바뀝니다.`,
-    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} ${extra.join(', ')}와 상해 기본 담보가 함께 들어 있습니다.`,
+    who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. 보장을 바꾸면 금액이 바뀝니다.`,
+    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, 상해 기본 담보는 항상 들어 있습니다.`,
     limit,
-    stages,
+    stages, mixes, parts,
   };
 }
 
