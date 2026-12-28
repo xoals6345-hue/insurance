@@ -116,7 +116,7 @@
   .stops button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 2px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 15px; line-height: 1.25; }
   .stops button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   #cmp-ages { gap: 4px; }
-  #cmp-ages button { font-size: 14px; letter-spacing: -.04em; }
+  #cmp-ages button { padding: 6px 0; font-size: 14px; letter-spacing: -.04em; }
   #cmp-age-text { display: inline-block; }
   #cmp-size-text { transform-origin: left center; }
   #cmp-size-text, #cmp-age-text { font-variant-numeric: tabular-nums; }
@@ -698,7 +698,7 @@
       $('cmp-note').textContent = data.note;
       $('cmp-limit').textContent = data.limit;
       buttons($('cmp-stops'), data.stages.map(function (g) { return g.short; }), function (n) { setSize(n); settle($('cmp-size'), size); });
-      buttons($('cmp-ages'), data.ages.map(function (a, n) { return a + (n && data.ages.length > 6 ? '' : '세'); }), function (n) { setAge(data.ages[n]); settle($('cmp-age'), now); });
+      buttons($('cmp-ages'), data.ages.map(function (a) { return a + (data.ages.length > 6 ? '' : '세'); }), function (n) { setAge(data.ages[n]); settle($('cmp-age'), now); });
       chart(); draw();
     }
     buttons($('cmp-tabs'), groups.map(function (g) { return g.label; }), open);
