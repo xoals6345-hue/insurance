@@ -54,12 +54,23 @@ function compareData(data, base = data.rates[0]) {
       if (total === null) throw new Error(`${a}세 보험료 자료가 없습니다: ${p.at(a).missing.join(', ')}`);
       return [a, all[i + 1] || end, total];
     }).filter((x) => x[2] > 0);
-    return { title: [diagnosis && `진단비 ${amountText(diagnosis)}`, surgery && '수술비'].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
+    return { v, diagnosis, title: [diagnosis && `진단비 ${amountText(diagnosis)}`, surgery && '수술비'].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
   };
-  const stages = plan.map((stage, i) => ({ short: stage.short, ...design(plan.slice(0, i + 1)) }));
-  // 계산기에서 담보를 따로 켜고 끌 수 있게 모든 조합을 미리 계산한다. 자리 번호는 담보 순서대로 1, 2, 4, 8을 더한 수
-  const mixes = Array.from({ length: 2 ** plan.length }, (_, mask) => (mask ? design(plan.filter((_, i) => mask & (1 << i))) : null));
-  const parts = plan.map((stage) => { const x = design([stage]); return [stage.short.replace('+', ''), x.title === '수술비' ? '질병·상해 수술' : x.title]; });
+  const show = ({ title, pays, fixed, renewal }) => ({ title, pays, fixed, renewal });
+  const stages = plan.map((stage, i) => ({ short: stage.short, ...show(design(plan.slice(0, i + 1))) }));
+  // 계산기에서 담보마다 금액을 바꿀 수 있게, 기본 담보와 담보별 보험료를 끝자리를 자르기 전 금액으로 나눠 담는다.
+  // 진단비(scale)는 제안서 가입금액(top)에 비례해 계산한다. 비례한다는 것은 가정이다. 이 상품의 다른 금액 제안서로는 아직 확인하지 못했고, 화면에 예상 금액이라고 표시한다.
+  const spans = { fixed: stages.at(-1).fixed.map((x) => x.slice(0, 2)), renewal: stages.at(-1).renewal.map((x) => x.slice(0, 2)) };
+  const raw = (one) => Object.fromEntries(['fixed', 'renewal'].map((kind) => [kind, spans[kind].map(([a]) => one.v[kind].at(a).before)]));
+  const base1 = raw(design([]));
+  const parts = plan.map((stage) => {
+    const one = design([stage]), all = raw(one);
+    const less = (kind) => all[kind].map((n, i) => n - base1[kind][i]);
+    return {
+      name: stage.short.replace('+', ''), scale: one.diagnosis > 0, top: one.diagnosis || 1, fixed: less('fixed'), renewal: less('renewal'),
+      pays: stage.pays.map(([name, when, ids]) => { const n = ids.map(amountOf); return [name, when, Math.min(...n), Math.max(...n)]; }),
+    };
+  });
   const ages = [];
   for (let a = d.age; a < d.maturity; a += 10) ages.push(a);
   ages.push(d.maturity);
@@ -67,22 +78,25 @@ function compareData(data, base = data.rates[0]) {
   return {
     age: d.age, end: d.maturity, start: 2, ages,
     who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. 보장을 바꾸면 금액이 바뀝니다.`,
-    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, 상해 기본 담보는 항상 들어 있습니다.`,
+    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, 상해 기본 담보는 항상 들어 있습니다. 진단비 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
     limit,
-    stages, mixes, parts,
+    stages, spans, base: base1, parts,
   };
 }
 
-// 나이대별 자료. 갱신형과 비갱신형이 모두 있는 나이대만 채우고, 없는 나이대는 비워 둔다.
+// 성별·나이대별 자료. 갱신형과 비갱신형이 모두 있는 칸만 채우고, 없는 칸은 비워 둔다. line은 상품마다 다른 번호로, 같은 상품끼리만 막대로 견준다.
 function compareGroups(sources) {
-  return DECADES.map((decade) => {
-    for (const data of [].concat(sources)) {
-      const base = data.rates.find((r) => r.insurance_age >= decade && r.insurance_age < decade + 10
+  return ['여', '남'].flatMap((sex) => DECADES.map((decade) => {
+    const label = `${decade}대`;
+    const list = [].concat(sources);
+    for (const data of list) {
+      const line = list.findIndex((x) => x.product.product_id === data.product.product_id);
+      const base = data.rates.find((r) => r.sex === sex && r.insurance_age >= decade && r.insurance_age < decade + 10
         && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
-      if (base) return { label: `${decade}대`, data: compareData(data, base) };
+      if (base) return { label, sex, line, data: compareData(data, base) };
     }
-    return { label: `${decade}대`, data: null };
-  });
+    return { label, sex, data: null };
+  }));
 }
 
 function inject(html, compare) {
@@ -100,7 +114,7 @@ if (require.main === module) {
   const groups = compareGroups(dirs.map(load));
   fs.writeFileSync(out, inject(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), groups));
   for (const g of groups) {
-    console.log(g.label, g.data ? `${g.data.age}세 자료` : '자료 없음');
+    console.log(g.sex, g.label, g.data ? `${g.data.age}세 자료` : '자료 없음');
     for (const x of g.data ? g.data.stages : []) console.log('  ', x.title, '| 비갱신', JSON.stringify(x.fixed), '| 갱신', JSON.stringify(x.renewal));
   }
 }

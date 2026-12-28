@@ -22,6 +22,7 @@ test('상담 페이지 원본에는 보험료가 들어 있지 않다', () => {
   assert.match(html, /id="compare-data">null</);
   assert.match(inject(html, compareGroups(data)), /id="compare-data">\[\{"label":"30대"/);
 });
+const NONE = [null, null, null, null]; // 남성 자료는 아직 없다
 // 시험용 가짜 자료: 50세 줄을 다른 나이로 옮기고 금액을 바꾼다
 function withAge(age) {
   const start = data.renewals.filter((r) => r.renewal_no === 0), renewals = [];
@@ -30,10 +31,10 @@ function withAge(age) {
 }
 test('나이대: 갱신형과 비갱신형이 모두 있는 나이대만 채운다', () => {
   const ages = (d) => compareGroups(d).map((g) => g.data && g.data.age);
-  assert.deepEqual(ages(data), [null, null, 50, null]);
-  assert.deepEqual(ages(withAge(30)), [30, null, 50, null]);
+  assert.deepEqual(ages(data), [null, null, 50, null, ...NONE]);
+  assert.deepEqual(ages(withAge(30)), [30, null, 50, null, ...NONE]);
   const onlyFixed = { ...withAge(40), renewals: data.renewals };
-  assert.deepEqual(ages(onlyFixed), [null, null, 50, null]);
+  assert.deepEqual(ages(onlyFixed), [null, null, 50, null, ...NONE]);
 });
 test('나이대: 다른 나이의 금액이 섞이지 않는다', () => {
   const [a, , c] = compareGroups(withAge(30));
@@ -61,11 +62,19 @@ test('나이대: 상품이 다른 자료를 따로 받아 각 나이대에 넣�
   assert.match(b.data.note, /다른 상품 안내/);
   assert.deepEqual(c.data, compareData(data));
 });
-test('계산기: 담보를 따로 켠 조합도 나이 구간이 같고, 순서대로 켠 조합은 그래프 단계와 금액이 같다', () => {
+test('계산기: 담보별 보험료를 더하면 제안서 합계와 같고, 금액을 바꾸면 비례한다', () => {
   const d = compareData(data);
-  assert.equal(d.mixes.length, 2 ** d.stages.length);
-  assert.equal(d.parts.length, d.stages.length);
-  d.stages.forEach(({ short, ...stage }, i) => assert.deepEqual(d.mixes[2 ** (i + 1) - 1], stage));
-  for (const m of d.mixes.slice(1)) for (const kind of ['fixed', 'renewal']) assert.deepEqual(m[kind].map((p) => p.slice(0, 2)), d.stages[0][kind].map((p) => p.slice(0, 2)));
-  assert.deepEqual(d.mixes[2].pays.map((p) => p[0]), ['뇌혈관질환 진단']);
+  const total = (kind, n, rate) => Math.floor(d.parts.slice(0, n).reduce((sum, p) => sum + p[kind][0] * (p.scale ? rate : 1), d.base[kind][0]) / 10) * 10;
+  d.stages.forEach((stage, i) => { for (const kind of ['fixed', 'renewal']) assert.equal(total(kind, i + 1, 1), stage[kind][0][2]); });
+  assert.deepEqual(d.parts.map((p) => [p.name, p.scale, p.top]), [['암', true, 5000], ['뇌', true, 2000], ['심장', true, 2000], ['수술비', false, 1]]);
+  const cancer = data.rates.filter((r) => ['cancer', 'minor_cancer'].includes(r.coverage_id)).reduce((sum, r) => sum + r.monthly_premium, 0);
+  assert.equal(d.parts[0].fixed[0], cancer);
+  assert.equal(d.parts[0].fixed[0] / 5 % 1, 0);
+});
+test('성별: 남성 자료는 남성 칸에만 들어간다', () => {
+  const male = { ...data, rates: data.rates.map((r) => ({ ...r, sex: '남' })), renewals: data.renewals.map((r) => ({ ...r, sex: '남' })) };
+  const filled = compareGroups([data, male]).filter((g) => g.data).map((g) => [g.sex, g.label, g.line, g.data.who.slice(0, 6)]);
+  assert.deepEqual(filled, [['여', '50대', 0, '50세 여성'], ['남', '50대', 0, '50세 남성']]);
+  male.product = { ...male.product, product_id: 'OTHER' };
+  assert.equal(compareGroups([data, male]).at(-2).line, 1);
 });
