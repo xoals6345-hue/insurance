@@ -9,6 +9,7 @@ const { load } = require('../calculator/build.js');
 // 보장 크기 단계: 앞 단계에 담보를 하나씩 더한다.
 // pays는 보험금 칸에 보여 줄 [이름, 지급 조건, 담보들]이고, 금액은 담보의 가입금액에서 가져온다 (제안서의 담보 설명 기준).
 // 상품이 다르면 자료 폴더의 product.json에 compare: { stages, limit, note }를 적어 바꾼다.
+// 필요하면 basic: { fixed, renewal }(항상 들어 있는 기본 담보 이름), who(대상 안내), save_lead·save_sub(차액 모으기 첫 문구)도 적는다.
 const DEFAULT = {
   stages: [
     { short: '암', pays: [['암 진단', '최초 1회', ['cancer']], ['유사암 진단', '갑상선암·제자리암 등 종류별 최초 1회', ['minor_cancer']]] },
@@ -27,7 +28,7 @@ function compareData(data, base = data.rates[0]) {
   const byId = new Map(data.coverages.map((c) => [c.id, c]));
   const d = { sex: base.sex, age: base.insurance_age, payYears: base.pay_years, maturity: base.coverage_maturity, picks: {} };
   const linked = new Map(data.product.linked.map((l) => [l.target, l]));
-  const { stages: plan, limit, note } = data.product.compare || DEFAULT;
+  const { stages: plan, limit, note, basic, who = '', save_lead: lead, save_sub: sub } = data.product.compare || DEFAULT;
   const most = (id) => Math.max(...byId.get(id).steps);
   const amountOf = (id) => (linked.has(id) ? most(linked.get(id).source) * linked.get(id).ratio : most(id));
   for (const c of data.coverages) if (c.required) d.picks[c.id] = { amount: c.default, type: Calc.FIXED };
@@ -54,7 +55,7 @@ function compareData(data, base = data.rates[0]) {
       if (total === null) throw new Error(`${a}세 보험료 자료가 없습니다: ${p.at(a).missing.join(', ')}`);
       return [a, all[i + 1] || end, total];
     }).filter((x) => x[2] > 0);
-    return { v, diagnosis, title: [diagnosis && `진단비 ${amountText(diagnosis)}`, surgery && '수술비'].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
+    return { v, diagnosis, title: [diagnosis && `진단비 ${amountText(diagnosis)}`, surgery && '수술비'].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, Math.min(v.renewal.end, d.maturity)) }; // 둘 다 보장되는 나이까지만 견준다
   };
   const show = ({ title, pays, fixed, renewal }) => ({ title, pays, fixed, renewal });
   const stages = plan.map((stage, i) => ({ short: stage.short, ...show(design(plan.slice(0, i + 1))) }));
@@ -74,12 +75,13 @@ function compareData(data, base = data.rates[0]) {
   const ages = [];
   for (let a = d.age; a < d.maturity; a += 10) ages.push(a);
   ages.push(d.maturity);
-  const cycle = data.renewals.find((r) => r.entry_age === d.age && r.sex === d.sex).renewal_cycle_years, extra = data.coverages.filter((c) => linked.has(c.id)).map((c) => c.name);
+  const { renewal_cycle_years: cycle, max_renewal_age: last } = data.renewals.find((r) => r.entry_age === d.age && r.sex === d.sex), extra = data.coverages.filter((c) => linked.has(c.id)).map((c) => c.name);
   return {
     age: d.age, end: d.maturity, start: 2, ages,
-    who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. 보장을 바꾸면 금액이 바뀝니다.`,
-    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, 상해 기본 담보는 항상 들어 있습니다. 진단비 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
+    who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. ${who || '보장을 바꾸면 금액이 바뀝니다.'}`,
+    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${last}세까지입니다.${last > d.maturity ? ` 둘 다 보장되는 ${d.maturity}세까지만 비교했습니다.` : ''} 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, ${basic ? '기본 계약은' : '상해 기본 담보는'} 항상 들어 있습니다. 진단비 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
     limit,
+    basic, lead, sub, unit: data.product.total_round_unit || 1,
     stages, spans, base: base1, parts,
   };
 }

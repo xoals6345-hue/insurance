@@ -78,3 +78,13 @@ test('성별: 남성 자료는 남성 칸에만 들어간다', () => {
   male.product = { ...male.product, product_id: 'OTHER' };
   assert.equal(compareGroups([data, male]).at(-2).line, 1);
 });
+test('만기가 다른 상품은 둘 다 보장되는 나이까지만 견주고, 기본 계약 이름과 문구를 자료에서 가져온다', () => {
+  const short = { ...data, rates: data.rates.map((r) => ({ ...r, coverage_maturity: 90 })) };
+  short.product = { ...short.product, compare: { ...short.product.compare, stages: [{ short: '암', pays: [['암 진단', '최초 1회', ['cancer']]] }], limit: '', note: '', basic: { fixed: '사망', renewal: '장해' }, who: '간편심사 보험입니다.', save_lead: '차이가 작습니다.' } };
+  const d = compareData(short);
+  assert.deepEqual([d.end, d.ages.at(-1), d.spans.renewal], [90, 90, [[50, 70], [70, 90]]]);
+  assert.match(d.note, /최대 100세까지입니다\. 둘 다 보장되는 90세까지만/);
+  assert.equal(d.unit, 10);
+  assert.deepEqual([d.basic.fixed, d.lead, d.who], ['사망', '차이가 작습니다.', '50세 여성 예시입니다. 간편심사 보험입니다.']);
+  assert.doesNotMatch(compareData(data).note, /둘 다 보장되는/);
+});

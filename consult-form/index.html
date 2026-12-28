@@ -516,7 +516,7 @@
   </div>
   <div class="card" id="plan-save" hidden>
     <div class="save-say">
-      <p class="lead-in"><b>차액을 모으면 75세 전후까지는 갱신형이 유리합니다. 그 뒤까지 길게 보시면 비갱신형입니다.</b><br>아래 예시 보험료로 계산했습니다. 차액을 모으지 않으면 달라집니다.</p>
+      <p class="lead-in"><b id="save-lead">차액을 모으면 75세 전후까지는 갱신형이 유리합니다. 그 뒤까지 길게 보시면 비갱신형입니다.</b><br><span id="save-sub">아래 예시 보험료로 계산했습니다. 차액을 모으지 않으면 달라집니다.</span></p>
       <h3>갱신형으로 아낀 돈을 모으면</h3>
       <p class="save-big" id="save-pot"></p>
       <p class="cmp-but" id="save-how"></p>
@@ -903,7 +903,7 @@
     var tenth = function (n) { return (n / 10000).toFixed(1) + '만'; };
     var man = function (n) { return Math.round(n / 10000).toLocaleString('ko-KR') + '만원'; };
     var x = function (a) { return L + (a - data.age) / (data.end - data.age) * (W - L - R); };
-    // 고른 금액(만원)으로 한 벌을 계산합니다. 진단비는 제안서 보험료를 가입금액에 비례해 셈하고, 합계는 제안서처럼 10원 아래를 버립니다.
+    // 고른 금액(만원)으로 한 벌을 계산합니다. 진단비는 제안서 보험료를 가입금액에 비례해 셈하고, 합계 끝자리는 제안서와 같은 단위(unit)로 버립니다.
     function build(d, picks) {
       var out = { pays: [] }, sum = 0, rate = d.parts.map(function (p, i) { return p.scale ? picks[i] / p.top : picks[i] ? 1 : 0; });
       d.parts.forEach(function (p, i) {
@@ -914,7 +914,7 @@
       out.title = [sum && '진단비 ' + sum.toLocaleString('ko-KR') + '만원', rate[3] && '수술비'].filter(Boolean).join(' + ');
       ['fixed', 'renewal'].forEach(function (kind) {
         out[kind] = d.spans[kind].map(function (span, k) {
-          return [span[0], span[1], Math.floor(d.parts.reduce(function (n, p, i) { return n + p[kind][k] * rate[i]; }, d.base[kind][k]) / 10 + 1e-6) * 10];
+          return [span[0], span[1], Math.floor(d.parts.reduce(function (n, p, i) { return n + p[kind][k] * rate[i]; }, d.base[kind][k]) / d.unit + 1e-6) * d.unit];
         });
       });
       return out;
@@ -1025,6 +1025,8 @@
           var h = y(shape.lines[k][i]);
           d += (i ? 'V' : 'M' + x(p[0]) + ' ') + h + 'H' + x(p[1]);
           var under = i && i === line.parts.length - 1 && shape.lines[k][i] < shape.lines[k][i - 1]; // 마지막에 내려가면 선과 겹치지 않게 아래에 씁니다
+          var gap = h - y(shape.lines[1 - k][0]);
+          if (!i && gap < 20 && (gap > 0 || gap === 0 && k)) under = true; // 두 선이 붙어 있으면 아래 선의 글자는 선 밑에 씁니다
           line.labels[i].setAttribute('y', under ? h + 16 : h - 7);
           line.labels[i].textContent = (i ? '' : NAMES[KINDS[k]] + ' ') + (count.lines[k][i] / 10000).toFixed(1) + '만';
         });
@@ -1035,10 +1037,10 @@
         part.bar.style.width = Math.max(0, Math.min(100, long / max * 100)) + '%';
         part.value.textContent = text(n);
       };
-      var perMonth = function (n) { return n ? won(Math.round(n / 10) * 10) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
+      var perMonth = function (n) { return n ? won(Math.round(n / data.unit) * data.unit) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
       set(node.month.fixed, shape.monthF, count.monthF, top, perMonth); set(node.month.renewal, shape.monthR, count.monthR, top, perMonth);
       KINDS.forEach(function (kind, k) {
-        var key = 'FR'[k], first = won(Math.round(count['first' + key] / 10) * 10);
+        var key = 'FR'[k], first = won(Math.round(count['first' + key] / data.unit) * data.unit);
         node[kind].price.textContent = '월 ' + first;
         [first, man(count['term' + key]), man(count['total' + key])].forEach(function (text, i) { node[kind].cells[i].textContent = text; });
         if (kind === picked) $('cmp-price').textContent = '월 ' + first, node.live.textContent = '월 ' + first;
@@ -1078,7 +1080,7 @@
     // 담보 하나의 금액을 바꿉니다. 모두 미가입이 되지는 않게 마지막 하나는 가장 작은 금액으로 남깁니다.
     function setAmount(i, step) {
       var next = data.parts[i].scale ? LEVELS[step] : step;
-      if (!next && !sel.some(function (n, k) { return k !== i && n; })) next = data.parts[i].scale ? LEVELS[1] : 1;
+      if (!next && !sel.some(function (n, k) { return k !== i && n && data.parts[k]; })) next = data.parts[i].scale ? LEVELS[1] : 1;
       var same = next === sel[i];
       sel[i] = next; made = null;
       if (same) return;
@@ -1146,7 +1148,7 @@
       var end = termEnd(), at = crossing();
       $('cmp-gap').textContent = (end - data.age) + '년 동안은 ' + gapText(end) + ' ' + data.end + '세까지는 ' + gapText(data.end);
       $('cmp-but').textContent = '비갱신형은 ' + end + '세에 납입이 끝나고, 갱신형은 보험료가 바뀌면서 계속 냅니다.' + (at ? ' 총액은 ' + at + '세쯤 역전됩니다.' : '') + ' 보험금을 받지 않고 유지했을 때입니다.';
-      $('cmp-basic').textContent = '항상 들어 있는 상해 기본 담보 월 ' + won(basicPrice()) + '이 보험료에 포함되어 있습니다.';
+      $('cmp-basic').textContent = '항상 들어 있는 ' + (data.basic ? data.basic[picked] : '상해 기본 담보') + ' 월 ' + won(basicPrice()) + '이 보험료에 포함되어 있습니다.';
       $('cmp-pays').replaceChildren.apply($('cmp-pays'), stage.pays.map(function (p) {
         var li = el('li', p[0]);
         li.append(el('b', p[1]));
@@ -1180,7 +1182,7 @@
     // 나이별 그림: 같은 상품끼리만 막대로 견줍니다. 상품이 다르면 보장 조건이 달라 막대를 그리지 않습니다.
     var bars = [];
     // 차액 모으기: 매달 비갱신형과 갱신형의 차액을 넣고, 차액이 마이너스가 되면 그만큼 꺼내 씁니다. 다 쓰면 그 뒤로 직접 내는 돈을 셉니다.
-    var rate = 0, RATES = [0, 2, 4];
+    var rate = 0, RATES = [0, 2, 4], SAVE_LEAD = $('save-lead').textContent, SAVE_SUB = $('save-sub').textContent; // 상품마다 다른 문구는 자료에 적습니다
     function saving(g, yearly) {
       var at = function (parts, a) { var hit = parts.filter(function (p) { return a >= p[0] && a < p[1]; })[0]; return hit ? hit[2] : 0; };
       var grow = Math.pow(1 + yearly / 100, 1 / 12), pot = 0, out = null, more = 0, by = {};
@@ -1253,7 +1255,10 @@
       $('cmp-go').textContent = group.data ? '이 담보로 상담 요청' : who + group.label + ' 보험료 문의하기';
       if (!group.data) { $('cmp-who').textContent = who + group.label + ' 예시 보험료는 준비하고 있습니다. 아래 버튼을 누르시면 직접 계산해서 알려 드립니다.'; return; }
       data = group.data;
+      if (!data.parts.some(function (p, k) { return sel[k]; })) sel[0] = LEVELS[1]; // 고른 담보가 이 상품에 없을 때
       made = null;
+      $('save-lead').textContent = data.lead || SAVE_LEAD;
+      $('save-sub').textContent = data.sub || SAVE_SUB;
       setTop();
       $('cmp-mix').textContent = '';
       data.parts.forEach(function (p, i) {
