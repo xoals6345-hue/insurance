@@ -6,6 +6,9 @@
 var SHEET_NAME = '상담신청';
 // 광고 심의를 받은 뒤 받은 번호를 그대로 적습니다. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
 var REVIEW_NO = '';
+// 담당자 카드에 나오는 정보입니다. 비워 두면 그 줄은 나오지 않습니다. 사실인 것만 적습니다.
+var AGENT_LICENSE = ''; // 보유 자격
+var AGENT_NO = '';      // 설계사 등록번호
 var BANNER_SHEET = '배너';
 var BANNER_HEADERS = ['제목', '설명', '나이대', '상담 종류', '출처', '심의 완료'];
 // 처음 setup 할 때 '배너' 탭에 넣는 초안입니다. 시트에서 고치면 페이지가 바뀝니다.
@@ -25,10 +28,11 @@ var REVIEW_SHEET = '후기';
 var REVIEW_HEADERS = ['후기 내용', '표시 이름', '상담 종류', '고객 동의', '심의 완료'];
 var HEADERS = ['접수일시', '성함', '연락처', '나이', '월 보험료', '받고 싶은 상담', '불만족한 점',
   '가입한 보장', '미청구 보험금', '이전 담당자', '통화 가능 시간', '소개해 주신 분',
-  '개인정보 동의', '광고 수신 동의', '상태'];
+  '개인정보 동의', '광고 수신 동의', '상태', '연락 방법'];
 var TOPICS = ['보장 점검', '보험료 조정', '미청구 보험금 확인', '보험금 청구 도움', '새 보험 상담', '기타'];
 var COVERAGES = ['실손', '암', '뇌·심장', '수술·입원', '종신·정기', '간병·치매', '연금', '자동차', '운전자', '잘 모름'];
 var UNCLAIMED = ['있는 것 같음', '없음', '잘 모름'];
+var CONTACT = ['카톡 먼저', '전화', '문자'];
 var PREV_AGENT = ['연락 됨', '연락 안 됨', '없음'];
 
 function doGet(e) {
@@ -40,6 +44,7 @@ function doGet(e) {
   page.reviews = JSON.stringify(approvedReviews_()).replace(/</g, '\\u003c');
   page.banners = JSON.stringify(banners_()).replace(/</g, '\\u003c');
   page.review = JSON.stringify(REVIEW_NO).replace(/</g, '\\u003c');
+  page.agent = JSON.stringify({ license: AGENT_LICENSE, no: AGENT_NO }).replace(/</g, '\\u003c');
   return page.evaluate()
     .setTitle('보험 상담 신청')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -132,6 +137,10 @@ function getSheet_() {
     sheet = book.insertSheet(SHEET_NAME);
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else if (sheet.getRange(1, HEADERS.length).getValue() !== '연락 방법') {
+    // 예전에 만든 시트: '상태' 뒤에 열을 하나 끼워 넣습니다. 기존 내용은 그대로입니다.
+    sheet.insertColumnAfter(HEADERS.length - 1);
+    sheet.getRange(1, HEADERS.length).setValue('연락 방법').setFontWeight('bold');
   }
   return sheet;
 }
@@ -170,6 +179,7 @@ function validate_(data) {
     coverages: pickMany_(data.coverages, COVERAGES).join(', '),
     unclaimed: pick_(data.unclaimed, UNCLAIMED),
     prevAgent: pick_(data.prevAgent, PREV_AGENT),
+    contact: pick_(data.contact, CONTACT),
     callTime: text_(data.callTime, 50),
     referrer: text_(data.referrer, 30),
     marketing: data.marketing === true ? '동의' : '미동의'
@@ -184,7 +194,7 @@ function safe_(value) {
 function toRow_(c) {
   var now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
   return [now, c.name, c.phone, c.age, c.premium, c.topics, c.complaint, c.coverages,
-    c.unclaimed, c.prevAgent, c.callTime, c.referrer, '동의', c.marketing, '신규'].map(safe_);
+    c.unclaimed, c.prevAgent, c.callTime, c.referrer, '동의', c.marketing, '신규', c.contact].map(safe_);
 }
 
 function notify_(c) {
@@ -192,6 +202,7 @@ function notify_(c) {
     '성함: ' + c.name,
     '연락처: ' + c.phone,
     '받고 싶은 상담: ' + c.topics,
+    '연락 방법: ' + (c.contact || '고르지 않음'),
     '통화 가능 시간: ' + (c.callTime || '-'),
     '소개: ' + (c.referrer || '-'),
     '', '전체 내용은 구글 시트 [' + SHEET_NAME + '] 에서 확인하세요.'].join('\n');
