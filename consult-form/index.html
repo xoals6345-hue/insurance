@@ -127,7 +127,7 @@
   .cmp-now b { font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
   .cmp-now.tall { display: block; }
   .cmp-now.tall b { display: block; font-size: clamp(21px, 6.4vw, 25px); white-space: nowrap; }
-  @media (max-width: 374px) { #compare .say-it, #compare .cmp-gap { font-size: 18px; } }
+  @media (max-width: 374px) { .pot b { font-size: 10.5px !important; } #compare .say-it, #compare .cmp-gap { font-size: 18px; } }
   .drag { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 48px; margin: 4px 0 0; background: transparent; cursor: grab; touch-action: pan-y; }
   .drag:active { cursor: grabbing; }
   .drag::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--blue) var(--at, 0%), var(--line) var(--at, 0%)); }
@@ -144,6 +144,15 @@
   #cmp-size-text, #cmp-age-text { font-variant-numeric: tabular-nums; }
   .duo b { font-variant-numeric: tabular-nums; }
   #cmp-chart { margin-top: 6px; }
+  .save-big { margin: 0; font-size: 40px; font-weight: 900; line-height: 1.25; letter-spacing: -.03em; color: var(--blue); font-variant-numeric: tabular-nums; }
+  #compare #plan-save h3 { margin-top: 28px; }
+  .save-rate { margin: 24px 0 8px; font-weight: 700; }
+  .pot { display: flex; align-items: flex-end; gap: 5px; height: 230px; }
+  .pot div { flex: 1 1 0; min-width: 0; text-align: center; }
+  .pot b { display: block; margin: 0 -4px 3px; font-size: 13px; letter-spacing: -.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pot i { display: block; border-radius: 5px 5px 0 0; background: var(--blue); transition: height .5s cubic-bezier(.3, 1.4, .5, 1); }
+  .pot span { display: block; padding-top: 5px; border-top: 2px solid var(--ink); font-size: 13px; color: var(--sub); }
+  .pot .out b { color: #c0362c; }
   .g-size { margin-top: 28px; } .g-age { margin-top: 14px; }
   #cmp-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
   #cmp-chart text { font-size: 12.5px; fill: var(--sub); }
@@ -264,7 +273,11 @@
     .tabs .plot em { font-size: 21px; letter-spacing: -.03em; }
     .tabs .plot small { font-size: 16px; }
     .tabs strong { font-size: 25px; } .tabs .base { font-size: 16px; }
-    .modes { width: 420px; }
+    .modes { width: 520px; }
+    #plan-save:not([hidden]) { display: grid; grid-template-columns: 1fr 1.35fr; column-gap: 64px; }
+    #compare #plan-save h3 { margin-top: 36px; }
+    .save-big { font-size: 60px; }
+    .pot { height: 340px; gap: 14px; } .pot b { font-size: 18px; } .pot span { font-size: 16px; }
     #plan-calc { display: grid; grid-template-columns: 1.1fr 1fr 1fr; column-gap: 48px; align-items: start; }
     #plan-calc h3, #compare #mix-title { margin-top: 36px; }
     #compare .pays-box h3 { margin-top: 28px; }
@@ -277,7 +290,7 @@
     #compare .more { margin-top: 36px; }
     #cmp-note { max-width: 820px; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tabs .plot i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tabs .plot i, .pot i { transition: none; } }
 </style>
 </head>
 <body>
@@ -425,6 +438,7 @@
   <div id="cmp-body">
   <div class="modes" id="plan-modes" role="group" aria-label="보는 방법">
     <button type="button" aria-pressed="true">계산기</button>
+    <button type="button" aria-pressed="false">차액 모으기</button>
     <button type="button" aria-pressed="false">그래프</button>
   </div>
   <div id="plan-calc">
@@ -444,6 +458,22 @@
   <div class="totals" id="cmp-total"></div>
   <p class="cmp-gap" id="cmp-gap"></p>
   <p class="cmp-but" id="cmp-but"></p></div>
+  </div>
+  <div id="plan-save" hidden>
+    <div class="save-say">
+      <h3>갱신형으로 아낀 돈을 모으면</h3>
+      <p class="save-big" id="save-pot"></p>
+      <p class="cmp-but" id="save-how"></p>
+      <p class="cmp-gap" id="save-until" aria-live="polite"></p>
+      <p class="cmp-but" id="save-after"></p>
+      <p class="save-rate" id="rate-title">이자를 이렇게 가정하면</p>
+      <div class="stops" id="save-rates" role="group" aria-labelledby="rate-title"></div>
+    </div>
+    <div class="save-pic">
+      <h3>나이별로 통장에 남는 돈</h3>
+      <div class="pot" id="save-bars"></div>
+      <p class="hint">매달 두 보험료의 차액을 빠짐없이 모으고, 비갱신형 납입이 끝난 뒤에는 그 돈으로 갱신형 보험료를 낸다고 본 계산입니다. 모으지 않고 쓰면 남는 돈은 없습니다. 이자는 설명을 위한 가정이고 약속된 수익이 아니며 세금과 수수료는 빼지 않았습니다. 갱신 뒤 보험료도 예상 금액이라 실제와 다를 수 있습니다.</p>
+    </div>
   </div>
   <div id="plan-graph" hidden>
     <div class="g-size"><div class="cmp-now tall"><label for="cmp-size">보장 크기</label><b id="cmp-size-text"></b></div>
@@ -914,6 +944,7 @@
       node.month.title.textContent = Math.min(now, data.end - 1) + '세에 한 달 내는 돈';
       node.paid.title.textContent = now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈';
       drawAges();
+      drawSave();
       showTotal(stage);
       moveTo(target());
     }
@@ -982,6 +1013,39 @@
     var usual = ready.map(sameAs).sort(function (a, b) { var n = function (v) { return ready.filter(function (d) { return sameAs(d) === v; }).length; }; return n(b) - n(a); })[0];
     var matched = ready.filter(function (d) { return sameAs(d) === usual; });
     var bars = [];
+    // 차액 모으기: 매달 비갱신형과 갱신형의 차액을 넣고, 차액이 마이너스가 되면 그만큼 꺼내 씁니다. 다 쓰면 그 뒤로 직접 내는 돈을 셉니다.
+    var rate = 0, RATES = [0, 2, 4];
+    function saving(g, yearly) {
+      var at = function (parts, a) { var hit = parts.filter(function (p) { return a >= p[0] && a < p[1]; })[0]; return hit ? hit[2] : 0; };
+      var grow = Math.pow(1 + yearly / 100, 1 / 12), pot = 0, out = null, more = 0, by = {};
+      for (var a = data.age; a < data.end; a++) {
+        by[a] = pot;
+        for (var k = 0; k < 12; k++) {
+          pot += at(g.fixed, a) - at(g.renewal, a);
+          if (pot < 0) { more -= pot; pot = 0; if (out === null) out = a; }
+          pot *= grow;
+        }
+      }
+      by[data.end] = pot;
+      return { by: by, out: out, more: more };
+    }
+    function drawSave() {
+      var g = chosen(), end = termEnd(), gap = month('fixed', data.age) - month('renewal', data.age), v = saving(g, rate), pot = v.by[end];
+      var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, RATES[RATES.length - 1]).by[end], 1));
+      press($('save-rates'), RATES.indexOf(rate));
+      $('save-pot').textContent = man(pot);
+      $('save-how').textContent = '갱신형을 고르고 매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
+      $('save-until').textContent = v.out === null ? '갱신형 보험료를 ' + data.end + '세까지 내고도 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈으로 갱신형 보험료를 ' + v.out + '세까지 낼 수 있습니다.';
+      $('save-after').textContent = v.out === null ? '' : '그 뒤에도 ' + data.end + '세까지 유지하려면 ' + man(v.more) + '을 더 내야 합니다. 오래 유지할수록 비갱신형이 유리해집니다.';
+      if ($('save-bars').children.length !== data.ages.length) $('save-bars').replaceChildren.apply($('save-bars'), data.ages.map(function () { var d = el('div', ''); d.append(el('b', ''), el('i', ''), el('span', '')); return d; }));
+      data.ages.forEach(function (a, i) {
+        var d = $('save-bars').children[i], n = v.by[a], gone = v.out !== null && a > v.out;
+        d.className = gone ? 'out' : '';
+        d.children[0].textContent = gone ? '다 씀' : Math.round(n / 10000).toLocaleString('ko-KR') + '만';
+        d.children[1].style.height = n / high * (wide.matches ? 270 : 165) + 'px';
+        d.children[2].textContent = a + (wide.matches ? '세' : '');
+      });
+    }
     function drawAges() {
       var fits = sameAs(data) === usual, most = 0;
       matched.forEach(function (d) { KINDS.forEach(function (kind) { d.stages.forEach(function (g) { most = Math.max(most, g[kind][0][2]); }); }); });
@@ -1045,6 +1109,7 @@
       chart(); draw();
     }
     ageTabs();
+    buttons($('save-rates'), RATES.map(function (n) { return n ? '연 ' + n + '%' : '이자 없음'; }), function (n) { rate = RATES[n]; drawSave(); });
     wide.addEventListener('change', function () { fit(); view = numbers = null; chart(); draw(); });
     slider($('cmp-size'), function () { return size; }, setSize, 1);
     slider($('cmp-age'), function () { return now; }, setAge, 10);
@@ -1056,8 +1121,7 @@
     Array.from($('plan-modes').children).forEach(function (b, i) {
       b.addEventListener('click', function () {
         press($('plan-modes'), i);
-        $('plan-calc').hidden = i !== 0;
-        $('plan-graph').hidden = i !== 1;
+        ['plan-calc', 'plan-save', 'plan-graph'].forEach(function (id, n) { $(id).hidden = i !== n; });
       });
     });
     $('plan-empty').hidden = true;
