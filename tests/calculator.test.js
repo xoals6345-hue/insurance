@@ -134,6 +134,12 @@ test('할인과 최소보험료는 확인된 구간에만 적용한다', () => {
   assert.equal(p.at(90).total, 0);
 });
 
+test('합계 끝자리는 제안서처럼 절사한다', () => {
+  const d = { ...data, product: { ...data.product, total_round_unit: 1000 } };
+  const p = run({ ischemic: R(1000) }, {}, d);
+  assert.deepEqual([p.now.before, p.now.total], [2600, 2000]);
+});
+
 test('자료 검사: 틀린 줄은 거절한다', () => {
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'calc-'));
   const bad = (file, from, to, re) => {

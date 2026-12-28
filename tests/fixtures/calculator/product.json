@@ -35,5 +35,6 @@
     "cerebrovascular",
     "ischemic"
   ],
-  "test_only": true
+  "test_only": true,
+  "band": "시험용 가짜 숫자 (고객에게 보내지 마세요)"
 }

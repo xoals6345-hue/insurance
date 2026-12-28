@@ -17,7 +17,7 @@
 
   const first = data.rates[0];
   const d = {
-    sex: '남', age: first ? first.insurance_age : 40,
+    sex: first ? first.sex : '남', age: first ? first.insurance_age : 40,
     payYears: first ? first.pay_years : data.product.pay_years[0],
     maturity: data.product.maturities.includes(90) ? 90 : data.product.maturities[0],
     picks: Object.fromEntries(pickable.map((c) => [c.id, { amount: c.default, type: c.types.includes(FIXED) ? FIXED : RENEW }])),
@@ -235,7 +235,8 @@
     if (age !== null && age !== d.age) { d.age = age; focusAge = null; lastTotal = null; render(); }
   };
 
-  $('test').hidden = !data.product.test_only;
+  $('test').hidden = !data.product.band; $('test').textContent = data.product.band || '';
+  $('note').hidden = !data.product.note; $('note').textContent = data.product.note || '';
   $('empty').hidden = data.rates.length + data.renewals.length > 0;
   $('month').textContent = data.base_month ? `기준: ${data.base_month.replace('-', '년 ')}월` : '';
   render();

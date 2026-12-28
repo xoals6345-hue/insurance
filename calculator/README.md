@@ -23,6 +23,8 @@
 | `mixed_renewal` | "섞어서" 버튼을 눌렀을 때 갱신형으로 바꿀 담보 목록 | 비어 있음 → 버튼 꺼짐 |
 | `discounts` | `{name, over, rate, round_unit, applies}`. `applies`가 `always`가 아니면 첫 변동(갱신·납입 완료) 전까지만 적용 | 없음 → "할인 전" 표시 |
 | `min_premium` | 최소보험료 | 없음 |
+| `total_round_unit` | 합계 끝자리 절사 단위. 예: 217,979원이 217,970원이면 `10` | 없음 |
+| `band` / `note` | 위쪽 빨간 띠 문구 / 아래쪽 안내 문구 | 없음 |
 
 ## 시험
 - `npm test`

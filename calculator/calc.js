@@ -101,6 +101,7 @@
         res.discount += Math.floor(Math.max(0, res.before - x.over) * x.rate / x.round_unit + 1e-9) * x.round_unit;
       }
       res.total = res.before - res.discount;
+      if (P.total_round_unit) res.total = Math.floor(res.total / P.total_round_unit) * P.total_round_unit; // 합계 끝자리 절사
       if (P.min_premium && res.before > 0 && on(P.min_premium_applies)) res.total = Math.max(P.min_premium, res.total);
       return res;
     }

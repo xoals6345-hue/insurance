@@ -1,6 +1,6 @@
 // rates 폴더의 자료를 검사해 화면이 읽는 rates.js로 만든다.
 //   node calculator/build.js
-//   node calculator/build.js --test <저장할 html>   시험용 숫자로 한 파일짜리 화면 만들기
+//   node calculator/build.js --test <저장할 html> [자료 폴더]   한 파일짜리 확인용 화면 (폴더가 없으면 시험용 가짜 숫자)
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -88,11 +88,12 @@ if (require.main === module) {
   const i = process.argv.indexOf('--test');
   try {
     if (i > 0) {
-      const data = load(path.join(__dirname, '..', 'tests', 'fixtures', 'calculator'));
+      const data = load(process.argv[i + 2] || path.join(__dirname, '..', 'tests', 'fixtures', 'calculator'));
+      if (!data.product.band) throw new Error('확인용 화면에는 product.json의 band(위쪽 빨간 띠 문구)가 필요합니다.');
       const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/<script src="([^"]+)"><\/script>/g, (m, src) =>
         '<script>' + (src === 'rates.js' ? toJS(data) : fs.readFileSync(path.join(__dirname, src), 'utf8')).replace(/<\/script/g, '<\\/script') + '</script>');
       fs.writeFileSync(process.argv[i + 1], html);
-      console.log('시험용 화면을 만들었습니다 (숫자는 모두 가짜).');
+      console.log('확인용 화면을 만들었습니다.');
     } else {
       const data = load(path.join(__dirname, 'rates'));
       if (data.product.test_only) throw new Error('시험용 자료는 rates 폴더에 넣을 수 없습니다.');
