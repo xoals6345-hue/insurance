@@ -100,7 +100,7 @@
 </style>
 </head>
 <body>
-<div class="cover" id="cover">
+<div class="cover" id="cover" data-variant="<?!= variant ?>">
   <div class="phone" aria-hidden="true"><b>40대 확인할 것</b><span>수술·입원 특약까지 청구했는지</span><span>뇌·심장 보장이 어디까지인지</span><span>갱신형 보험료가 어떻게 바뀌는지</span></div>
   <div class="cover-text">
     <p>아프기 전일까요, 진단 뒤일까요?</p>
@@ -259,6 +259,15 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+
+  // 첫 장 문구 B안
+  var isB = $('cover').dataset.variant === 'b';
+  if (isB) {
+    var copy = $('cover').querySelector('.cover-text');
+    copy.querySelector('p').textContent = '지난 병원비, 다 청구하셨나요?';
+    copy.querySelector('h1').innerHTML = '빠뜨린 보험금<br>없나요?';
+    copy.querySelector('a').textContent = '3가지 확인하기';
+  }
 
   var reviewNo = JSON.parse($('review-data').textContent);
   if (reviewNo) $('review').textContent = '광고심의필 ' + reviewNo;
@@ -451,7 +460,7 @@
       topics: topics(),
       age: $('age').value,
       premium: $('premium').value,
-      complaint: [choices().length && '[' + choices().join(' / ') + ']', $('complaint').value].filter(Boolean).join(' '),
+      complaint: [isB && '(B안)', choices().length && '[' + choices().join(' / ') + ']', $('complaint').value].filter(Boolean).join(' '),
       coverages: checked('coverages'),
       unclaimed: checked('unclaimed')[0] || '',
       prevAgent: checked('prevAgent')[0] || '',

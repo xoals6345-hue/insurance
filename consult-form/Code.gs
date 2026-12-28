@@ -31,8 +31,10 @@ var COVERAGES = ['실손', '암', '뇌·심장', '수술·입원', '종신·정�
 var UNCLAIMED = ['있는 것 같음', '없음', '잘 모름'];
 var PREV_AGENT = ['연락 됨', '연락 안 됨', '없음'];
 
-function doGet() {
+function doGet(e) {
   var page = HtmlService.createTemplateFromFile('index');
+  // 주소 뒤에 ?v=b 를 붙이면 첫 장 문구가 B안으로 나옵니다.
+  page.variant = e && e.parameter && e.parameter.v === 'b' ? 'b' : 'a';
   // 태그로 해석되지 않도록 < 를 바꿔서 넣습니다.
   page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
   page.reviews = JSON.stringify(approvedReviews_()).replace(/</g, '\\u003c');
