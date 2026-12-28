@@ -195,6 +195,7 @@
   .top h2, #view-apply h2 { font-size: 30px; }
   .top h2.gap { margin-top: 48px; font-size: 27px; }
   .lead-in { margin: 0 0 22px; color: var(--sub); }
+  .lead-in b { color: var(--ink); font-size: 20px; line-height: 1.5; }
   .diff { margin: 0 0 26px; padding: 0; list-style: none; }
   .diff li { padding: 16px 0; border-top: 1px solid var(--line); }
   .diff b { display: block; font-size: 20px; line-height: 1.4; }
@@ -430,7 +431,7 @@
   <button type="button" data-go="apply" id="wants-go">이 담보로 상담 요청</button>
 </section>
 <section class="wrap" id="compare" hidden>
-  <p class="lead-in">갱신형과 비갱신형을 나란히 놓고, 지금 낼 돈과 나중에 낼 돈을 같이 보세요.</p>
+  <p class="lead-in"><b>차액을 모으면 75세 전후까지는 갱신형이 유리합니다.<br>그 뒤까지 길게 보시면 비갱신형입니다.</b><br>아래 예시 보험료로 계산했습니다. 차액을 모으지 않으면 달라집니다.</p>
   <div class="ages-head"><h3 id="ages-title">나이별 지금 한 달 보험료</h3><p class="key"><span><i class="f"></i>비갱신형</span><span><i class="r"></i>갱신형</span></p></div>
   <div class="tabs" id="cmp-tabs" role="group" aria-labelledby="ages-title"></div>
   <p class="hint" id="cmp-differ"></p>
@@ -1036,7 +1037,7 @@
       $('save-pot').textContent = man(pot);
       $('save-how').textContent = '갱신형을 고르고 매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
       $('save-until').textContent = v.out === null ? '갱신형 보험료를 ' + data.end + '세까지 내고도 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈으로 갱신형 보험료를 ' + v.out + '세까지 낼 수 있습니다.';
-      $('save-after').textContent = v.out === null ? '' : '그 뒤에도 ' + data.end + '세까지 유지하려면 ' + man(v.more) + '을 더 내야 합니다. 오래 유지할수록 비갱신형이 유리해집니다.';
+      $('save-after').textContent = v.out === null ? '' : '그 뒤에도 ' + data.end + '세까지 유지하려면 ' + man(v.more) + '을 더 내야 합니다. 더 길게 보시면 비갱신형이 유리합니다.';
       if ($('save-bars').children.length !== data.ages.length) $('save-bars').replaceChildren.apply($('save-bars'), data.ages.map(function () { var d = el('div', ''); d.append(el('b', ''), el('i', ''), el('span', '')); return d; }));
       data.ages.forEach(function (a, i) {
         var d = $('save-bars').children[i], n = v.by[a], gone = v.out !== null && a > v.out;
