@@ -45,7 +45,7 @@ function doGet(e) {
     reviews: json(approvedReviews_()),
     banners: json(banners_(review)),
     review: json(review),
-    agent: json({ license: setting_('자격'), number: setting_('등록번호') })
+    agent: json({ license: setting_('자격'), no: setting_('등록번호') })
   };
   // 정해진 자리만 바꿉니다. 화면 파일 안의 다른 스크립트릿은 서버에서 실행하지 않습니다.
   var html = pageSource_(preview).replace(/<\?!= (variant|cases|reviews|banners|review|agent) \?>/g,
@@ -94,9 +94,7 @@ function setting_(name) {
 
 /** 설치할 때 편집기에서 1회 실행: 시트를 만들고 권한을 승인합니다. 결과는 실행 로그에 나옵니다. */
 function setup() {
-  var requests = getSheet_();
-  var last = requests.getRange(1, HEADERS.length);
-  if (!last.getDisplayValue()) last.setValue(HEADERS[HEADERS.length - 1]).setFontWeight('bold');
+  getSheet_();
   getTab_(CASE_SHEET, CASE_HEADERS);
   getTab_(REVIEW_SHEET, REVIEW_HEADERS);
   var banner = getTab_(BANNER_SHEET, BANNER_HEADERS);
@@ -193,6 +191,10 @@ function getSheet_() {
     sheet = book.insertSheet(SHEET_NAME);
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else if (sheet.getRange(1, HEADERS.length).getDisplayValue() !== '연락 방법') {
+    // 예전에 만든 시트: '상태' 뒤에 열을 하나 끼워 넣습니다. 기존 내용은 그대로입니다.
+    sheet.insertColumnAfter(HEADERS.length - 1);
+    sheet.getRange(1, HEADERS.length).setValue('연락 방법').setFontWeight('bold');
   }
   return sheet;
 }
