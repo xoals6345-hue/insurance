@@ -90,7 +90,7 @@
   .tabs button[aria-pressed="true"] { border-bottom-color: var(--blue); color: var(--blue); font-weight: 900; }
   .totals { display: flex; gap: 14px; }
   .totals div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-  .totals p { display: flex; flex-direction: column; justify-content: flex-end; height: 236px; margin: 0; border-bottom: 2px solid var(--ink); }
+  .totals p { display: flex; flex-direction: column; justify-content: flex-end; margin: 0; border-bottom: 2px solid var(--ink); }
   .totals b { font-size: clamp(22px, 7vw, 29px); font-weight: 900; line-height: 1.35; letter-spacing: -.03em; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; margin-bottom: 5px; }
   .totals i { display: block; border-radius: 6px 6px 0 0; background: #257de0; }
   .totals .r i { background: #f47230; }
@@ -207,6 +207,10 @@
   <div class="cmp-now tall"><label for="cmp-size">보장 크기</label><b id="cmp-size-text"></b></div>
   <input class="drag" type="range" id="cmp-size" min="0" step="1">
   <div class="stops" id="cmp-stops"></div>
+  <h3 id="cmp-term-title"></h3>
+  <div class="totals" id="cmp-term"></div>
+  <p class="cmp-gap" id="cmp-term-gap"></p>
+  <p class="cmp-but" id="cmp-term-but"></p>
   <h3 id="cmp-total-title"></h3>
   <div class="totals" id="cmp-total"></div>
   <p class="cmp-gap" id="cmp-gap"></p>
@@ -498,6 +502,7 @@
     };
     var amounts = []; // 나이대를 바꿔도 막대와 그래프의 눈금이 같도록 전체에서 가장 큰 금액을 씁니다.
     ready.forEach(function (d) { d.stages.forEach(function (g) { g.fixed.concat(g.renewal).forEach(function (p) { amounts.push(p[2]); }); }); });
+    var TALL = 250; // 가장 큰 금액의 막대 높이. 20년 막대와 100세 막대는 같은 눈금입니다.
     var biggest = 0; // 가장 큰 총납입 보험료
     ready.forEach(function (d) { d.stages.forEach(function (g) { [g.fixed, g.renewal].forEach(function (parts) { biggest = Math.max(biggest, parts.reduce(function (sum, p) { return sum + (p[1] - p[0]) * 12 * p[2]; }, 0)); }); }); });
     var top = Math.ceil(Math.max.apply(null, amounts) / 100000) * 100000;
@@ -508,6 +513,8 @@
       if (text) e.textContent = text;
       return e;
     }
+    // 비갱신형 납입이 끝나는 나이. 이때까지가 첫 번째 비교 기간입니다.
+    function termEnd() { var f = data.stages[0].fixed; return f[f.length - 1][1]; }
     function crossing() {
       for (var a = data.age + 1; a <= data.end; a++) if (paid('renewal', a) > paid('fixed', a)) return a;
       return null;
@@ -518,7 +525,7 @@
     var glide = function (t) { return 1 - Math.pow(1 - t, 3); };
     function target() {
       var shown = Math.min(now, data.end - 1), g = data.stages[size];
-      return { hair: now, monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now), totalF: paid('fixed', data.end), totalR: paid('renewal', data.end),
+      return { hair: now, monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now), termF: paid('fixed', termEnd()), termR: paid('renewal', termEnd()), totalF: paid('fixed', data.end), totalR: paid('renewal', data.end),
         lines: KINDS.map(function (kind) { return g[kind].map(function (p) { return p[2]; }); }) };
     }
     function mix(a, b, t) {
@@ -565,7 +572,8 @@
       svg.addEventListener('pointerdown', move);
       svg.addEventListener('pointermove', move);
       $('cmp-chart').replaceChildren(svg);
-      node.total = columns();
+      node.term = columns($('cmp-term'), termEnd());
+      node.total = columns($('cmp-total'), data.end);
       node.month = duo($('cmp-month'));
       node.paid = duo($('cmp-paid'));
     }
@@ -600,9 +608,10 @@
       };
       var perMonth = function (n) { return n ? won(Math.round(n / 10) * 10) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
       set(node.month.fixed, shape.monthF, count.monthF, top, perMonth); set(node.month.renewal, shape.monthR, count.monthR, top, perMonth);
-      [['fixed', 'totalF'], ['renewal', 'totalR']].forEach(function (t) {
-        node.total[t[0]].bar.style.height = Math.max(0, shape[t[1]] / biggest * 184) + 'px';
-        node.total[t[0]].value.textContent = man(count[t[1]]);
+      [['term', 'fixed', 'termF'], ['term', 'renewal', 'termR'], ['total', 'fixed', 'totalF'], ['total', 'renewal', 'totalR']].forEach(function (t) {
+        var column = node[t[0]][t[1]];
+        column.bar.style.height = Math.max(0, shape[t[2]] / biggest * TALL) + 'px';
+        column.value.textContent = man(count[t[2]]);
       });
       set(node.paid.fixed, shape.paidF, count.paidF, most, total); set(node.paid.renewal, shape.paidR, count.paidR, most, total);
     }
@@ -654,24 +663,36 @@
       showTotal(stage);
       moveTo(target());
     }
-    // 만기까지 낸 돈: 큰 막대 두 개
-    function columns() {
-      var out = {};
-      $('cmp-total-title').textContent = data.end + '세까지 총납입 보험료';
-      $('cmp-total').textContent = '';
+    // 큰 막대 두 개: 낸 돈을 end 나이까지 더한 값
+    function columns(box, end) {
+      var out = {}, high = 0;
+      data.stages.forEach(function (g) { KINDS.forEach(function (kind) {
+        high = Math.max(high, g[kind].reduce(function (sum, p) { return sum + Math.max(0, Math.min(end, p[1]) - p[0]) * 12 * p[2]; }, 0));
+      }); });
+      box.textContent = '';
       KINDS.forEach(function (kind) {
-        var parts = data.stages[0][kind], box = el('div', '', kind[0]), stand = el('p', ''), value = el('b', ''), bar = el('i', '');
+        var parts = data.stages[0][kind], stop = Math.min(end, parts[parts.length - 1][1]);
+        var col = el('div', '', kind[0]), stand = el('p', ''), value = el('b', ''), bar = el('i', '');
+        stand.style.height = Math.round(high / biggest * TALL * 1.04 + 48) + 'px';
         stand.append(value, bar);
-        box.append(stand, el('strong', NAMES[kind]), el('span', parts[parts.length - 1][1] + '세까지 냄'));
-        $('cmp-total').append(box);
+        col.append(stand, el('strong', NAMES[kind]), el('span', (stop - data.age) + '년 동안 냄'));
+        box.append(col);
         out[kind] = { value: value, bar: bar };
       });
       return out;
     }
+    function gapText(end) {
+      var more = paid('renewal', end) - paid('fixed', end);
+      return '갱신형이 ' + man(Math.abs(more)) + (more > 0 ? ' 더 냅니다.' : ' 덜 냅니다.');
+    }
     function showTotal(stage) {
-      var more = paid('renewal', data.end) - paid('fixed', data.end), first = month('fixed', data.age) - month('renewal', data.age), at = crossing();
-      $('cmp-gap').textContent = (more > 0 ? '갱신형이 ' : '비갱신형이 ') + man(Math.abs(more)) + ' 더 냅니다.';
-      $('cmp-but').textContent = '대신 ' + data.age + '세 지금은 ' + (first > 0 ? '갱신형이' : '비갱신형이') + ' 한 달 ' + won(Math.abs(first)) + ' 적습니다.' + (at ? ' 총액은 ' + at + '세쯤 역전됩니다.' : '') + ' 보험금을 받지 않고 끝까지 유지했을 때입니다.';
+      var end = termEnd(), years = end - data.age, at = crossing();
+      $('cmp-term-title').textContent = years + '년 동안 내는 돈';
+      $('cmp-term-gap').textContent = gapText(end);
+      $('cmp-term-but').textContent = '한 달에 비갱신형은 ' + won(month('fixed', data.age)) + ', 갱신형은 ' + won(month('renewal', data.age)) + '입니다.';
+      $('cmp-total-title').textContent = data.end + '세까지 내는 돈';
+      $('cmp-gap').textContent = gapText(data.end);
+      $('cmp-but').textContent = '비갱신형은 ' + end + '세에 납입이 끝나고, 갱신형은 보험료가 바뀌면서 계속 냅니다.' + (at ? ' 총액은 ' + at + '세쯤 역전됩니다.' : '') + ' 보험금을 받지 않고 유지했을 때입니다.';
       $('cmp-pays').replaceChildren.apply($('cmp-pays'), stage.pays.map(function (p) {
         var li = el('li', p[0]);
         li.append(el('b', p[2]));
