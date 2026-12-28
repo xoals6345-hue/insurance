@@ -4,8 +4,10 @@
  * 이름이 _ 로 끝나는 함수는 웹 방문자가 호출할 수 없습니다. 공개 함수는 최소로 둡니다.
  */
 var SHEET_NAME = '상담신청';
-// 광고 심의를 받은 뒤 받은 번호를 그대로 적습니다. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
-var REVIEW_NO = '';
+// 화면 파일(live.html, preview.html)을 두는 본인 드라이브 폴더. 여기 새 파일이 올라오면 다시 배포하지 않아도 화면이 바뀝니다.
+var PAGE_FOLDER_ID = '1mZKFEK_BgajIfhoDXjan3C1kNANCxRyZ';
+// '설정' 탭의 '심의 번호' 값. 비어 있으면 페이지에 '심의 전 시험용'이 표시됩니다.
+var SETTING_SHEET = '설정';
 var BANNER_SHEET = '배너';
 var BANNER_HEADERS = ['제목', '설명', '나이대', '상담 종류', '출처', '심의 완료'];
 // 처음 setup 할 때 '배너' 탭에 넣는 초안입니다. 시트에서 고치면 페이지가 바뀝니다.
@@ -32,20 +34,59 @@ var UNCLAIMED = ['있는 것 같음', '없음', '잘 모름'];
 var PREV_AGENT = ['연락 됨', '연락 안 됨', '없음'];
 
 function doGet(e) {
-  var page = HtmlService.createTemplateFromFile('index');
-  // 주소 뒤에 ?v=b 를 붙이면 첫 장 문구가 B안으로 나옵니다.
-  page.variant = e && e.parameter && e.parameter.v === 'b' ? 'b' : 'a';
-  // 태그로 해석되지 않도록 < 를 바꿔서 넣습니다.
-  page.cases = JSON.stringify(approvedCases_()).replace(/</g, '\\u003c');
-  page.reviews = JSON.stringify(approvedReviews_()).replace(/</g, '\\u003c');
-  page.banners = JSON.stringify(banners_()).replace(/</g, '\\u003c');
-  page.review = JSON.stringify(REVIEW_NO).replace(/</g, '\\u003c');
-  return page.evaluate()
+  var param = (e && e.parameter) || {};
+  var preview = param.p === '1'; // 주소 뒤 ?p=1 은 공개 전 미리보기
+  var json = function (value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }; // 태그로 해석되지 않게
+  var review = reviewNo_();
+  var values = {
+    variant: param.v === 'b' ? 'b' : 'a', // 주소 뒤 ?v=b 는 첫 장 문구 B안
+    cases: json(approvedCases_()),
+    reviews: json(approvedReviews_()),
+    banners: json(banners_(review)),
+    review: json(review)
+  };
+  // 정해진 자리만 바꿉니다. 화면 파일 안의 다른 스크립트릿은 서버에서 실행하지 않습니다.
+  var html = pageSource_(preview).replace(/<\?!= (variant|cases|reviews|banners|review) \?>/g,
+    function (all, key) { return values[key]; });
+  if (preview) {
+    html = html.replace('<body>', '<body><p style="margin:0;padding:8px;background:#c0362c;color:#fff;text-align:center;font-weight:700">미리보기 - 아직 공개 전 화면입니다</p>');
+  }
+  return HtmlService.createHtmlOutput(html)
     .setTitle('보험 상담 신청')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-/** 설치할 때 편집기에서 1회 실행: 시트를 만들고 권한을 승인합니다. 아무것도 돌려주지 않습니다. */
+/** 드라이브 폴더에서 이름이 같은 파일 중 가장 최근 것. 없거나 온전하지 않으면 null. */
+function drivePage_(name) {
+  var files = DriveApp.getFolderById(PAGE_FOLDER_ID).getFilesByName(name);
+  var latest = null;
+  while (files.hasNext()) {
+    var file = files.next();
+    if (!latest || file.getDateCreated() > latest.getDateCreated()) latest = file;
+  }
+  if (!latest) return null;
+  var html = latest.getBlob().getDataAsString('UTF-8');
+  return html.indexOf('id="form"') > 0 && /<\/html>\s*$/.test(html) ? html : null;
+}
+
+/** 미리보기 파일 → 공개 파일 → 스크립트에 들어 있는 index 순서로 씁니다. 드라이브가 안 되어도 페이지는 열립니다. */
+function pageSource_(preview) {
+  try {
+    var html = (preview && drivePage_('preview.html')) || drivePage_('live.html');
+    if (html) return html;
+    console.error('드라이브에 온전한 화면 파일이 없어 index를 씁니다.');
+  } catch (e) {
+    console.error('드라이브 화면 파일을 읽지 못해 index를 씁니다: ' + e.message);
+  }
+  return HtmlService.createTemplateFromFile('index').getRawContent();
+}
+
+function reviewNo_() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTING_SHEET);
+  return sheet ? String(sheet.getRange('B2').getDisplayValue()).trim() : '';
+}
+
+/** 설치할 때 편집기에서 1회 실행: 시트를 만들고 권한을 승인합니다. 결과는 실행 로그에 나옵니다. */
 function setup() {
   getSheet_();
   getTab_(CASE_SHEET, CASE_HEADERS);
@@ -54,7 +95,17 @@ function setup() {
   if (banner.getLastRow() < 2) {
     banner.getRange(2, 1, DEFAULT_BANNERS.length, BANNER_HEADERS.length).setValues(DEFAULT_BANNERS);
   }
+  var setting = getTab_(SETTING_SHEET, ['항목', '값']);
+  if (setting.getLastRow() < 2) setting.getRange('A2').setValue('심의 번호');
+  setting.getRange('B2').setNumberFormat('@');
   MailApp.getRemainingDailyQuota();
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  console.log('신청이 저장되는 시트: ' + book.getName() + ' ' + book.getUrl());
+  try {
+    console.log(drivePage_('live.html') ? '자동 반영: 정상' : '자동 반영: 화면 파일을 찾지 못했습니다');
+  } catch (e) {
+    console.log('자동 반영: 폴더를 열지 못했습니다 - ' + e.message);
+  }
 }
 
 /** 웹 페이지가 호출하는 유일한 저장 함수. */
@@ -112,7 +163,7 @@ function approvedReviews_() {
 }
 
 /** 심의 번호가 없으면(시험 중) 모든 배너를, 있으면 '심의 완료'가 Y인 배너만 보여 줍니다. */
-function banners_() {
+function banners_(review) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BANNER_SHEET);
   var rows = DEFAULT_BANNERS;
   if (sheet) {
@@ -120,7 +171,7 @@ function banners_() {
       sheet.getRange(2, 1, sheet.getLastRow() - 1, BANNER_HEADERS.length).getDisplayValues();
   }
   return rows
-    .filter(function (r) { return r[0] && (!REVIEW_NO || String(r[5]).trim().toUpperCase() === 'Y'); })
+    .filter(function (r) { return r[0] && (!review || String(r[5]).trim().toUpperCase() === 'Y'); })
     .slice(0, 12)
     .map(function (r) { return { title: r[0], text: r[1], age: r[2], topic: r[3], source: r[4] }; });
 }
