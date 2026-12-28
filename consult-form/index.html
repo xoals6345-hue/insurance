@@ -289,7 +289,7 @@
   var banners = JSON.parse($('banner-data').textContent).concat(JSON.parse($('case-data').textContent).map(function (c) {
     return { title: c.title, text: [c.amount && '지급액 ' + c.amount, c.month].filter(Boolean).join(', ') + ' (개인 사례이며 상품·약관에 따라 다릅니다)', age: '지급 사례', topic: '보험금 청구 도움', source: '' };
   }));
-  var at = 0, stopped = still, startX = null;
+  var at = 0, stopped = still, startX = null, swiped = false, ticker;
   function show(i) {
     var all = $('stage').children;
     at = (i + all.length) % all.length;
@@ -304,6 +304,7 @@
     if (item.source) b.append(el('small', '출처: ' + item.source));
     b.append(el('span', '이 내용으로 상담 신청', 'go'));
     b.addEventListener('click', function () {
+      if (swiped) { swiped = false; return; }
       document.querySelectorAll('input[name="topics"]').forEach(function (input) { if (input.value === item.topic) input.checked = true; });
       $('apply').scrollIntoView();
     });
@@ -316,12 +317,12 @@
     $('prev').addEventListener('click', function () { stop(true); show(at - 1); });
     $('next').addEventListener('click', function () { stop(true); show(at + 1); });
     $('pause').addEventListener('click', function () { stop(!stopped); });
-    $('stage').addEventListener('pointerdown', function (e) { startX = e.clientX; });
+    $('stage').addEventListener('pointerdown', function (e) { startX = e.clientX; swiped = false; });
     $('stage').addEventListener('pointerup', function (e) {
-      if (startX !== null && Math.abs(e.clientX - startX) > 40) { stop(true); show(at + (e.clientX < startX ? 1 : -1)); }
+      if (startX !== null && Math.abs(e.clientX - startX) > 40) { swiped = true; stop(true); show(at + (e.clientX < startX ? 1 : -1)); }
       startX = null;
     });
-    setInterval(function () { if (!stopped) show(at + 1); }, 5000);
+    ticker = setInterval(function () { if (!stopped) show(at + 1); }, 5000);
   }
 
   // 후기 자동 넘김: 손대면 멈춥니다.
@@ -415,6 +416,8 @@
         $('form').hidden = true;
         $('bar').remove();
         $('proof').remove();
+        stop(true);
+        clearInterval(ticker);
         $('news').remove();
         $('done').hidden = false;
         window.scrollTo(0, 0);
