@@ -37,9 +37,10 @@ function compareData(data) {
     }).filter((x) => x[2] > 0);
     return { short: stage.short, title: `진단비 ${amountText(diagnosis)}${stage.add.length > 1 ? ' + 수술비' : ''}`, items: [...items], fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
   });
+  if ((d.maturity - d.age) % 10) throw new Error('나이 눈금이 10살 단위라 가입나이와 만기의 차이가 10의 배수여야 합니다');
   const cycle = data.renewals[0].renewal_cycle_years, extra = data.coverages.filter((c) => linked.has(c.id)).map((c) => c.name);
   return {
-    age: d.age, end: d.maturity, start: 2, ages: [d.age, d.age + cycle, d.age + cycle * 2, d.maturity],
+    age: d.age, end: d.maturity, start: 2, ages: Array.from({ length: (d.maturity - d.age) / 10 + 1 }, (_, i) => d.age + i * 10),
     who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. 막대를 옆으로 밀면 금액이 바뀝니다.`,
     note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${extra.join(', ')}와 상해 기본 담보가 함께 들어 있습니다.`,
     stages,

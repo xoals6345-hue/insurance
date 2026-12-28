@@ -87,6 +87,9 @@
   .cmp-who { color: var(--sub); margin: -8px 0 22px; }
   .cmp-now { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; }
   .cmp-now b { font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
+  .cmp-now.tall { display: block; }
+  .cmp-now.tall b { display: block; font-size: clamp(21px, 6.4vw, 25px); white-space: nowrap; }
+  @media (max-width: 374px) { #compare .cmp-in { min-height: 4.95em; } #compare .say-it { font-size: 18px; } }
   .cmp-in { margin: 2px 0 0; color: var(--sub); font-size: 15px; min-height: 3.3em; }
   .drag { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 48px; margin: 4px 0 0; background: transparent; cursor: grab; touch-action: pan-y; }
   .drag:active { cursor: grabbing; }
@@ -97,6 +100,12 @@
   .stops { display: flex; gap: 6px; }
   .stops button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 2px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 15px; line-height: 1.25; }
   .stops button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  #cmp-ages { gap: 4px; }
+  #cmp-ages button { font-size: 14px; letter-spacing: -.04em; }
+  #cmp-age-text { display: inline-block; }
+  #cmp-size-text { transform-origin: left center; }
+  #cmp-size-text, #cmp-age-text { font-variant-numeric: tabular-nums; }
+  .duo b { font-variant-numeric: tabular-nums; }
   #cmp-chart { margin-top: 26px; }
   #cmp-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
   #cmp-chart text { font-size: 12.5px; fill: var(--sub); }
@@ -171,7 +180,7 @@
 <section class="wrap" id="compare" hidden>
   <h2>처음엔 싼 갱신형,<br>나중에는 얼마일까요?</h2>
   <p class="cmp-who" id="cmp-who"></p>
-  <div class="cmp-now"><label for="cmp-size">보장 크기</label><b id="cmp-size-text"></b></div>
+  <div class="cmp-now tall"><label for="cmp-size">보장 크기</label><b id="cmp-size-text"></b></div>
   <p class="cmp-in" id="cmp-in"></p>
   <input class="drag" type="range" id="cmp-size" min="0" step="1">
   <div class="stops" id="cmp-stops"></div>
@@ -461,65 +470,155 @@
       for (var a = data.age + 1; a <= data.end; a++) if (paid('renewal', a) > paid('fixed', a)) return a;
       return null;
     }
+    // 화면에 그리는 값은 모두 view 하나에 모으고, 목표값까지 한 번에 움직입니다.
+    var KINDS = ['fixed', 'renewal'], node = {}, view = null, numbers = null, frame = 0;
+    var spring = function (t) { var c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }; // 살짝 넘쳤다 돌아옴
+    var glide = function (t) { return 1 - Math.pow(1 - t, 3); };
+    function target() {
+      var shown = Math.min(now, data.end - 1), g = data.stages[size];
+      return { hair: now, monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now),
+        lines: KINDS.map(function (kind) { return g[kind].map(function (p) { return p[2]; }); }) };
+    }
+    function mix(a, b, t) {
+      if (Array.isArray(a)) return a.map(function (v, i) { return mix(v, b[i], t); });
+      return a + (b - a) * t;
+    }
+    function moveTo(goal) {
+      cancelAnimationFrame(frame);
+      if (!view || still) { view = numbers = goal; paint(goal, goal); return; }
+      var from = view, was = numbers, begin = performance.now(); // 숫자는 튕기지 않고 막대와 선만 튕깁니다
+      (function tick(t) {
+        var k = Math.min(1, Math.max(0, (t - begin) / 420)), bounce = {}, count = {};
+        for (var key in goal) { bounce[key] = mix(from[key], goal[key], spring(k)); count[key] = mix(was[key], goal[key], glide(k)); }
+        view = k < 1 ? bounce : goal;
+        numbers = k < 1 ? count : goal;
+        paint(view, numbers);
+        if (k < 1) frame = requestAnimationFrame(tick);
+      })(begin);
+    }
     function chart() {
       var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '나이별 월 보험료 그래프. 아래 나이 막대로 같은 값을 볼 수 있습니다.' });
       for (var n = 0; n <= top; n += 100000) svg.append(s('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: n ? '#e6e9f3' : '#8b93a8' }), s('text', { x: L - 5, y: y(n) + 4, 'text-anchor': 'end' }, n ? n / 10000 + '만' : '0'));
       for (var a = data.age; a <= data.end; a += 10) svg.append(s('text', { x: x(a), y: H - 7, 'text-anchor': 'middle' }, a + (a === data.age ? '세' : '')));
-      ['fixed', 'renewal'].forEach(function (kind) {
-        var parts = data.stages[size][kind], d = '';
-        parts.forEach(function (p, i) { d += (i ? 'V' : 'M' + x(p[0]) + ' ') + y(p[2]) + 'H' + x(p[1]); });
-        if (kind === 'fixed') d += 'V' + y(0) + 'H' + x(data.end);
-        svg.append(s('path', { d: d, fill: 'none', stroke: COLOR[kind], 'stroke-width': 4, 'stroke-linejoin': 'round' }));
-        parts.forEach(function (p, i) {
-          var last = i === parts.length - 1 && kind === 'renewal' && i;
-          svg.append(s('text', { 'class': 'val', x: last ? x(p[1]) : x(p[0]) + 5, y: y(p[2]) - 7, 'text-anchor': last ? 'end' : 'start' }, (i ? '' : NAMES[kind] + ' ') + (p[2] / 10000).toFixed(1) + '만'));
-        });
+      node.lines = KINDS.map(function (kind) {
+        var parts = data.stages[0][kind], path = s('path', { fill: 'none', stroke: COLOR[kind], 'stroke-width': 4, 'stroke-linejoin': 'round' });
+        svg.append(path);
+        return { parts: parts, path: path, labels: parts.map(function (p, i) {
+          var last = kind === 'renewal' && i && i === parts.length - 1;
+          var t = s('text', { 'class': 'val', x: last ? x(p[1]) : x(p[0]) + 5, 'text-anchor': last ? 'end' : 'start' });
+          svg.append(t);
+          return t;
+        }) };
       });
-      svg.append(s('text', { 'class': 'val', x: x(data.stages[size].fixed[0][1]) + 5, y: y(0) - 7 }, '비갱신형 납입 끝'));
-      svg.append(s('line', { id: 'cmp-hair', y1: T - 10, y2: H - B, stroke: '#131a33', 'stroke-width': 2 }), s('circle', { id: 'cmp-dot', cy: H - B, r: 8, fill: '#131a33', stroke: '#fff', 'stroke-width': 3 }));
+      svg.append(s('text', { 'class': 'val', x: x(data.stages[0].fixed[0][1]) + 5, y: y(0) - 7 }, '비갱신형 납입 끝'));
+      node.hair = s('line', { y1: T - 10, y2: H - B, stroke: '#131a33', 'stroke-width': 2 });
+      node.dot = s('circle', { cy: H - B, r: 8, fill: '#131a33', stroke: '#fff', 'stroke-width': 3 });
+      svg.append(node.hair, node.dot);
       var move = function (e) {
         if (e.type === 'pointermove' && !e.buttons) return;
         var r = svg.getBoundingClientRect();
-        now = Math.max(data.age, Math.min(data.end, Math.round(data.age + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (data.end - data.age))));
-        draw();
+        setAge(data.age + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (data.end - data.age));
+        settle($('cmp-age'), now);
       };
       svg.addEventListener('pointerdown', move);
       svg.addEventListener('pointermove', move);
       $('cmp-chart').replaceChildren(svg);
+      node.month = duo($('cmp-month'));
+      node.paid = duo($('cmp-paid'));
     }
-    function duo(box, title, values, max, text) {
-      box.replaceChildren(el('p', title));
-      ['fixed', 'renewal'].forEach(function (kind) {
-        var row = document.createElement('div'), line = document.createElement('span'), bar = document.createElement('i');
-        row.className = kind[0];
-        bar.style.width = values[kind] / max * 100 + '%';
-        line.append(NAMES[kind], el('b', text(values[kind])));
+    function duo(box) {
+      var out = { title: el('p', '') };
+      box.replaceChildren(out.title);
+      KINDS.forEach(function (kind) {
+        var row = el('div', '', kind[0]), line = el('span', NAMES[kind]), value = el('b', ''), bar = el('i', '');
+        line.append(value);
         row.append(line, bar);
         box.append(row);
+        out[kind] = { value: value, bar: bar };
       });
+      return out;
+    }
+    function paint(shape, count) {
+      node.hair.setAttribute('x1', x(shape.hair)); node.hair.setAttribute('x2', x(shape.hair)); node.dot.setAttribute('cx', x(shape.hair));
+      node.lines.forEach(function (line, k) {
+        var d = '';
+        line.parts.forEach(function (p, i) {
+          var h = y(shape.lines[k][i]);
+          d += (i ? 'V' : 'M' + x(p[0]) + ' ') + h + 'H' + x(p[1]);
+          line.labels[i].setAttribute('y', h - 7);
+          line.labels[i].textContent = (i ? '' : NAMES[KINDS[k]] + ' ') + (count.lines[k][i] / 10000).toFixed(1) + '만';
+        });
+        line.path.setAttribute('d', d + (k ? '' : 'V' + y(0) + 'H' + x(data.end)));
+      });
+      var most = Math.max(paid('fixed', data.end), paid('renewal', data.end));
+      var set = function (part, long, n, max, text) {
+        part.bar.style.width = Math.max(0, Math.min(100, long / max * 100)) + '%';
+        part.value.textContent = text(n);
+      };
+      var perMonth = function (n) { return n ? won(Math.round(n / 10) * 10) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
+      set(node.month.fixed, shape.monthF, count.monthF, top, perMonth); set(node.month.renewal, shape.monthR, count.monthR, top, perMonth);
+      set(node.paid.fixed, shape.paidF, count.paidF, most, total); set(node.paid.renewal, shape.paidR, count.paidR, most, total);
     }
     function sentence() {
       var gap = paid('renewal', now) - paid('fixed', now), at = crossing();
       if (now === data.age) return '지금은 갱신형이 한 달 ' + won(month('fixed', now) - month('renewal', now)) + ' 적습니다.';
       if (gap <= 0) return now + '세까지는 갱신형이 ' + man(-gap) + ' 덜 냅니다.';
-      return now + '세까지 갱신형이 ' + man(gap) + ' 더 냅니다.' + (at ? ' 갱신형이 더 내기 시작하는 나이는 ' + at + '세쯤입니다.' : '');
+      return now + '세까지 갱신형이 ' + man(gap) + ' 더 냅니다.' + (at ? ' ' + at + '세쯤 역전됩니다.' : '');
     }
     function fill(input) { input.style.setProperty('--at', (input.value - input.min) / (input.max - input.min) * 100 + '%'); }
     function press(box, i) { Array.from(box.children).forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); }); }
+    // 손잡이는 손가락을 따라가고, 놓으면 가까운 눈금으로 튕겨 들어갑니다.
+    function settle(input, goal) {
+      cancelAnimationFrame(input.frame);
+      var from = Number(input.value), begin = performance.now();
+      if (still) { input.value = goal; fill(input); return; }
+      (function tick(t) {
+        var k = Math.min(1, Math.max(0, (t - begin) / 320));
+        input.value = k < 1 ? from + (goal - from) * spring(k) : goal;
+        fill(input);
+        if (k < 1) input.frame = requestAnimationFrame(tick);
+      })(begin);
+    }
+    function pop(box) {
+      if (navigator.vibrate) navigator.vibrate(8); // 지원하는 휴대폰에서만 톡 울림
+      if (!still && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
+    }
+    function setAge(raw) {
+      var next = Math.max(data.age, Math.min(data.end, data.age + Math.round((raw - data.age) / 10) * 10));
+      if (next === now) return;
+      now = next; draw(); pop($('cmp-age-text'));
+    }
+    function setSize(raw) {
+      var next = Math.max(0, Math.min(data.stages.length - 1, Math.round(raw)));
+      if (next === size) return;
+      size = next; draw(); pop($('cmp-size-text'));
+    }
     function draw() {
-      var stage = data.stages[size], shown = Math.min(now, data.end - 1);
-      $('cmp-size').value = size; $('cmp-age').value = now;
-      fill($('cmp-size')); fill($('cmp-age'));
+      var stage = data.stages[size];
       $('cmp-size').setAttribute('aria-valuetext', stage.title);
       $('cmp-age').setAttribute('aria-valuetext', now + '세');
       $('cmp-size-text').textContent = stage.title;
       $('cmp-in').textContent = stage.items.join(' + ');
       $('cmp-age-text').textContent = now + '세';
       press($('cmp-stops'), size); press($('cmp-ages'), data.ages.indexOf(now));
-      $('cmp-hair').setAttribute('x1', x(now)); $('cmp-hair').setAttribute('x2', x(now)); $('cmp-dot').setAttribute('cx', x(now));
       $('cmp-say').textContent = sentence();
-      duo($('cmp-month'), shown + '세에 한 달 내는 돈', { fixed: month('fixed', shown), renewal: month('renewal', shown) }, top, function (n) { return n ? won(n) : '0원 (납입 끝)'; });
-      duo($('cmp-paid'), now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈', { fixed: paid('fixed', now), renewal: paid('renewal', now) }, Math.max(paid('fixed', data.end), paid('renewal', data.end)), function (n) { return n ? man(n) : '0원'; });
+      node.month.title.textContent = Math.min(now, data.end - 1) + '세에 한 달 내는 돈';
+      node.paid.title.textContent = now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈';
+      moveTo(target());
+    }
+    function slider(input, get, set, step) {
+      input.step = 'any';
+      input.addEventListener('pointerdown', function () { cancelAnimationFrame(input.frame); });
+      input.addEventListener('input', function () { cancelAnimationFrame(input.frame); fill(input); set(Number(input.value)); });
+      input.addEventListener('change', function () { settle(input, get()); });
+      input.addEventListener('keydown', function (e) {
+        var way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+        if (!way) return;
+        e.preventDefault();
+        set(get() + way * step);
+        settle(input, get());
+      });
+      input.value = get(); fill(input);
     }
     function buttons(box, names, go) {
       names.forEach(function (name, i) {
@@ -533,10 +632,10 @@
     $('cmp-age').min = data.age; $('cmp-age').max = data.end;
     $('cmp-who').textContent = data.who;
     $('cmp-note').textContent = data.note;
-    buttons($('cmp-stops'), data.stages.map(function (g) { return g.short; }), function (i) { size = i; chart(); draw(); });
-    buttons($('cmp-ages'), data.ages.map(function (a) { return a + '세'; }), function (i) { now = data.ages[i]; draw(); });
-    $('cmp-size').addEventListener('input', function () { size = Number(this.value); chart(); draw(); });
-    $('cmp-age').addEventListener('input', function () { now = Number(this.value); draw(); });
+    buttons($('cmp-stops'), data.stages.map(function (g) { return g.short; }), function (i) { setSize(i); settle($('cmp-size'), size); });
+    buttons($('cmp-ages'), data.ages.map(function (a) { return a + '세'; }), function (i) { setAge(data.ages[i]); settle($('cmp-age'), now); });
+    slider($('cmp-size'), function () { return size; }, setSize, 1);
+    slider($('cmp-age'), function () { return now; }, setAge, 10);
     $('cmp-go').addEventListener('click', function () {
       compare = '갱신·비갱신 비교 (' + data.stages[size].title + ')';
       showChosen();
