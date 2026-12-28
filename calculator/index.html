@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 보험 내가 설계해보기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root { --blue: #1c3ed3; --sun: #ffc83d; --ink: #131a33; --sub: #545d78; --soft: #eef1fb; --line: #d9deee; --warn: #a63a00;
+    --s-fixed: #257de0; --s-renewal: #f47230; --s-mixed: #00b894; }
+  body { margin: 0; padding-bottom: 96px; word-break: keep-all; background: #fff; color: var(--ink); font: 17px/1.6 "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 34px; font-weight: 900; line-height: 1.25; letter-spacing: -.02em; }
+  h2 { font-size: 25px; font-weight: 900; margin-bottom: 14px; letter-spacing: -.02em; }
+  h3 { font-size: 18px; font-weight: 700; line-height: 1.4; }
+  header { background: var(--blue); color: #fff; padding: 32px 0 28px; }
+  section { padding-top: 44px; }
+  .test { position: sticky; top: 0; z-index: 3; background: #b3261e; color: #fff; text-align: center; font-weight: 700; font-size: 14px; padding: 7px 4px; }
+  .field { margin-top: 20px; }
+  .field > span, .field > label { display: block; font-weight: 700; margin-bottom: 6px; }
+  input { width: 100%; font: inherit; font-weight: 700; padding: 11px 14px; border: 2px solid var(--line); border-radius: 12px; color: var(--ink); background: #fff; }
+  .hint { font-size: 14.5px; color: var(--sub); margin-top: 6px; }
+  header .hint { color: #dfe5ff; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 8px 2px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 15.5px; line-height: 1.25; font-weight: 700; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  header .seg button[aria-pressed="true"] { background: var(--sun); border-color: var(--sun); color: var(--ink); }
+  .seg button:disabled { background: #f3f4f8; color: #6b7389; border-style: dashed; cursor: not-allowed; }
+  .seg button[aria-pressed="true"]:disabled { border: 2px dashed var(--ink); }
+  .seg small { display: block; font-size: 12px; font-weight: 400; }
+  @media (max-width: 350px) { .seg { gap: 4px; } .seg button { font-size: 14px; letter-spacing: -.04em; } }
+  :focus-visible { outline: 3px solid #ff8a00; outline-offset: 2px; }
+  .cov { border-top: 1px solid var(--line); padding: 18px 0; }
+  .cov .top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .cov .top b { white-space: nowrap; font-size: 18px; }
+  .cov .seg + .seg { margin-top: 6px; }
+  .rise { color: var(--warn); font-weight: 700; font-size: 14.5px; text-align: right; margin: -6px 0 10px; }
+  .none { color: var(--sub); font-weight: 400; }
+  .group { font-size: 20px; font-weight: 900; margin: 26px 0 8px; }
+  .sum { background: var(--soft); border-radius: 16px; padding: 18px; }
+  .sum div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+  .sum .total { border-top: 2px solid var(--ink); margin-top: 8px; padding-top: 12px; font-size: 21px; font-weight: 900; }
+  .note { background: #fff6dc; border-radius: 12px; padding: 13px 15px; margin-top: 12px; font-size: 15.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; margin-bottom: 6px; }
+  .legend i, .read i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+  svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  svg text { font-size: 12px; fill: var(--sub); }
+  .read { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 15.5px; margin-top: 8px; }
+  .read div { display: flex; justify-content: space-between; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+  th:first-child { text-align: left; white-space: nowrap; }
+  td small { display: block; color: var(--sub); font-size: 12.5px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--ink); color: #fff; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); }
+  .bar .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .bar b { font-size: 23px; font-weight: 900; white-space: nowrap; }
+  .bar span { font-size: 14px; line-height: 1.35; }
+  footer { margin-top: 44px; padding: 24px 0; background: #f3f4f8; font-size: 14.5px; color: var(--sub); }
+  footer p + p { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="test" id="test" hidden>시험용 가짜 숫자 (고객에게 보내지 마세요)</div>
+<header><div class="wrap">
+  <h1>내 보험 내가<br>설계해보기</h1>
+  <div class="field"><label for="age">보험나이 또는 생년월일 6자리</label>
+    <input id="age" inputmode="numeric" maxlength="6" autocomplete="off"><p class="hint" id="ageHint" aria-live="polite"></p></div>
+  <div class="field"><span>성별</span><div class="seg" id="sex"></div></div>
+  <div class="field"><span>납입기간 (비갱신형만 해당)</span><div class="seg" id="pay"></div></div>
+  <div class="field"><span>만기 (비갱신형만 해당)</span><div class="seg" id="mat"></div></div>
+</div></header>
+<main class="wrap">
+  <div class="note" id="empty" hidden>아직 보험료 자료를 넣지 않았습니다. 가입제안서 금액을 넣으면 보험료가 나옵니다.</div>
+  <section><h2>빠르게 고르기</h2>
+    <div class="seg" id="setGroup"></div>
+    <div class="seg" id="setType" style="margin-top:6px"></div>
+    <p class="hint" id="setHint"></p></section>
+  <section><h2>담보와 금액 고르기</h2><div id="covs"></div></section>
+  <section><h2>지금 내 설계</h2><div class="sum" id="sum"></div><div id="sumNotes"></div></section>
+  <section><h2>나이 들면 얼마를 내나요?</h2>
+    <div id="cmpNotes"></div>
+    <div id="cmp"><div class="legend" id="legend" style="margin-top:14px"></div><div id="chart"></div><div class="read" id="read" aria-live="polite"></div>
+    <table id="table"></table><p class="hint">작은 글씨는 그 나이가 되기 전까지 낸 돈의 합계입니다. 갱신 뒤 금액은 가입제안서의 갱신보험료 예시입니다.</p></div></section>
+</main>
+<footer><div class="wrap">
+  <p>예시 보험료이며 실제와 다를 수 있습니다. <span id="month"></span></p>
+  <p>갱신형은 갱신할 때 나이 증가와 위험률 변동으로 보험료가 오를 수 있습니다.</p>
+  <p>보장하지 않는 기간, 감액 기간, 지급 조건은 상품마다 다릅니다. 계약 전 상품설명서와 약관을 확인하세요.</p>
+</div></footer>
+<div class="bar"><div class="wrap"><span id="barText"></span><b id="barTotal" aria-live="polite"></b></div></div>
+<script src="../js/core.js"></script>
+<script src="calc.js"></script>
+<script src="rates.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

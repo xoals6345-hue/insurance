@@ -1,0 +1,11 @@
+{
+  "product_id": "",
+  "min_premium": null,
+  "min_premium_applies": "first",
+  "discounts": [],
+  "pay_years": [20, 25, 30],
+  "maturities": [80, 90, 100],
+  "linked": [{ "target": "minor_cancer", "source": "cancer", "ratio": 0.2, "when_renewal": null }],
+  "maturity_overrides": [{ "coverage": "disease_disability", "contract": 90, "use": 80 }],
+  "mixed_renewal": []
+}
