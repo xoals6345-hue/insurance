@@ -20,7 +20,7 @@ test('비교 자료: 갱신 뒤 금액이 하나라도 없으면 만들지 않�
 });
 test('상담 페이지 원본에는 보험료가 들어 있지 않다', () => {
   assert.match(html, /id="compare-data">null</);
-  assert.match(inject(html, compareGroups(data)), /id="compare-data">\[\{"label":"30대"/);
+  assert.match(inject(html, compareGroups(data)), /id="compare-data">\[\{"label":"30세"/);
 });
 // 시험용 가짜 자료: 50세 줄을 다른 나이로 옮기고 금액을 바꾼다
 function withAge(age) {
@@ -30,10 +30,10 @@ function withAge(age) {
 }
 test('나이대: 갱신형과 비갱신형이 모두 있는 나이대만 채운다', () => {
   const ages = (d) => compareGroups(d).map((g) => g.data && g.data.age);
-  assert.deepEqual(ages(data), [null, null, 50]);
-  assert.deepEqual(ages(withAge(30)), [30, null, 50]);
+  assert.deepEqual(ages(data), [null, null, 50, null]);
+  assert.deepEqual(ages(withAge(30)), [30, null, 50, null]);
   const onlyFixed = { ...withAge(40), renewals: data.renewals };
-  assert.deepEqual(ages(onlyFixed), [null, null, 50]);
+  assert.deepEqual(ages(onlyFixed), [null, null, 50, null]);
 });
 test('나이대: 다른 나이의 금액이 섞이지 않는다', () => {
   const [a, , c] = compareGroups(withAge(30));

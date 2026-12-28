@@ -20,7 +20,7 @@ const DEFAULT = {
   limit: '가입 후 90일 안에 진단받은 암은 보장되지 않습니다(유사암 제외). 가입 후 1년 안에는 유사암, 유방·자궁·전립선·방광암, 뇌혈관·허혈성심장질환의 진단비와 수술비가 줄어듭니다. 자세한 조건은 약관을 따릅니다.',
   note: '보험료 납입면제 조건은 갱신형과 비갱신형이 조금 다릅니다.',
 };
-const DECADES = [30, 40, 50];
+const DECADES = [30, 40, 50, 60];
 const amountText = (n) => n.toLocaleString('ko-KR') + '만원';
 
 function compareData(data, base = data.rates[0]) {
@@ -79,9 +79,9 @@ function compareGroups(sources) {
     for (const data of [].concat(sources)) {
       const base = data.rates.find((r) => r.insurance_age >= decade && r.insurance_age < decade + 10
         && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
-      if (base) return { label: `${decade}대`, data: compareData(data, base) };
+      if (base) return { label: `${base.insurance_age}세`, data: compareData(data, base) };
     }
-    return { label: `${decade}대`, data: null };
+    return { label: `${decade}세`, data: null };
   });
 }
 

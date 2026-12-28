@@ -85,9 +85,23 @@
   #review-list .note:only-child { flex-basis: 100%; }
   #compare { padding-top: 0; }
   #compare h3 { margin: 40px 0 12px; font-size: 21px; font-weight: 900; line-height: 1.35; letter-spacing: -.02em; }
-  .tabs { display: flex; margin-bottom: 18px; border-bottom: 2px solid var(--line); }
-  .tabs button { flex: 1; min-height: 52px; margin-bottom: -2px; padding: 0; border-radius: 0; border-bottom: 4px solid transparent; background: none; color: var(--sub); font-size: 19px; font-weight: 700; }
-  .tabs button[aria-pressed="true"] { border-bottom-color: var(--blue); color: var(--blue); font-weight: 900; }
+  .ages-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+  #compare .ages-head h3 { margin: 0; }
+  .key { display: flex; gap: 14px; margin: 0; font-size: 15px; color: var(--sub); }
+  .key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: #257de0; }
+  .key i.r { background: #f47230; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+  .tabs button { display: flex; flex-direction: column; min-width: 0; padding: 12px 4px 10px; border: 2px solid transparent; background: var(--soft); color: var(--ink); }
+  .tabs button[aria-pressed="true"] { border-color: var(--blue); background: #fff; }
+  .tabs .plot { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 2px solid var(--ink); }
+  .tabs .plot span { flex: 0 1 38px; min-width: 0; }
+  .tabs .plot em { display: block; margin: 0 -6px 3px; font-style: normal; font-size: 12.5px; letter-spacing: -.05em; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+  .tabs .plot i { display: block; border-radius: 5px 5px 0 0; background: #257de0; transition: height .5s cubic-bezier(.3, 1.5, .5, 1); }
+  .tabs .plot .r i { background: #f47230; }
+  .tabs .plot small { align-self: center; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--sub); }
+  .tabs strong { margin-top: 8px; font-size: 20px; font-weight: 900; text-align: center; }
+  .tabs button[aria-pressed="true"] strong { color: var(--blue); }
+  #cmp-differ:empty { display: none; }
   .totals { display: flex; gap: 14px; }
   .totals div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
   .totals p { display: flex; flex-direction: column; justify-content: flex-end; margin: 0; border-bottom: 2px solid var(--ink); }
@@ -107,7 +121,7 @@
   .more summary { padding: 15px 0; font-weight: 700; color: var(--blue); cursor: pointer; }
   #compare .more[open] { padding-bottom: 18px; }
   .terms-list { margin: 0 0 12px; padding-left: 20px; font-size: 16px; }
-  .cmp-who { color: var(--sub); margin: -8px 0 22px; }
+  .cmp-who { color: var(--sub); margin: 14px 0 22px; }
   .cmp-now { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; }
   .cmp-now b { font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
   .cmp-now.tall { display: block; }
@@ -129,6 +143,7 @@
   #cmp-size-text, #cmp-age-text { font-variant-numeric: tabular-nums; }
   .duo b { font-variant-numeric: tabular-nums; }
   #cmp-chart { margin-top: 6px; }
+  .g-size { margin-top: 28px; } .g-age { margin-top: 14px; }
   #cmp-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
   #cmp-chart text { font-size: 12.5px; fill: var(--sub); }
   #cmp-chart text.val { font-weight: 700; fill: var(--ink); }
@@ -199,7 +214,69 @@
   .mix button[aria-pressed="true"] { border-color: var(--blue); background: var(--soft); color: var(--ink); }
   .hp { position: absolute; left: -9999px; }
   #done { text-align: center; padding: 24px 0 0; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  /* PC 화면: 넓은 폭을 좌우로 나눠 씁니다. 휴대폰에서는 위의 한 줄 배치를 그대로 씁니다. */
+  @media (min-width: 900px) {
+    body { padding-top: 68px; font-size: 18px; }
+    .wrap { max-width: 1160px; padding: 0 40px; }
+    .bar, .bar[hidden] { display: flex !important; top: 0; bottom: auto; justify-content: flex-end; gap: 6px; padding: 10px max(40px, calc(50vw - 540px)); border-top: 0; border-bottom: 1px solid var(--line); }
+    .bar button { flex: 0 0 auto; width: auto; max-width: none; padding: 0 20px; font-size: 17px; letter-spacing: 0; }
+    .bar button:first-child { margin-right: auto; }
+    .bar button[aria-current] { box-shadow: inset 0 -3px 0 var(--blue); }
+    .bar button:last-child { flex-grow: 0; box-shadow: none; }
+    footer { padding-bottom: 48px; }
+    section { padding-top: 80px; }
+    h2 { font-size: 38px; margin-bottom: 26px; }
+    .top { padding-top: 64px; }
+    .top h2, #view-apply h2, .say h2 { font-size: 42px; }
+    .top h2.gap, #apply-more h2 { font-size: 30px; }
+    .cover { height: calc(100vh - 68px); min-height: 560px; max-height: 760px; text-align: left; }
+    .phone { left: auto; right: max(90px, calc(50vw - 440px)); top: 50%; margin: -250px 0 0; width: 280px; height: 500px; padding: 44px 18px; }
+    .phone b { font-size: 23px; } .phone span { font-size: 14px; padding: 16px 12px; }
+    .cover-text { top: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 max(40px, calc(50vw - 540px)); background: linear-gradient(90deg, #151c2e 30%, rgba(21,28,46,0) 75%); }
+    .cover-text p { font-size: 24px; }
+    h1 { font-size: 76px; }
+    .cover-text button { width: 340px; margin: 38px 0 0; }
+    .say { padding: 88px 0; }
+    .say .wrap { display: grid; grid-template-columns: 1fr 1.15fr; column-gap: 64px; }
+    .say h2 { grid-row: 1 / span 4; }
+    .diff { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+    .diff li { padding: 22px 0; } .diff b { font-size: 23px; }
+    .agent { max-width: 420px; }
+    .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .door { display: flex; flex-direction: column; justify-content: flex-end; min-height: 220px; margin: 0; padding: 28px; }
+    .door b { font-size: 29px; }
+    .picks.flat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+    .picks.flat label { margin: 0; padding: 18px; }
+    #worry-go, #claim-go, #wants-go, #cmp-go { display: block; width: 340px; }
+    .sample { padding-top: 80px; padding-bottom: 72px; } .sheet { padding: 26px 30px; } .sheet li { grid-template-columns: 5em 8em 1fr; } .sheet li > span:last-child { font-size: 17px; }
+    .hero { padding: 56px 0; } #finder { max-width: 720px; }
+    #view-claim .facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+    #view-claim .proof, #news, #form, #done { max-width: 620px; }
+    #view-claim .steps { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 36px; }
+    #review-list .note { flex-basis: 46%; }
+    #view-apply > main { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 80px; align-items: start; padding-bottom: 20px; }
+    #apply-more section:first-child { padding-top: 80px; } #apply-more section { padding-top: 48px; }
+    .tabs { gap: 16px; }
+    .tabs button { padding: 20px 16px 14px; border-radius: 16px; }
+    .tabs .plot { height: 210px; gap: 16px; }
+    .tabs .plot span { flex-basis: 84px; }
+    .tabs .plot em { font-size: 21px; letter-spacing: -.03em; }
+    .tabs .plot small { font-size: 16px; }
+    .tabs strong { font-size: 25px; }
+    .modes { width: 420px; }
+    #plan-calc { display: grid; grid-template-columns: 1.1fr 1fr 1fr; column-gap: 48px; align-items: start; }
+    #plan-calc h3, #compare #mix-title { margin-top: 36px; }
+    #compare .pays-box h3 { margin-top: 28px; }
+    .mix button { min-height: 84px; }
+    #plan-graph:not([hidden]) { display: grid; grid-template-columns: 1fr 1.7fr; grid-template-rows: auto 1fr; column-gap: 56px; }
+    .g-size { grid-column: 1; margin-top: 36px; } .g-age { grid-column: 1; margin-top: 30px; }
+    .g-chart { grid-column: 2; grid-row: 1 / span 2; }
+    #compare .g-chart h3 { margin-top: 36px; }
+    #cmp-chart text { font-size: 15px; }
+    #compare .more { margin-top: 36px; }
+    #cmp-note { max-width: 820px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tabs .plot i { transition: none; } }
 </style>
 </head>
 <body>
@@ -223,7 +300,7 @@
   </div>
 </div>
 
-<main class="wrap">
+<main class="wrap" id="home-main">
   <section id="promise">
     <h2>다른 상담과<br>이 점이 다릅니다</h2>
     <ul class="diff">
@@ -236,9 +313,11 @@
   </section>
   <section id="menu">
     <h2>무엇부터<br>도와드릴까요?</h2>
+    <div class="doors">
     <button type="button" class="door" data-go="worry"><b>보험 고민 털어놓기</b><span>비싸고, 모르겠고, 불안한 것부터</span></button>
     <button type="button" class="door sun" data-go="claim"><b>숨은 보험금 찾기</b><span>청구하지 않은 보험금이 있는지</span></button>
     <button type="button" class="door ink" data-go="plan"><b>내 보험 설계하기</b><span>원하는 보장을 고르고 금액 보기</span></button>
+    </div>
   </section>
   <section id="reviews" hidden>
     <h2>고객 후기</h2>
@@ -338,7 +417,9 @@
 </section>
 <section class="wrap" id="compare" hidden>
   <p class="lead-in">갱신형과 비갱신형을 나란히 놓고, 지금 낼 돈과 나중에 낼 돈을 같이 보세요.</p>
-  <div class="tabs" id="cmp-tabs" role="group" aria-label="나이대"></div>
+  <div class="ages-head"><h3 id="ages-title">나이별 지금 한 달 보험료</h3><p class="key"><span><i class="f"></i>비갱신형</span><span><i class="r"></i>갱신형</span></p></div>
+  <div class="tabs" id="cmp-tabs" role="group" aria-labelledby="ages-title"></div>
+  <p class="hint" id="cmp-differ"></p>
   <p class="cmp-who" id="cmp-who" aria-live="polite"></p>
   <div id="cmp-body">
   <div class="modes" id="plan-modes" role="group" aria-label="보는 방법">
@@ -346,31 +427,35 @@
     <button type="button" aria-pressed="false">그래프</button>
   </div>
   <div id="plan-calc">
+  <div class="side">
   <h3 id="mix-title">원하는 보장을 고르세요</h3>
   <div class="mix" id="cmp-mix" role="group" aria-labelledby="mix-title"></div>
-  <h3 id="cmp-term-title"></h3>
-  <div class="totals" id="cmp-term"></div>
-  <p class="cmp-gap" id="cmp-term-gap"></p>
-  <p class="cmp-but" id="cmp-term-but"></p>
-  <h3 id="cmp-total-title"></h3>
-  <div class="totals" id="cmp-total"></div>
-  <p class="cmp-gap" id="cmp-gap"></p>
-  <p class="cmp-but" id="cmp-but"></p>
+  <div class="pays-box">
   <h3>받는 보험금은 둘 다 같습니다</h3>
   <ul class="pays" id="cmp-pays"></ul>
   </div>
+  </div>
+  <div class="term"><h3 id="cmp-term-title"></h3>
+  <div class="totals" id="cmp-term"></div>
+  <p class="cmp-gap" id="cmp-term-gap"></p>
+  <p class="cmp-but" id="cmp-term-but"></p></div>
+  <div class="whole">  <h3 id="cmp-total-title"></h3>
+  <div class="totals" id="cmp-total"></div>
+  <p class="cmp-gap" id="cmp-gap"></p>
+  <p class="cmp-but" id="cmp-but"></p></div>
+  </div>
   <div id="plan-graph" hidden>
-    <div class="cmp-now tall" style="margin-top:28px"><label for="cmp-size">보장 크기</label><b id="cmp-size-text"></b></div>
+    <div class="g-size"><div class="cmp-now tall"><label for="cmp-size">보장 크기</label><b id="cmp-size-text"></b></div>
     <input class="drag" type="range" id="cmp-size" min="0" step="1">
-    <div class="stops" id="cmp-stops"></div>
-    <h3>나이별 한 달 보험료</h3>
-    <div id="cmp-chart"></div>
-    <div class="cmp-now" style="margin-top:14px"><label for="cmp-age">나이를 밀어 보세요</label><b id="cmp-age-text"></b></div>
+    <div class="stops" id="cmp-stops"></div></div>
+    <div class="g-chart"><h3>나이가 들면서 바뀌는 한 달 보험료</h3>
+    <div id="cmp-chart"></div></div>
+    <div class="g-age"><div class="cmp-now"><label for="cmp-age">나이를 밀어 보세요</label><b id="cmp-age-text"></b></div>
     <input class="drag" type="range" id="cmp-age" step="1">
     <div class="stops" id="cmp-ages"></div>
     <p class="say-it" id="cmp-say" aria-live="polite"></p>
     <div class="duo" id="cmp-month"></div>
-    <div class="duo" id="cmp-paid"></div>
+    <div class="duo" id="cmp-paid"></div></div>
   </div>
   <details class="more"><summary>보험금 지급 조건 보기</summary>
     <ul class="terms-list" id="cmp-terms"></ul>
@@ -633,8 +718,12 @@
     if (!ready.length) return;
     var data = ready[0], group = null;
     var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#257de0', renewal: '#f47230' };
-    var combo = (1 << data.start + 1) - 1, size = data.start, now = data.age, W = 360, H = 216, L = 38, R = 14, T = 24, B = 26;
+    var combo = (1 << data.start + 1) - 1, size = data.start, now = data.age, W, H, L, R = 14, T = 24, B = 26;
+    var wide = window.matchMedia('(min-width: 900px)');
+    function fit() { W = wide.matches ? 640 : 360; H = wide.matches ? 420 : 216; L = wide.matches ? 46 : 38; }
+    fit();
     var won = function (n) { return n.toLocaleString('ko-KR') + '원'; };
+    var tenth = function (n) { return (n / 10000).toFixed(1) + '만'; };
     var man = function (n) { return Math.round(n / 10000).toLocaleString('ko-KR') + '만원'; };
     var x = function (a) { return L + (a - data.age) / (data.end - data.age) * (W - L - R); };
     // 고른 담보 조합. combo는 담보 순서대로 1, 2, 4, 8을 더한 수입니다.
@@ -823,6 +912,7 @@
       $('cmp-say').textContent = sentence();
       node.month.title.textContent = Math.min(now, data.end - 1) + '세에 한 달 내는 돈';
       node.paid.title.textContent = now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈';
+      drawAges();
       showTotal(stage);
       moveTo(target());
     }
@@ -886,6 +976,39 @@
         box.append(b);
       });
     }
+    // 나이별 그림: 같은 가입금액으로 뽑은 나이끼리만 막대로 견줍니다. 금액이 다르면 막대를 그리지 않습니다.
+    var sameAs = function (d) { return JSON.stringify(d.parts); };
+    var usual = ready.map(sameAs).sort(function (a, b) { var n = function (v) { return ready.filter(function (d) { return sameAs(d) === v; }).length; }; return n(b) - n(a); })[0];
+    var matched = ready.filter(function (d) { return sameAs(d) === usual; });
+    var bars = [];
+    function drawAges() {
+      var fits = sameAs(data) === usual, most = 0;
+      matched.forEach(function (d) { KINDS.forEach(function (kind) { d.stages.forEach(function (g) { most = Math.max(most, g[kind][0][2]); }); }); });
+      if (fits) bars.forEach(function (b) {
+        var n = b.data.mixes[combo][b.kind][0][2];
+        b.bar.style.height = Math.max(3, n / most * (wide.matches ? 160 : 118)) + 'px';
+        b.value.textContent = tenth(n);
+      });
+      var first = matched[0].mixes[combo].pays, differ = first.filter(function (p, i) { return matched.some(function (d) { return d.mixes[combo].pays[i][2] !== p[2]; }); }).map(function (p) { return p[0]; });
+      $('cmp-differ').textContent = differ.length && fits ? differ.join(', ') + ' 금액은 나이마다 조금 다릅니다. 나이를 누르면 자세히 나옵니다.' : '';
+    }
+    function ageTabs() {
+      $('cmp-tabs').textContent = '';
+      bars = [];
+      groups.forEach(function (g, i) {
+        var b = el('button', ''), plot = el('span', '', 'plot');
+        b.type = 'button';
+        if (g.data && sameAs(g.data) === usual) KINDS.forEach(function (kind) {
+          var col = el('span', '', kind[0]), value = el('em', ''), bar = el('i', '');
+          col.append(value, bar); plot.append(col);
+          bars.push({ data: g.data, kind: kind, value: value, bar: bar });
+        });
+        else plot.append(el('small', g.data ? '보장 금액이 달라 따로 봅니다' : '준비 중'));
+        b.append(plot, el('strong', g.label));
+        b.addEventListener('click', function () { open(i); });
+        $('cmp-tabs').append(b);
+      });
+    }
     function open(i) {
       group = groups[i];
       press($('cmp-tabs'), i);
@@ -920,7 +1043,8 @@
       buttons($('cmp-ages'), data.ages.map(function (a) { return a + (data.ages.length > 6 ? '' : '세'); }), function (n) { setAge(data.ages[n]); settle($('cmp-age'), now); });
       chart(); draw();
     }
-    buttons($('cmp-tabs'), groups.map(function (g) { return g.label; }), open);
+    ageTabs();
+    wide.addEventListener('change', function () { fit(); view = numbers = null; chart(); draw(); });
     slider($('cmp-size'), function () { return size; }, setSize, 1);
     slider($('cmp-age'), function () { return now; }, setAge, 10);
     $('cmp-go').addEventListener('click', function () {
