@@ -954,7 +954,7 @@
     // 화면에 그리는 값은 모두 view 하나에 모으고, 목표값까지 한 번에 움직입니다.
     var KINDS = ['fixed', 'renewal'], node = {}, view = null, numbers = null, frame = 0;
     var spring = function (t) { var c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }; // 살짝 넘쳤다 돌아옴
-    var glide = function (t) { return 1 - Math.pow(1 - t, 3); };
+    var glide = function (t) { return 1 - Math.pow(1 - t, 1.6); }; // 숫자가 처음에 몰리지 않고 고르게 차오름
     function target() {
       var shown = Math.min(now, data.end - 1), g = chosen();
       return { hair: now, firstF: month('fixed', data.age), firstR: month('renewal', data.age), monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now), termF: paid('fixed', termEnd()), termR: paid('renewal', termEnd()), totalF: paid('fixed', data.end), totalR: paid('renewal', data.end),
@@ -1104,7 +1104,7 @@
       var same = next === sel[i];
       sel[i] = next; made = null;
       if (same) return;
-      pace = 750; rescale(); draw(); pace = 420;
+      pace = 1300; rescale(); draw(); pace = 420;
       if (navigator.vibrate) navigator.vibrate(8);
     }
     function stepOf(i) { return data.parts[i].scale ? LEVELS.indexOf(sel[i]) : sel[i]; }
