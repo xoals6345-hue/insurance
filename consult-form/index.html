@@ -16,19 +16,20 @@
   h1 { font-size: 48px; margin: 0; }
   .hero h2 { font-size: 32px; margin: 16px 0 12px; }
   .cover { position: relative; overflow: hidden; height: 100vh; height: 100svh; min-height: 560px; max-height: 820px; color: #fff; text-align: center; background: radial-gradient(120% 80% at 70% 15%, #8fa3bd, #3b4a66 45%, #151c2e); }
-  .phone { position: absolute; left: 50%; top: 40px; width: 250px; height: 500px; margin-left: -97px; padding: 46px 16px; border: 9px solid #0c0f18; border-radius: 40px; background: #fff; color: var(--ink); text-align: left; transform: rotate(22deg); box-shadow: -30px 40px 60px rgba(0,0,0,.45); }
+  .phone { position: absolute; left: 50%; top: 44px; width: 236px; height: 430px; margin-left: -118px; padding: 34px 14px; border: 9px solid #0c0f18; border-radius: 38px; background: #fff; color: var(--ink); text-align: left; transform: rotate(10deg); box-shadow: 0 30px 60px rgba(0,0,0,.45); }
   .phone b { display: block; font-size: 19px; margin-bottom: 14px; }
-  .phone span { display: block; border: 2px solid var(--line); border-radius: 12px; padding: 12px; font-size: 12px; margin-bottom: 8px; }
+  .phone span { display: block; border: 2px solid var(--line); border-radius: 12px; padding: 12px 10px; font-size: 11.5px; letter-spacing: -.03em; white-space: nowrap; margin-bottom: 8px; }
   .cover-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 130px 22px calc(24px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(13,18,34,.93) 34%, #151c2e); }
   .cover-text p { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
   .cover-text a { display: block; max-width: 520px; margin: 26px auto 0; padding: 16px; border-radius: 14px; background: var(--sun); color: var(--ink); font-size: 19px; font-weight: 900; text-decoration: none; }
   h2 { font-size: 27px; margin-bottom: 18px; }
   .hero { background: var(--blue); color: #fff; padding: 24px 0 34px; }
   .lead { margin: 0 0 26px; font-size: 20px; font-weight: 700; line-height: 1.6; color: #fff; }
-  .ages { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -22px; padding: 4px 22px; scroll-padding: 0 22px; }
-  .ages button { flex: 0 0 38%; scroll-snap-align: start; white-space: nowrap; font-size: 22px; font-weight: 900; padding: 14px 0; border-radius: 999px; background: #fff; color: var(--blue); }
+  .ages { display: grid; grid-template-columns: 1fr 1fr 1fr 1.55fr; gap: 8px; }
+  .ages button { white-space: nowrap; font-size: clamp(16px, 4.8vw, 20px); font-weight: 900; padding: 14px 0; border-radius: 14px; background: #fff; color: var(--blue); }
   .ages button[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
   .picks { margin-top: 18px; background: #fff; color: var(--ink); border-radius: 18px; padding: 18px; }
+  #go { margin-top: 10px; }
   .picks > p { margin: 0 0 10px; font-weight: 700; }
   .picks label { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 12px; padding: 13px; margin-bottom: 8px; cursor: pointer; }
   .picks label:has(input:checked) { border-color: var(--blue); background: var(--soft); }
@@ -112,7 +113,7 @@
 <header class="hero" id="find">
   <div class="wrap">
     <h2>몇 대이신가요?</h2>
-    <p class="lead" id="lead">옆으로 밀어 나이대를 누르세요.<br>확인할 것 3가지가 나옵니다.</p>
+    <p class="lead" id="lead">나이대를 누르면<br>확인할 것 3가지가 나옵니다.</p>
     <div id="finder">
       <div class="ages" id="ages">
         <button type="button" aria-pressed="false">30대</button>
@@ -318,7 +319,6 @@
         $('pick-list').append(label);
       });
       $('picks').hidden = false;
-      button.scrollIntoView({ block: 'nearest', inline: 'center' });
       showChosen();
     });
   });
