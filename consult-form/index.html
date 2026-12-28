@@ -502,12 +502,14 @@
     var paid = function (kind, age) { // 그 나이가 되기 전까지 낸 돈
       return data.stages[size][kind].reduce(function (sum, s) { return sum + Math.max(0, Math.min(age, s[1]) - s[0]) * 12 * s[2]; }, 0);
     };
-    var amounts = []; // 나이대를 바꿔도 막대와 그래프의 눈금이 같도록 전체에서 가장 큰 금액을 씁니다.
-    ready.forEach(function (d) { d.stages.forEach(function (g) { g.fixed.concat(g.renewal).forEach(function (p) { amounts.push(p[2]); }); }); });
     var TALL = 250; // 가장 큰 금액의 막대 높이. 20년 막대와 100세 막대는 같은 눈금입니다.
     var biggest = 0; // 가장 큰 총납입 보험료
     ready.forEach(function (d) { d.stages.forEach(function (g) { [g.fixed, g.renewal].forEach(function (parts) { biggest = Math.max(biggest, parts.reduce(function (sum, p) { return sum + (p[1] - p[0]) * 12 * p[2]; }, 0)); }); }); });
-    var top = Math.ceil(Math.max.apply(null, amounts) / 100000) * 100000;
+    var top = 0; // 월 보험료 그래프의 맨 위 금액. 나이대마다 그 자료에 맞춥니다.
+    function setTop() {
+      top = 0;
+      data.stages.forEach(function (g) { g.fixed.concat(g.renewal).forEach(function (p) { top = Math.max(top, Math.ceil(p[2] / 100000) * 100000); }); });
+    }
     var y = function (n) { return T + (1 - n / top) * (H - T - B); };
     function s(tag, at, text) {
       var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -598,7 +600,8 @@
         line.parts.forEach(function (p, i) {
           var h = y(shape.lines[k][i]);
           d += (i ? 'V' : 'M' + x(p[0]) + ' ') + h + 'H' + x(p[1]);
-          line.labels[i].setAttribute('y', h - 7);
+          var under = i && i === line.parts.length - 1 && shape.lines[k][i] < shape.lines[k][i - 1]; // 마지막에 내려가면 선과 겹치지 않게 아래에 씁니다
+          line.labels[i].setAttribute('y', under ? h + 16 : h - 7);
           line.labels[i].textContent = (i ? '' : NAMES[KINDS[k]] + ' ') + (count.lines[k][i] / 10000).toFixed(1) + '만';
         });
         line.path.setAttribute('d', d + (k ? '' : 'V' + y(0) + 'H' + x(data.end)));
@@ -732,6 +735,7 @@
       $('cmp-go').textContent = group.data ? '이 조건으로 상담 신청' : group.label + ' 보험료 문의하기';
       if (!group.data) { $('cmp-who').textContent = group.label + ' 예시 보험료는 준비하고 있습니다.'; return; }
       data = group.data;
+      setTop();
       size = Math.min(size, data.stages.length - 1);
       now = data.age;
       view = numbers = null;
