@@ -101,6 +101,7 @@
   .tabs .plot small { align-self: center; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--sub); }
   .tabs strong { margin-top: 8px; font-size: 20px; font-weight: 900; text-align: center; }
   .tabs button[aria-pressed="true"] strong { color: var(--blue); }
+  .tabs .base { min-height: 1.6em; font-size: 13px; font-weight: 400; text-align: center; color: var(--sub); }
   #cmp-differ:empty { display: none; }
   .totals { display: flex; gap: 14px; }
   .totals div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
@@ -262,7 +263,7 @@
     .tabs .plot span { flex-basis: 84px; }
     .tabs .plot em { font-size: 21px; letter-spacing: -.03em; }
     .tabs .plot small { font-size: 16px; }
-    .tabs strong { font-size: 25px; }
+    .tabs strong { font-size: 25px; } .tabs .base { font-size: 16px; }
     .modes { width: 420px; }
     #plan-calc { display: grid; grid-template-columns: 1.1fr 1fr 1fr; column-gap: 48px; align-items: start; }
     #plan-calc h3, #compare #mix-title { margin-top: 36px; }
@@ -1004,7 +1005,7 @@
           bars.push({ data: g.data, kind: kind, value: value, bar: bar });
         });
         else plot.append(el('small', g.data ? '보장 금액이 달라 따로 봅니다' : '준비 중'));
-        b.append(plot, el('strong', g.label));
+        b.append(plot, el('strong', g.label), el('span', g.data ? g.data.age + '세 기준' : '', 'base'));
         b.addEventListener('click', function () { open(i); });
         $('cmp-tabs').append(b);
       });
@@ -1048,7 +1049,7 @@
     slider($('cmp-size'), function () { return size; }, setSize, 1);
     slider($('cmp-age'), function () { return now; }, setAge, 10);
     $('cmp-go').addEventListener('click', function () {
-      compare = group.label + (group.data ? ' 설계: ' + chosen().pays.map(function (p) { return p[0] + ' ' + p[2]; }).join(', ') : ' 보험료 문의');
+      compare = group.label + (group.data ? '(' + data.age + '세 기준) 설계: ' + chosen().pays.map(function (p) { return p[0] + ' ' + p[2]; }).join(', ') : ' 보험료 문의');
       showChosen();
       go('apply');
     });

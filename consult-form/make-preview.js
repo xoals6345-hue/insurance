@@ -79,9 +79,9 @@ function compareGroups(sources) {
     for (const data of [].concat(sources)) {
       const base = data.rates.find((r) => r.insurance_age >= decade && r.insurance_age < decade + 10
         && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
-      if (base) return { label: `${base.insurance_age}세`, data: compareData(data, base) };
+      if (base) return { label: `${decade}대`, data: compareData(data, base) };
     }
-    return { label: `${decade}세`, data: null };
+    return { label: `${decade}대`, data: null };
   });
 }
 

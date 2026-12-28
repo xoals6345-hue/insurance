@@ -20,7 +20,7 @@ test('비교 자료: 갱신 뒤 금액이 하나라도 없으면 만들지 않�
 });
 test('상담 페이지 원본에는 보험료가 들어 있지 않다', () => {
   assert.match(html, /id="compare-data">null</);
-  assert.match(inject(html, compareGroups(data)), /id="compare-data">\[\{"label":"30세"/);
+  assert.match(inject(html, compareGroups(data)), /id="compare-data">\[\{"label":"30대"/);
 });
 // 시험용 가짜 자료: 50세 줄을 다른 나이로 옮기고 금액을 바꾼다
 function withAge(age) {
