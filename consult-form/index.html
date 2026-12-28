@@ -550,7 +550,7 @@
     function chart() {
       var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '나이별 월 보험료 그래프. 아래 나이 막대로 같은 값을 볼 수 있습니다.' });
       for (var n = 0; n <= top; n += 100000) svg.append(s('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: n ? '#e6e9f3' : '#8b93a8' }), s('text', { x: L - 5, y: y(n) + 4, 'text-anchor': 'end' }, n ? n / 10000 + '만' : '0'));
-      for (var a = data.age; a <= data.end; a += 10) svg.append(s('text', { x: x(a), y: H - 7, 'text-anchor': 'middle' }, a + (a === data.age ? '세' : '')));
+      data.ages.forEach(function (a) { svg.append(s('text', { x: x(a), y: H - 7, 'text-anchor': 'middle' }, a + (a === data.age ? '세' : ''))); });
       node.lines = KINDS.map(function (kind) {
         var parts = data.stages[0][kind], path = s('path', { fill: 'none', stroke: COLOR[kind], 'stroke-width': 4, 'stroke-linejoin': 'round' });
         svg.append(path);

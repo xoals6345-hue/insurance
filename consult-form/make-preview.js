@@ -1,51 +1,49 @@
 // 상담 페이지에 갱신·비갱신 비교 자료를 넣은 미리보기 파일을 만든다.
-//   node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더]
+//   node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더 ...]   상품이 다르면 폴더를 나눠 여러 개 적는다
 // 심의 전에는 미리보기(preview.html)로만 쓴다. index.html은 자료가 비어 있어 비교 구역이 나오지 않는다.
 const fs = require('node:fs');
 const path = require('node:path');
 const Calc = require('../calculator/calc.js');
 const { load } = require('../calculator/build.js');
 
-// 보장 크기 단계: 앞 단계에 담보를 하나씩 더한다
-const STAGES = [
-  { short: '암', add: ['cancer'] },
-  { short: '+뇌', add: ['cerebrovascular'] },
-  { short: '+심장', add: ['ischemic'] },
-  { short: '+수술비', add: ['disease_surgery', 'injury_surgery', 'cerebrovascular_surgery', 'ischemic_surgery'] },
-];
-// 보험금 칸에 보여 줄 이름과 지급 조건 (메리츠 알파Plus 제안서의 담보 설명 기준, 갱신형·비갱신형 동일)
-const PAYS = {
-  cancer: ['암 진단', '최초 1회'],
-  minor_cancer: ['유사암 진단', '갑상선암·제자리암 등 종류별 최초 1회'],
-  cerebrovascular: ['뇌혈관질환 진단', '최초 1회'],
-  ischemic: ['허혈성심장질환 진단', '최초 1회'],
-  disease_surgery: ['질병 수술', '질병마다'],
-  injury_surgery: ['상해 수술', '사고마다'],
-  cerebrovascular_surgery: ['뇌혈관질환 수술', '첫 수술 기준, 다음 수술부터 늘어남'],
-  ischemic_surgery: ['허혈성심장질환 수술', '첫 수술 기준, 다음 수술부터 늘어남'],
+// 보장 크기 단계: 앞 단계에 담보를 하나씩 더한다.
+// pays는 보험금 칸에 보여 줄 [이름, 지급 조건, 담보들]이고, 금액은 담보의 가입금액에서 가져온다 (제안서의 담보 설명 기준).
+// 상품이 다르면 자료 폴더의 product.json에 compare: { stages, limit, note }를 적어 바꾼다.
+const DEFAULT = {
+  stages: [
+    { short: '암', pays: [['암 진단', '최초 1회', ['cancer']], ['유사암 진단', '갑상선암·제자리암 등 종류별 최초 1회', ['minor_cancer']]] },
+    { short: '+뇌', pays: [['뇌혈관질환 진단', '최초 1회', ['cerebrovascular']]] },
+    { short: '+심장', pays: [['허혈성심장질환 진단', '최초 1회', ['ischemic']]] },
+    { short: '+수술비', pays: [['질병 수술', '질병마다', ['disease_surgery']], ['상해 수술', '사고마다', ['injury_surgery']],
+      ['뇌혈관질환 수술', '첫 수술 기준, 다음 수술부터 늘어남', ['cerebrovascular_surgery']], ['허혈성심장질환 수술', '첫 수술 기준, 다음 수술부터 늘어남', ['ischemic_surgery']]] },
+  ],
+  limit: '가입 후 90일 안에 진단받은 암은 보장되지 않습니다(유사암 제외). 가입 후 1년 안에는 유사암, 유방·자궁·전립선·방광암, 뇌혈관·허혈성심장질환의 진단비와 수술비가 줄어듭니다. 자세한 조건은 약관을 따릅니다.',
+  note: '보험료 납입면제 조건은 갱신형과 비갱신형이 조금 다릅니다.',
 };
-const LIMIT = '가입 후 90일 안에 진단받은 암은 보장되지 않습니다(유사암 제외). 가입 후 1년 안에는 유사암, 유방·자궁·전립선·방광암, 뇌혈관·허혈성심장질환의 진단비와 수술비가 줄어듭니다. 자세한 조건은 약관을 따릅니다.';
 const DECADES = [30, 40, 50];
 const amountText = (n) => n.toLocaleString('ko-KR') + '만원';
 
 function compareData(data, base = data.rates[0]) {
   const byId = new Map(data.coverages.map((c) => [c.id, c]));
   const d = { sex: base.sex, age: base.insurance_age, payYears: base.pay_years, maturity: base.coverage_maturity, picks: {} };
-  const linked = new Set(data.product.linked.map((l) => l.target));
+  const linked = new Map(data.product.linked.map((l) => [l.target, l]));
+  const { stages: plan, limit, note } = data.product.compare || DEFAULT;
+  const most = (id) => Math.max(...byId.get(id).steps);
+  const amountOf = (id) => (linked.has(id) ? most(linked.get(id).source) * linked.get(id).ratio : most(id));
   for (const c of data.coverages) if (c.required) d.picks[c.id] = { amount: c.default, type: Calc.FIXED };
-  let diagnosis = 0;
+  let diagnosis = 0, surgery = false;
   const pays = [];
-  const pay = (id, amount) => {
-    if (!PAYS[id]) throw new Error(`보험금 지급 조건이 없는 담보입니다: ${id}`);
-    pays.push([...PAYS[id], amountText(amount)]);
-  };
-  const stages = STAGES.map((stage) => {
-    for (const id of stage.add) {
-      const c = byId.get(id), amount = Math.max(...c.steps);
-      d.picks[id] = { amount, type: Calc.FIXED };
-      pay(id, amount);
-      for (const l of data.product.linked) if (l.source === id) pay(l.target, amount * l.ratio);
-      if (c.group === '진단비') diagnosis += amount;
+  const stages = plan.map((stage) => {
+    for (const [name, when, ids] of stage.pays) {
+      for (const id of ids) {
+        if (!byId.has(id)) throw new Error(`coverages.json에 없는 담보입니다: ${id}`);
+        if (!linked.has(id)) d.picks[id] = { amount: most(id), type: Calc.FIXED };
+      }
+      const amounts = [...new Set(ids.map(amountOf))].sort((a, b) => a - b), top = amounts.at(-1);
+      pays.push([name, when, amounts.length > 1 ? `${amounts[0].toLocaleString('ko-KR')}만~${amountText(top)}` : amountText(top)]);
+      if (byId.get(ids[0]).group === '수술비') surgery = true;
+      // 한 줄에 묶인 진단비는 그중 하나만 받는 것이라 한 번만 더한다
+      else if (!linked.has(ids[0])) diagnosis += top;
     }
     const v = Calc.variants(data, d);
     const parts = (p, end) => p.breaks.filter((a) => a < end).map((a, i, all) => {
@@ -53,25 +51,30 @@ function compareData(data, base = data.rates[0]) {
       if (total === null) throw new Error(`${a}세 보험료 자료가 없습니다: ${p.at(a).missing.join(', ')}`);
       return [a, all[i + 1] || end, total];
     }).filter((x) => x[2] > 0);
-    return { short: stage.short, title: `진단비 ${amountText(diagnosis)}${stage.add.length > 1 ? ' + 수술비' : ''}`, pays: [...pays], fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
+    return { short: stage.short, title: `진단비 ${amountText(diagnosis)}${surgery ? ' + 수술비' : ''}`, pays: [...pays], fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, v.renewal.end) };
   });
-  if ((d.maturity - d.age) % 10) throw new Error('나이 눈금이 10살 단위라 가입나이와 만기의 차이가 10의 배수여야 합니다');
+  const ages = [];
+  for (let a = d.age; a < d.maturity; a += 10) ages.push(a);
+  ages.push(d.maturity);
   const cycle = data.renewals.find((r) => r.entry_age === d.age && r.sex === d.sex).renewal_cycle_years, extra = data.coverages.filter((c) => linked.has(c.id)).map((c) => c.name);
   return {
-    age: d.age, end: d.maturity, start: 2, ages: Array.from({ length: (d.maturity - d.age) / 10 + 1 }, (_, i) => d.age + i * 10),
+    age: d.age, end: d.maturity, start: 2, ages,
     who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. 막대를 옆으로 밀면 금액이 바뀝니다.`,
-    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. 보험료 납입면제 조건은 갱신형과 비갱신형이 조금 다릅니다. ${extra.join(', ')}와 상해 기본 담보가 함께 들어 있습니다.`,
-    limit: LIMIT,
+    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${d.maturity}세까지입니다. 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} ${extra.join(', ')}와 상해 기본 담보가 함께 들어 있습니다.`,
+    limit,
     stages,
   };
 }
 
 // 나이대별 자료. 갱신형과 비갱신형이 모두 있는 나이대만 채우고, 없는 나이대는 비워 둔다.
-function compareGroups(data) {
+function compareGroups(sources) {
   return DECADES.map((decade) => {
-    const base = data.rates.find((r) => r.insurance_age >= decade && r.insurance_age < decade + 10
-      && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
-    return { label: `${decade}대`, data: base ? compareData(data, base) : null };
+    for (const data of [].concat(sources)) {
+      const base = data.rates.find((r) => r.insurance_age >= decade && r.insurance_age < decade + 10
+        && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
+      if (base) return { label: `${decade}대`, data: compareData(data, base) };
+    }
+    return { label: `${decade}대`, data: null };
   });
 }
 
@@ -84,11 +87,10 @@ function inject(html, compare) {
 module.exports = { compareData, compareGroups, inject };
 
 if (require.main === module) {
-  const [out, dir = path.join(__dirname, '../calculator/rates')] = process.argv.slice(2);
-  if (!out) { console.error('사용법: node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더]'); process.exit(1); }
-  const loaded = load(dir);
-  if (loaded.errors && loaded.errors.length) { console.error(loaded.errors.join('\n')); process.exit(1); }
-  const groups = compareGroups(loaded.data || loaded);
+  const [out, ...dirs] = process.argv.slice(2);
+  if (!out) { console.error('사용법: node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더 ...]'); process.exit(1); }
+  if (!dirs.length) dirs.push(path.join(__dirname, '../calculator/rates'));
+  const groups = compareGroups(dirs.map(load));
   fs.writeFileSync(out, inject(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), groups));
   for (const g of groups) {
     console.log(g.label, g.data ? `${g.data.age}세 자료` : '자료 없음');

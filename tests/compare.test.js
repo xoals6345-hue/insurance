@@ -45,3 +45,19 @@ test('받을 보험금은 고른 담보의 제안서 가입금액과 같다', ()
   const last = compareData(data).stages.at(-1).pays.map((p) => p[2]);
   assert.deepEqual(last, ['5,000만원', '1,000만원', '2,000만원', '2,000만원', '20만원', '100만원', '1,000만원', '1,000만원']);
 });
+
+test('나이대: 45세처럼 10살 단위가 아니어도 100세까지 눈금을 만든다', () => {
+  const g = compareGroups(withAge(45))[1].data;
+  assert.deepEqual(g.ages, [45, 55, 65, 75, 85, 95, 100]);
+  assert.deepEqual(g.stages[0].renewal, [[45, 65, 4000], [65, 85, 8000], [85, 100, 12000]]);
+});
+test('나이대: 상품이 다른 자료를 따로 받아 각 나이대에 넣는다', () => {
+  const only = (age) => { const d = withAge(age); return { ...d, rates: d.rates.filter((r) => r.insurance_age === age), renewals: d.renewals.filter((r) => r.entry_age === age) }; };
+  const other = only(45);
+  other.product = { ...other.product, compare: { limit: '다른 상품 제한', note: '다른 상품 안내.', stages: [{ short: '암+뇌', pays: [['진단', '하나만', ['cancer', 'cerebrovascular']]] }] } };
+  const [a, b, c] = compareGroups([data, other]);
+  assert.equal(a.data, null);
+  assert.deepEqual([b.data.limit, b.data.stages[0].title, b.data.stages[0].pays], ['다른 상품 제한', '진단비 5,000만원', [['진단', '하나만', '2,000만~5,000만원']]]);
+  assert.match(b.data.note, /다른 상품 안내/);
+  assert.deepEqual(c.data, compareData(data));
+});
