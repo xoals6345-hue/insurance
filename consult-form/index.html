@@ -95,6 +95,7 @@
   .terms p { margin: 0 0 10px; }
   .agree { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
   #submit { margin-top: 18px; font-size: 19px; }
+  .wrong { color: #c0362c; font-weight: 700; margin: 8px 0 0; } .wrong:empty { display: none; } #form [aria-invalid=true] { border-color: #c0362c; outline-color: #c0362c; }
   #message { color: #c0362c; font-weight: 700; margin: 14px 0 0; }
   .proof { margin-bottom: 8px; }
   .proof button { display: block; padding: 0; background: #fff; border: 2px solid var(--line); overflow: hidden; }
@@ -306,7 +307,7 @@
   .mix .ticks button { width: auto; min-width: 44px; min-height: 34px; padding: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 400; color: var(--sub); white-space: nowrap; }
   .mix .ticks button[aria-pressed="true"] { color: var(--blue); font-weight: 700; }
   .hp { position: absolute; left: -9999px; }
-  #done { text-align: center; padding: 24px 0 0; }
+  #done { text-align: center; padding: 24px 0 0; } #done .steps { text-align: left; margin-top: 32px; }
   /* PC 화면: 넓은 폭을 좌우로 나눠 씁니다. 휴대폰에서는 위의 한 줄 배치를 그대로 씁니다. */
   @media (min-width: 900px) {
     body { padding-top: 68px; font-size: 18px; }
@@ -633,9 +634,11 @@
   <h2>성함과 연락처만<br>남겨 주세요</h2>
   <form id="form" novalidate>
       <label class="field" for="name">성함</label>
-      <input type="text" id="name" maxlength="30" autocomplete="name">
+      <input type="text" id="name" maxlength="30" autocomplete="name" aria-describedby="name-wrong">
+      <p class="wrong" id="name-wrong"></p>
       <label class="field" for="phone">연락처</label>
-      <input type="tel" id="phone" maxlength="20" autocomplete="tel" placeholder="010-0000-0000">
+      <input type="tel" id="phone" maxlength="20" autocomplete="tel" placeholder="010-0000-0000" aria-describedby="phone-wrong">
+      <p class="wrong" id="phone-wrong"></p>
       <fieldset id="topics"><legend>상담을 요청하는 이유 <span class="opt">(선택, 여러 개 가능)</span></legend><div class="chips" data-name="topics" data-options="내 보험 점검=보장 점검|숨은 보험금=미청구 보험금 확인|보험금 청구=보험금 청구 도움|치료비 준비=보장 점검|보험료 부담=보험료 조정|기타"></div></fieldset>
       <fieldset><legend>어떻게 알고 오셨나요? <span class="opt">(선택)</span></legend><div class="chips" data-name="route" data-type="radio" data-options="지인 추천|병원 추천|인터넷|기타"></div></fieldset>
       <fieldset><legend>먼저 연락받을 방법 <span class="opt">(선택)</span></legend><div class="chips" data-name="contact" data-type="radio" data-options="카톡 먼저|전화|문자"></div></fieldset>
@@ -650,7 +653,8 @@
         보관 위치: 담당 설계사의 구글 계정(구글 시트)<br>
         동의하지 않을 수 있으며, 동의하지 않으면 이 페이지로는 상담 신청을 할 수 없습니다.
       </p></details>
-      <label class="agree"><input type="checkbox" id="consent"> <span><span class="req">[필수]</span> 개인정보 수집·이용에 동의합니다.</span></label>
+      <label class="agree"><input type="checkbox" id="consent" aria-describedby="consent-wrong"> <span><span class="req">[필수]</span> 개인정보 수집·이용에 동의합니다.</span></label>
+      <p class="wrong" id="consent-wrong"></p>
       <label class="agree"><input type="checkbox" id="marketing"> <span>[선택] 보험 정보와 안내 문자를 받는 데 동의합니다. (개인정보 보유 기간 동안, 언제든 거부 가능)</span></label>
 
       <details class="more" id="more">
@@ -679,6 +683,11 @@
   <div id="done" hidden>
     <h2>신청이 접수되었습니다</h2>
     <p>담당 설계사가 확인 후 연락드리겠습니다.</p>
+    <ol class="steps">
+      <li><b id="done-how"></b><span id="done-sms" class="hint">카톡으로 연락이 안 되면 문자를 드립니다.</span></li>
+      <li><b>보험증권은 없어도 됩니다</b><span class="hint">확인할 방법은 상담하면서 안내합니다.</span></li>
+      <li><b>마음이 바뀌면 말씀해 주세요</b><span class="hint">삭제를 요청하시면 남기신 정보를 바로 지웁니다.</span></li>
+    </ol>
     <a class="talk chat" id="kakao-open" target="_blank" rel="noopener" hidden>카톡 채팅방 열기</a>
   </div>
   </section>
@@ -1575,12 +1584,20 @@
     return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked'), function (i) { return i.value; });
   }
 
-  function problem(data) {
-    if (!data.name) return ['성함을 입력해 주세요.', 'name'];
-    if (!/^0\d{8,10}$/.test(data.phone.replace(/[^0-9]/g, ''))) return ['연락처를 정확히 입력해 주세요.', 'phone'];
-    if (!data.consent) return ['개인정보 수집·이용에 동의해 주세요.', 'consent'];
-    return null;
+  // 빠지거나 틀린 칸 바로 밑에 알립니다. 고치면 그 칸의 안내가 사라집니다.
+  function wrong(id, text) {
+    $(id + '-wrong').textContent = text;
+    if (text) $(id).setAttribute('aria-invalid', 'true'); else $(id).removeAttribute('aria-invalid');
+    return text ? id : '';
   }
+  function problem(data) {
+    return [
+      wrong('name', data.name ? '' : '성함을 입력해 주세요.'),
+      wrong('phone', /^0\d{8,10}$/.test(data.phone.replace(/[^0-9]/g, '')) ? '' : '연락처를 정확히 입력해 주세요.'),
+      wrong('consent', data.consent ? '' : '개인정보 수집·이용에 동의해 주세요.')
+    ].filter(Boolean)[0];
+  }
+  ['name', 'phone', 'consent'].forEach(function (id) { $(id).addEventListener('input', function () { wrong(id, ''); }); });
 
   $('form').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1602,8 +1619,8 @@
       website: $('website').value
     };
     var bad = problem(data);
-    $('message').textContent = bad ? bad[0] : '';
-    if (bad) { $(bad[1]).scrollIntoView({ block: 'center' }); return; }
+    $('message').textContent = '';
+    if (bad) { $(bad).focus({ preventScroll: true }); $(bad).scrollIntoView({ block: 'center' }); return; }
 
     $('submit').disabled = true;
     $('submit').textContent = '보내는 중…';
@@ -1617,6 +1634,9 @@
         stop(true);
         clearInterval(ticker);
         VIEWS.forEach(function (v) { if (v !== 'apply') $('view-' + v).remove(); });
+        var how = data.contact.replace(' 먼저', '') || '카톡';
+        $('done-how').textContent = how + (how === '카톡' ? '으로' : '로') + ' 먼저 연락드립니다';
+        $('done-sms').hidden = how !== '카톡';
         $('done').hidden = false;
         $('done').scrollIntoView({ block: 'center' });
       })
