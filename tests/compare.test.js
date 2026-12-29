@@ -101,7 +101,7 @@ test('넣거나 빼기만 하는 진단비(once)는 비례 계산하지 않고, 
 });
 test('달러 종신: 자료가 없으면 칸을 비워 두고, 있으면 넣으며, 빠진 값이 있으면 막는다', () => {
   assert.match(inject(html, null), /id="dollar-data">null</);
-  const d = { base: '2026년 1월', who: '40세 여성', pay: 7, before: 40, rates: [[7, 98], [10, 120]] }; // 시험용 숫자
+  const d = { base: '2026년 1월', who: '40세 여성', pay: 7, before: 40, rates: [[7, 98], [10, 120]], fx: { now: ['오늘', 1300], past: [[10, '10년 전', 1200]], recent: [2, '2년 전', 1400] } }; // 시험용 숫자
   assert.ok(inject(html, null, d).includes(`id="dollar-data">${JSON.stringify(d)}<`));
-  for (const bad of [{ ...d, before: undefined }, { ...d, rates: [[10, 120], [7, 98]] }, { ...d, pay: 3 }]) assert.throws(() => checkDollar(bad), /달러 종신 자료/);
+  for (const bad of [{ ...d, before: undefined }, { ...d, rates: [[10, 120], [7, 98]] }, { ...d, pay: 3 }, { ...d, fx: undefined }]) assert.throws(() => checkDollar(bad), /달러 종신 자료/);
 });

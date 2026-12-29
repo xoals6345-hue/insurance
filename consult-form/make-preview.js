@@ -109,11 +109,12 @@ function compareGroups(sources) {
   }));
 }
 
-// 달러 종신 환급률 자료. rates는 [지난 햇수, 환급률%]로, 제안서 해약환급금 표에 있는 값만 적는다.
+// 달러 종신 환급률 자료. rates는 [지난 햇수, 환급률%]로, 제안서 해약환급금 표에 있는 값만 적는다. fx는 서울 외환시장 종가 기록이다.
 function checkDollar(d) {
   const ok = d && d.base && d.who && d.pay >= 5 && d.before > 0 && Array.isArray(d.rates) && d.rates.length
-    && d.rates.every(([y, r], i) => y > 0 && r > 0 && (!i || y > d.rates[i - 1][0]));
-  if (!ok) throw new Error('달러 종신 자료에 base, who, pay(5년 이상), before, rates([햇수, 환급률])가 모두 있어야 합니다');
+    && d.rates.every(([y, r], i) => y > 0 && r > 0 && (!i || y > d.rates[i - 1][0]))
+    && d.fx && [d.fx.now, ...d.fx.past.map((x) => x.slice(1)), d.fx.recent.slice(1)].every(([when, won]) => when && won > 0);
+  if (!ok) throw new Error('달러 종신 자료에 base, who, pay(5년 이상), before, rates([햇수, 환급률]), fx(now, past, recent 환율 기록)가 모두 있어야 합니다');
   return d;
 }
 
