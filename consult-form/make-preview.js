@@ -90,35 +90,52 @@ function compareData(data, base = data.rates[0]) {
   };
 }
 
-// 성별·나이대별 자료. 갱신형과 비갱신형이 모두 있는 칸만 채우고, 없는 칸은 비워 둔다. line은 상품마다 다른 번호로, 같은 상품끼리만 막대로 견준다.
+// 성별·나이대별 자료. 갱신형과 비갱신형이 모두 있는 칸만 채우고, 없는 칸은 비워 둔다. line은 상품과 담보 구성이 같은 칸끼리 같은 번호로, 번호가 같을 때만 막대로 견준다.
 function compareGroups(sources) {
+  const kinds = [];
   return ['여', '남'].flatMap((sex) => DECADES.map((decade) => {
     const label = `${decade}대`;
     const list = [].concat(sources);
     for (const data of list) {
-      const line = list.findIndex((x) => x.product.product_id === data.product.product_id);
       const base = data.rates.find((r) => r.sex === sex && r.insurance_age >= decade && r.insurance_age < decade + 10
         && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
-      if (base) return { label, sex, line, data: compareData(data, base) };
+      if (!base) continue;
+      const made = compareData(data, base);
+      const kind = JSON.stringify([data.product.product_id, made.parts.map((p) => [p.name, p.top, p.once])]);
+      if (!kinds.includes(kind)) kinds.push(kind);
+      return { label, sex, line: kinds.indexOf(kind), data: made };
     }
     return { label, sex, data: null };
   }));
 }
 
-function inject(html, compare) {
-  const mark = 'id="compare-data">null<';
-  if (html.split(mark).length !== 2) throw new Error('index.html에서 비교 자료 자리를 찾지 못했습니다');
-  return html.replace(mark, () => `id="compare-data">${JSON.stringify(compare).replace(/</g, '\\u003c')}<`);
+// 달러 종신 환급률 자료. rates는 [지난 햇수, 환급률%]로, 제안서 해약환급금 표에 있는 값만 적는다.
+function checkDollar(d) {
+  const ok = d && d.base && d.who && d.pay >= 5 && d.before > 0 && Array.isArray(d.rates) && d.rates.length
+    && d.rates.every(([y, r], i) => y > 0 && r > 0 && (!i || y > d.rates[i - 1][0]));
+  if (!ok) throw new Error('달러 종신 자료에 base, who, pay(5년 이상), before, rates([햇수, 환급률])가 모두 있어야 합니다');
+  return d;
 }
 
-module.exports = { compareData, compareGroups, inject };
+function inject(html, compare, dollar) {
+  const put = (text, id, value) => {
+    const mark = `id="${id}">null<`;
+    if (text.split(mark).length !== 2) throw new Error(`index.html에서 ${id} 자리를 찾지 못했습니다`);
+    return text.replace(mark, () => `id="${id}">${JSON.stringify(value).replace(/</g, '\\u003c')}<`);
+  };
+  const filled = put(html, 'compare-data', compare);
+  return dollar ? put(filled, 'dollar-data', checkDollar(dollar)) : filled;
+}
+
+module.exports = { compareData, compareGroups, checkDollar, inject };
 
 if (require.main === module) {
-  const [out, ...dirs] = process.argv.slice(2);
-  if (!out) { console.error('사용법: node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더 ...]'); process.exit(1); }
+  const [out, ...rest] = process.argv.slice(2);
+  const dirs = rest.filter((x) => !x.endsWith('.json')), dollar = rest.find((x) => x.endsWith('.json'));
+  if (!out) { console.error('사용법: node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더 ...] [달러 종신 자료.json]'); process.exit(1); }
   if (!dirs.length) dirs.push(path.join(__dirname, '../calculator/rates'));
   const groups = compareGroups(dirs.map(load));
-  fs.writeFileSync(out, inject(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), groups));
+  fs.writeFileSync(out, inject(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), groups, dollar && JSON.parse(fs.readFileSync(dollar, 'utf8'))));
   for (const g of groups) {
     console.log(g.sex, g.label, g.data ? `${g.data.age}세 자료` : '자료 없음');
     for (const x of g.data ? g.data.stages : []) console.log('  ', x.title, '| 비갱신', JSON.stringify(x.fixed), '| 갱신', JSON.stringify(x.renewal));

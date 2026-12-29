@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { load } = require('../calculator/build.js');
-const { compareData, compareGroups, inject } = require('../consult-form/make-preview.js');
+const { compareData, compareGroups, checkDollar, inject } = require('../consult-form/make-preview.js');
 const data = load(path.join(__dirname, '../calculator/rates'));
 const html = fs.readFileSync(path.join(__dirname, '../consult-form/index.html'), 'utf8');
 
@@ -79,6 +79,9 @@ test('성별: 남성 자료는 남성 칸에만 들어간다', () => {
   assert.deepEqual(filled, [['여', '50대', 0, '50세 여성'], ['남', '50대', 0, '50세 남성']]);
   male.product = { ...male.product, product_id: 'OTHER' };
   assert.equal(compareGroups([data, male]).at(-2).line, 1);
+  // 상품이 같아도 담보 구성이 다르면 막대로 견주지 않는다
+  male.product = { ...data.product, compare: { stages: [{ short: '암', pays: [['암 진단', '최초 1회', ['cancer']]] }], limit: '', note: '' } };
+  assert.equal(compareGroups([data, male]).at(-2).line, 1);
 });
 test('만기가 다른 상품은 둘 다 보장되는 나이까지만 견주고, 기본 계약 이름과 문구를 자료에서 가져온다', () => {
   const short = { ...data, rates: data.rates.map((r) => ({ ...r, coverage_maturity: 90 })) };
@@ -95,4 +98,10 @@ test('넣거나 빼기만 하는 진단비(once)는 비례 계산하지 않고, 
   const d = compareData(one);
   assert.deepEqual(d.parts.map((p) => [p.name, p.scale, p.once]), [['암', true, 0], ['유사암 진단비', false, 1000]]);
   assert.doesNotMatch(d.note, /함께 들어가고/);
+});
+test('달러 종신: 자료가 없으면 칸을 비워 두고, 있으면 넣으며, 빠진 값이 있으면 막는다', () => {
+  assert.match(inject(html, null), /id="dollar-data">null</);
+  const d = { base: '2026년 1월', who: '40세 여성', pay: 7, before: 40, rates: [[7, 98], [10, 120]] }; // 시험용 숫자
+  assert.ok(inject(html, null, d).includes(`id="dollar-data">${JSON.stringify(d)}<`));
+  for (const bad of [{ ...d, before: undefined }, { ...d, rates: [[10, 120], [7, 98]] }, { ...d, pay: 3 }]) assert.throws(() => checkDollar(bad), /달러 종신 자료/);
 });

@@ -219,6 +219,12 @@
   .pot i { display: block; border-radius: 5px 5px 0 0; background: var(--blue); transition: height .5s cubic-bezier(.3, 1.4, .5, 1); }
   .pot span { display: block; padding-top: 5px; border-top: 2px solid var(--ink); font-size: 13px; color: var(--sub); }
   .pot .out b { color: #c0362c; }
+  .ways div { margin: 0 0 14px; } .ways p { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 5px; font-size: 16px; } .ways p b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ways small { color: var(--sub); font-size: 14px; }
+  .ways i { display: block; height: 15px; min-width: 3px; border-radius: 0 5px 5px 0; background: #8f98ab; transition: width .9s cubic-bezier(.3, .9, .4, 1); box-shadow: inset 0 3px 3px -1px rgba(255, 255, 255, .35), inset 0 -5px 6px -2px rgba(0, 0, 0, .25); }
+  .ways .paid i { background: #cfc6b3; } .ways .free i { background: #1f3158; } .ways .dollar i { background: #bb8a4b; }
+  .dol-care { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); } .dol-care b { display: block; line-height: 1.45; }
+  .dol-care ul { margin: 10px 0 0; padding-left: 18px; } .dol-care li { margin: 0 0 7px; font-size: 15px; line-height: 1.55; color: var(--sub); }
   .g-size { margin-top: 0; } #compare .g-chart h3 { margin-top: 24px; } .g-age { margin-top: 14px; }
   #cmp-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
   #cmp-chart text { font-size: 12.5px; fill: var(--sub); }
@@ -338,7 +344,7 @@
     .setup { grid-template-columns: .55fr 1fr 1fr; gap: 18px 40px; } .setup .cmp-who { grid-column: 1 / -1; }
     .bars { gap: 16px; } .bars .plot { height: 210px; gap: 16px; } .bars .plot span { flex-basis: 84px; }
     .bars em { font-size: 21px; letter-spacing: -.03em; } .bars small { font-size: 16px; } .bars strong { font-size: 20px; }
-    #plan-save:not([hidden]) { display: grid; grid-template-columns: 1fr 1.35fr; column-gap: 64px; }
+    #plan-save:not([hidden]), #plan-dollar:not([hidden]) { display: grid; grid-template-columns: 1fr 1.35fr; column-gap: 64px; } .dol-care { grid-column: 1 / -1; }
     .save-big { font-size: 60px; } .save-pic { margin-top: 0; }
     .pot { height: 340px; gap: 14px; } .pot b { font-size: 18px; } .pot span { font-size: 16px; }
     #plan-calc:not([hidden]) { display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 20px; align-items: start; }
@@ -355,7 +361,7 @@
     #compare .more { margin-top: 36px; }
     #cmp-note { max-width: 820px; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bars i, .pot i { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bars i, .pot i, .ways i { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -558,6 +564,33 @@
       <p class="hint">매달 두 보험료의 차액을 빠짐없이 모으고, 비갱신형 납입이 끝난 뒤에는 그 돈으로 갱신형 보험료를 낸다고 본 계산입니다. 모으지 않고 쓰면 남는 돈은 없습니다. 이자는 설명을 위한 가정이고 약속된 수익이 아니며 세금과 수수료는 빼지 않았습니다. 갱신 뒤 보험료도 예상 금액이라 실제와 다를 수 있습니다.</p>
     </div>
   </div>
+  <div class="card" id="plan-dollar" hidden>
+    <div class="save-say">
+      <h3>아낀 돈을 어디에 모을까요?</h3>
+      <p class="cmp-but" id="dol-how"></p>
+      <p class="save-rate" id="dol-year-title">몇 년 뒤에 찾을까요?</p>
+      <div class="stops" id="dol-years" role="group" aria-labelledby="dol-year-title"></div>
+      <p class="save-rate" id="dol-rate-title">적금 이자를 이렇게 가정하면</p>
+      <div class="stops" id="dol-rates" role="group" aria-labelledby="dol-rate-title"></div>
+      <p class="save-rate" id="dol-fx-title">달러 환율이 이렇게 바뀌면</p>
+      <div class="stops" id="dol-fx" role="group" aria-labelledby="dol-fx-title"></div>
+    </div>
+    <div class="save-pic">
+      <h3 id="dol-title"></h3>
+      <div class="ways" id="dol-ways"></div>
+      <p class="cmp-gap" id="dol-say" aria-live="polite"></p>
+      <p class="cmp-but" id="dol-like"></p>
+    </div>
+    <div class="dol-care">
+      <b>종신보험은 사망을 보장하는 보장성 보험이라 저축 목적에는 맞지 않습니다.</b>
+      <ul>
+        <li id="dol-early"></li>
+        <li>환율이 내리면 원화로 받는 돈이 낸 돈보다 적을 수 있습니다. 환전 수수료도 들 수 있습니다.</li>
+        <li>비과세는 5년 이상 매달 같은 금액을 내고, 10년 이상 유지하고, 월 보험료 합계가 150만원 이하인 경우 등 세법 조건을 모두 맞춰야 받을 수 있습니다. 원화로 내면 금액이 매달 달라져 조건에 맞지 않을 수 있고, 세법은 바뀔 수 있습니다.</li>
+      </ul>
+      <p class="hint" id="dol-note"></p>
+    </div>
+  </div>
   <div id="plan-graph" hidden>
     <div class="card">
       <div class="ages-head"><h3>나이대별 지금 한 달 보험료</h3><p class="key"><span><i class="f"></i>비갱신형</span><span><i class="r"></i>갱신형</span></p></div>
@@ -698,6 +731,7 @@
 <script type="application/json" id="agent-data"><?!= agent ?></script>
 <!-- 보험료 비교 자료: make-preview.js가 채운다. null이면 비교 구역이 나오지 않는다 -->
 <script type="application/json" id="compare-data">null</script>
+<script type="application/json" id="dollar-data">null</script>
 <script type="application/json" id="review-data"><?!= review ?></script>
 <script>
 (function () {
@@ -1164,6 +1198,7 @@
       node.paid.title.textContent = now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈';
       drawAges();
       drawSave();
+      drawDollar();
       showTotal(stage);
       moveTo(target());
     }
@@ -1269,6 +1304,38 @@
         d.children[2].textContent = a + (wide.matches ? '세' : '');
       });
     }
+    // 같은 차액을 적금과 달러 종신에 넣었을 때. 환급률은 제안서 표에 있는 햇수만 쓰고, 이자는 그 달부터 찾는 달까지 붙입니다.
+    var DOLLAR = JSON.parse($('dollar-data').textContent), TAX = .154, dolYear = 2, dolRate = 0, dolFx = 1, DOL_RATES = [2, 4], FX = [-20, 0, 20];
+    function grown(gap, months, end, yearly) {
+      var simple = 0, compound = 0;
+      for (var k = 0; k < months; k++) { var t = (end - k) / 12; simple += gap * (1 + yearly / 100 * t); compound += gap * Math.pow(1 + yearly / 100, t); }
+      return { simple: simple, compound: compound };
+    }
+    function drawDollar() {
+      var gap = month('fixed', data.age) - month('renewal', data.age);
+      $('plan-dollar').hidden = $('plan-save').hidden || !DOLLAR || gap <= 0;
+      if ($('plan-dollar').hidden) return;
+      var year = DOLLAR.rates[dolYear][0], back = DOLLAR.rates[dolYear][1], months = Math.min(year, DOLLAR.pay) * 12, paidIn = gap * months, yearly = DOL_RATES[dolRate];
+      var g = grown(gap, months, year * 12, yearly), net = function (n) { return paidIn + (n - paidIn) * (1 - TAX); }, dollar = paidIn * back / 100 * (1 + FX[dolFx] / 100);
+      var rows = [['paid', '낸 돈', '', paidIn], ['', '단리 적금', '세금 뗀 뒤', net(g.simple)], ['', '복리 적금', '세금 뗀 뒤', net(g.compound)], ['free', '복리 적금', '세금이 없다면', g.compound], ['dollar', '달러 종신', '환급률 ' + back.toFixed(1) + '%' + (FX[dolFx] ? ', 환율 ' + Math.abs(FX[dolFx]) + '% ' + (FX[dolFx] < 0 ? '하락' : '상승') : ''), dollar]];
+      var high = Math.max.apply(null, rows.map(function (r) { return r[3]; }));
+      press($('dol-years'), dolYear); press($('dol-rates'), dolRate); press($('dol-fx'), dolFx);
+      $('dol-how').textContent = '매달 차액 ' + won(gap) + '을 ' + DOLLAR.pay + '년 동안 내고 그대로 둔 예상 금액입니다.';
+      $('dol-title').textContent = year + '년 뒤 찾는 돈';
+      if (!$('dol-ways').children.length) rows.forEach(function (r) { var d = el('div', '', r[0]), p = el('p', ''), name = el('span', r[1] + ' '); name.append(el('small', '')); p.append(name, el('b', '')); d.append(p, el('i', '')); $('dol-ways').append(d); });
+      rows.forEach(function (r, i) {
+        var d = $('dol-ways').children[i];
+        d.querySelector('small').textContent = r[2];
+        count(d.querySelector('b'), man(r[3]));
+        d.lastChild.style.width = r[3] / high * 100 + '%';
+      });
+      var more = dollar - paidIn, low = 0, top = 30;
+      $('dol-say').textContent = '달러 종신은 낸 돈보다 ' + man(Math.abs(more)) + (more < 0 ? ' 적습니다.' : ' 많습니다.');
+      for (var i = 0; i < 40; i++) { var mid = (low + top) / 2; if (grown(gap, months, year * 12, mid).compound < dollar) low = mid; else top = mid; }
+      $('dol-like').textContent = more <= 0 ? '이때 해지하면 손해입니다.' : '세금 없는 복리 적금으로 치면 연 ' + low.toFixed(1) + '% 정도입니다.' + (year < 10 ? ' 10년이 안 되면 이익에 세금이 붙습니다.' : '');
+      $('dol-early').textContent = '보험료를 내는 ' + DOLLAR.pay + '년 안에 해지하면 많아야 낸 돈의 ' + DOLLAR.before + '%만 돌려받습니다.';
+      $('dol-note').textContent = '보험사 한 곳의 달러 종신 제안서(' + DOLLAR.base + ', ' + DOLLAR.who + ', ' + DOLLAR.pay + '년 납입)의 환급률을 차액에 곱한 예상 금액입니다. 환급률은 나이·성별·상품에 따라 다르고, 실제로 가입할 수 있는 최소 금액이 있습니다. ' + DOLLAR.pay + '년과 10년은 그 해가 지난 다음 날 기준입니다. ' + DOLLAR.pay + '년 뒤에 생기는 차액은 넣지 않았고, 이 돈을 찾지 않으면 갱신 뒤 오른 보험료는 따로 내야 합니다. 적금 이자는 설명을 위한 가정이며 찾을 때 이자소득세 15.4%를 한 번에 뗀다고 보았습니다.';
+    }
     function drawAges() {
       var most = 0;
       bars.forEach(function (b) { b.now = build(b.data, sel); most = Math.max(most, b.now[b.kind][0][2]); });
@@ -1297,7 +1364,7 @@
           stand.append(value, bar); plot.append(stand);
           bars.push({ data: g.data, kind: kind, value: value, bar: bar });
         });
-        else plot.append(el('small', g.data ? '상품이 달라 따로 봅니다' : '준비 중'));
+        else plot.append(el('small', g.data ? '구성이 달라 따로 봅니다' : '준비 중'));
         col.append(plot, el('strong', g.label));
         $('cmp-bars').append(col);
       });
@@ -1357,6 +1424,11 @@
     });
     ageTabs();
     buttons($('save-rates'), RATES.map(function (n) { return n ? '연 ' + n + '%' : '이자 없음'; }), function (n) { rate = RATES[n]; drawSave(); });
+    if (DOLLAR) {
+      buttons($('dol-years'), DOLLAR.rates.map(function (r) { return r[0] + '년'; }), function (n) { dolYear = n; drawDollar(); });
+      buttons($('dol-rates'), DOL_RATES.map(function (n) { return '연 ' + n + '%'; }), function (n) { dolRate = n; drawDollar(); });
+      buttons($('dol-fx'), FX.map(function (n) { return n ? Math.abs(n) + '% ' + (n < 0 ? '하락' : '상승') : '그대로'; }), function (n) { dolFx = n; drawDollar(); });
+    }
     wide.addEventListener('change', function () { fit(); view = numbers = null; chart(); draw(); });
     slider($('cmp-age'), function () { return now; }, setAge, 10);
     $('cmp-go').addEventListener('click', function () {
@@ -1368,6 +1440,7 @@
       b.addEventListener('click', function () {
         press($('plan-modes'), i);
         ['plan-calc', 'plan-save', 'plan-graph'].forEach(function (id, n) { $(id).hidden = i !== n; });
+        if (data) drawDollar();
       });
     });
     $('to-save').addEventListener('click', function () { $('plan-modes').children[1].click(); $('compare').scrollIntoView(); });
