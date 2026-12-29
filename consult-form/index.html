@@ -119,25 +119,38 @@
   .ages-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
   #compare .ages-head h3 { margin: 0; }
   .key { display: flex; gap: 14px; margin: 0; font-size: 15px; color: var(--sub); }
-  .key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: #257de0; }
-  .key i.r { background: #f47230; }
-  /* 설계 화면: 연한 바탕 위의 흰 카드 */
-  #view-plan { background: linear-gradient(#f1f6f4, #f1f6f4) 0 0 / 100% 100%; padding-bottom: 40px; }
-  .card { margin-bottom: 14px; padding: 20px 18px; border: 1px solid #dfe8e4; border-radius: 18px; background: #fff; box-shadow: 0 6px 20px rgba(23, 89, 79, .06); }
+  .key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: #1f3158; }
+  .key i.r { background: #bb8a4b; }
+  /* 설계 화면: 아이보리 바탕, 네이비와 블랙 글자, 베이지 포인트. 아래 메뉴도 이 화면에서는 같은 색을 씁니다 */
+  body:has(#view-plan:not([hidden])) { --blue: #1f3158; --ink: #17181c; --sub: #625c50; --soft: #f3ead8; --line: #e3d9c5; --sand: #c9a56a; --night: #18233d; background: #f7f2e7; }
+  #view-plan { padding-bottom: 40px; }
+  .card { margin-bottom: 14px; padding: 20px 18px; border: 1px solid #eae1cf; border-radius: 18px; background: linear-gradient(#fffefb, #fdf8ee); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(70, 52, 20, .1), 0 14px 28px -10px rgba(70, 52, 20, .2); }
   #compare .card h3 { margin: 0 0 10px; font-size: 18px; }
   .setup { display: grid; gap: 18px; }
   .tabs, .modes { display: flex; gap: 8px; }
-  .tabs button, .modes button, .kinds button { flex: 1 1 0; min-width: 0; padding: 0 2px; border: 1.5px solid #b9c8c2; background: #fff; color: var(--ink); }
+  .tabs button, .modes button, .kinds button { flex: 1 1 0; min-width: 0; padding: 0 2px; border: 1.5px solid #d3c5a9; background: #fffdf9; color: var(--ink); }
   .tabs button, .modes button { min-height: 54px; border-radius: 27px; font-size: 17px; line-height: 1.25; }
   .modes button { font-size: clamp(14px, 4.2vw, 17px); letter-spacing: -.03em; }
   .tabs span { display: block; font-size: 12.5px; font-weight: 400; color: var(--sub); }
-  .tabs button[aria-pressed="true"], .modes button[aria-pressed="true"], .kinds button[aria-pressed="true"] { border-color: var(--blue); background: #e5f2ee; color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  .tabs button[aria-pressed="true"], .modes button[aria-pressed="true"], .kinds button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fbf5e8; }
+  .tabs button[aria-pressed="true"] span, .kinds button[aria-pressed="true"] small { color: #e6cb97; }
+  /* 입체감: 버튼은 도톰하게 올라오고, 고른 버튼과 누른 버튼은 들어갑니다. 색 차이와 테두리도 함께 두어 그림자만으로 구분하지 않습니다 */
+  .tabs button, .modes button, .kinds button, #compare .stops button { background: linear-gradient(#fffefb, #f4ebda); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #d9caac, 0 7px 12px -4px rgba(70, 52, 20, .28); transition: transform .12s, box-shadow .12s; }
+  .tabs button[aria-pressed="true"], .modes button[aria-pressed="true"], .kinds button[aria-pressed="true"], #compare .stops button[aria-pressed="true"] { transform: translateY(2px); background: linear-gradient(#17233f, #2a4072); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .45), 0 1px 0 #fff; }
+  .soft, #cmp-go { transition: transform .12s, box-shadow .12s; }
+  #cmp-go { border-radius: 14px; background: linear-gradient(#34508c, #1f3158 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 0 #111b33, 0 14px 22px -8px rgba(24, 35, 61, .55); }
+  .tabs button:active, .modes button:active, .kinds button:active, #compare .stops button:active, .soft:active, #cmp-go:active { transform: translateY(3px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .3); }
+  #cmp-note { margin-top: 20px; }
   .kinds { display: flex; gap: 8px; }
   .kinds button { padding: 16px 4px; border-radius: 14px; font-weight: 400; line-height: 1.45; }
   .kinds b { display: block; font-size: clamp(19px, 5.7vw, 25px); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .kinds small { font-size: 14px; color: var(--sub); }
-  .live { position: sticky; top: 8px; z-index: 3; display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; padding: 12px 18px; border-radius: 14px; background: linear-gradient(90deg, rgba(0,0,0,.34) var(--full, 0%), transparent var(--full, 0%)) var(--blue); color: #fff; }
-  .live b { font-size: 23px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .live { position: sticky; top: 8px; z-index: 3; display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; padding: 11px 18px 17px; border-radius: 14px; background: linear-gradient(90deg, var(--sand) var(--full, 0%), #37435f var(--full, 0%)) bottom / 100% 6px no-repeat, linear-gradient(#2b3c66, #18233d); color: #f7f1e3; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 10px 18px -6px rgba(24, 35, 61, .55); }
+  .live b { color: #e6cb97; font-size: 23px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  /* 결과 카드만 네이비 바탕으로 두어 금액이 먼저 보이게 합니다 */
+  .result { --ink: #f7f1e3; --sub: #c6c2b8; --line: rgba(247, 241, 227, .2); --blue: #e6cb97; border-color: #101930; background: radial-gradient(120% 70% at 20% 0, #2f4371, transparent 70%) var(--night); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 #0d1427, 0 22px 36px -12px rgba(24, 35, 61, .6); }
+  .result .price { text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+  .full { box-shadow: inset 0 2px 4px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .12); }
   .cap { margin: 0; color: var(--sub); }
   .price { margin: 0 0 16px; font-size: clamp(34px, 10vw, 44px); font-weight: 900; line-height: 1.2; letter-spacing: -.04em; color: var(--blue); font-variant-numeric: tabular-nums; }
   .full { height: 12px; margin: -6px 0 18px; border-radius: 6px; background: linear-gradient(90deg, var(--blue) var(--full, 0%), var(--line) var(--full, 0%)); }
@@ -146,17 +159,17 @@
   .sums th:first-child { text-align: left; }
   .sums td { padding: 13px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 700; white-space: nowrap; letter-spacing: -.02em; }
   .sums tbody th { padding: 13px 4px 13px 10px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 700; font-size: 15px; white-space: nowrap; }
-  .sums .on th, .sums .on td { background: #e5f2ee; color: var(--blue); }
+  .sums .on th, .sums .on td { background: rgba(230, 203, 151, .13); color: var(--blue); }
   .sums .on th { box-shadow: inset 4px 0 0 var(--blue); }
   #compare .result h3 { margin-top: 26px; }
   #compare .result .cmp-gap { font-size: 18px; }
-  .soft { margin-top: 16px; border-radius: 27px; background: #e5f2ee; color: var(--blue); }
+  .soft { margin-top: 16px; border-radius: 27px; background: linear-gradient(#f5e2b8, #d9b878); color: #18233d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 3px 0 #9c7c43, 0 10px 16px -6px rgba(0, 0, 0, .5); }
   .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; text-align: center; }
   .bars .plot { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 2px solid var(--ink); }
   .bars .plot span { flex: 0 1 38px; min-width: 0; }
   .bars em { display: block; margin: 0 -6px 3px; font-style: normal; font-weight: 700; font-size: 12.5px; letter-spacing: -.05em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .bars i { display: block; border-radius: 5px 5px 0 0; background: #257de0; transition: height .5s cubic-bezier(.3, 1.5, .5, 1); }
-  .bars .r i { background: #f47230; }
+  .bars i { display: block; border-radius: 5px 5px 0 0; background: #1f3158; transition: height .5s cubic-bezier(.3, 1.5, .5, 1); }
+  .bars .r i { background: #bb8a4b; }
   .bars small { align-self: center; font-size: 13px; line-height: 1.45; color: var(--sub); }
   .bars strong { display: block; margin-top: 8px; }
   #cmp-differ:empty { display: none; }
@@ -178,13 +191,18 @@
   @media (max-width: 374px) { .card { padding-left: 14px; padding-right: 14px; } .sums td, .sums tbody th { font-size: 12.5px; padding-left: 2px; padding-right: 2px; letter-spacing: -.05em; } .sums tbody th { padding-left: 7px; } .sums th { font-size: 12px; } .tabs span { font-size: 11px; letter-spacing: -.05em; } .tabs, .modes { gap: 5px; } .mix .row { margin: 0 -14px; padding: 16px 14px; } .mix .ticks button { width: 38px; font-size: 13px; } .pot b { font-size: 10.5px !important; } #compare .say-it, #compare .cmp-gap { font-size: 18px; } }
   .drag { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 48px; margin: 4px 0 0; background: transparent; cursor: grab; touch-action: pan-y; }
   .drag:active { cursor: grabbing; }
-  .drag::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--blue) var(--at, 0%), var(--line) var(--at, 0%)); }
-  .drag::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--blue) var(--at, 0%), var(--line) var(--at, 0%)); }
-  .drag::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; margin-top: -13px; border-radius: 50%; border: 5px solid #fff; background: var(--ink); box-shadow: 0 1px 6px rgba(19,26,51,.45); }
-  .drag::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; border: 5px solid #fff; background: var(--ink); box-shadow: 0 1px 6px rgba(19,26,51,.45); }
+  .drag::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--sand) var(--at, 0%), var(--line) var(--at, 0%)); }
+  .drag::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--sand) var(--at, 0%), var(--line) var(--at, 0%)); }
+  .drag::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; margin-top: -13px; border-radius: 50%; border: 5px solid #fff; background: var(--ink); box-shadow: 0 1px 6px rgba(24,35,61,.4); }
+  .drag::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; border: 5px solid #fff; background: var(--ink); box-shadow: 0 1px 6px rgba(24,35,61,.4); }
+  #compare .drag::-webkit-slider-runnable-track { background: linear-gradient(rgba(255, 255, 255, .35), transparent 50%, rgba(80, 55, 15, .22)), linear-gradient(90deg, var(--sand) var(--at, 0%), var(--line) var(--at, 0%)); box-shadow: inset 0 2px 3px rgba(70, 52, 20, .3), 0 1px 0 #fff; }
+  #compare .drag::-moz-range-track { background: linear-gradient(rgba(255, 255, 255, .35), transparent 50%, rgba(80, 55, 15, .22)), linear-gradient(90deg, var(--sand) var(--at, 0%), var(--line) var(--at, 0%)); box-shadow: inset 0 2px 3px rgba(70, 52, 20, .3), 0 1px 0 #fff; }
+  #compare .drag::-webkit-slider-thumb { background: radial-gradient(circle at 35% 28%, #6f88c4, #1f3158 55%, #131d36); box-shadow: 0 0 0 1px #dccdb0, 0 4px 8px rgba(24, 35, 61, .45); }
+  #compare .drag::-moz-range-thumb { background: radial-gradient(circle at 35% 28%, #6f88c4, #1f3158 55%, #131d36); box-shadow: 0 0 0 1px #dccdb0, 0 4px 8px rgba(24, 35, 61, .45); }
+  .bars i, .pot i, .duo i { box-shadow: inset 3px 0 3px -1px rgba(255, 255, 255, .35), inset -5px 0 6px -2px rgba(0, 0, 0, .32); }
   .stops { display: flex; gap: 6px; }
   .stops button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 2px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 15px; line-height: 1.25; }
-  .stops button { border-radius: 22px; } .stops button[aria-pressed="true"] { background: #e5f2ee; border-color: var(--blue); color: var(--blue); }
+  .stops button { border-radius: 22px; } .stops button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fbf5e8; }
   .save-pic { margin-top: 30px; }
   #cmp-ages { gap: 4px; }
   #cmp-ages button { padding: 6px 0; font-size: 14px; letter-spacing: -.04em; }
@@ -211,7 +229,7 @@
   .duo div { padding: 5px 0; }
   .duo span { display: flex; justify-content: space-between; font-size: 16px; }
   .duo i { display: block; height: 20px; border-radius: 0 4px 4px 0; }
-  .duo .f i { background: #257de0; } .duo .r i { background: #f47230; }
+  .duo .f i { background: #1f3158; } .duo .r i { background: #bb8a4b; }
   #cmp-go { margin-top: 26px; font-size: 18px; }
   .sample { padding-top: 56px; padding-bottom: 56px; }
   .sheet { border: 2px solid var(--line); border-radius: 6px; padding: 18px; }
@@ -261,12 +279,17 @@
   #wants { margin-bottom: 24px; }
   .mix .row { margin: 0 -18px; padding: 18px; border-top: 1px solid var(--line); line-height: 1.5; }
   .mix .what { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; }
-  .mix svg { grid-row: 1 / span 3; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: #e5f2ee; color: var(--blue); }
+  .mix svg { grid-row: 1 / span 3; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: linear-gradient(#fbf2de, #e8d6b2); color: var(--blue); box-shadow: inset 0 1px 0 #fff, 0 3px 6px -1px rgba(70, 52, 20, .3); }
   .mix b { font-size: 19px; }
   .mix .what span { font-size: 15px; color: var(--sub); }
   .mix em { font-style: normal; font-size: 15px; } .mix em strong { color: var(--blue); font-variant-numeric: tabular-nums; }
   .mix .amount { display: block; margin-top: 10px; text-align: right; font-weight: 700; }
-  .mix .drag { margin: 2px 0 0; padding: 0 12px; height: 42px; border: 1px solid var(--line); border-radius: 21px; background: #fff; }
+  .mix .drag { margin: 2px 0 0; padding: 0 12px; height: 42px; border: 1px solid var(--line); border-radius: 21px; background: #faf4e7; box-shadow: inset 0 2px 5px rgba(70, 52, 20, .14); }
+  .mix .group { display: grid; grid-template-columns: 40px 1fr auto; column-gap: 12px; align-items: center; margin: 0 -18px; padding: 20px 18px 12px; border-top: 1px solid var(--line); }
+  .mix .group svg { grid-row: 1 / span 2; } .mix .group span { grid-column: 2 / -1; font-size: 15px; color: var(--sub); }
+  .mix .sub { margin: 0 0 12px; padding: 14px 14px 10px; border: 1px solid #eae1cf; border-radius: 14px; background: #fffefb; box-shadow: 0 6px 12px -7px rgba(70, 52, 20, .3); }
+  .mix .sub .what { grid-template-columns: 1fr auto; } .mix .sub b { font-size: 17px; } .mix .sub .gives { grid-column: 1 / -1; grid-row: 2; }
+  .mix .sub .ticks button { width: auto; min-width: 44px; }
   .mix .drag::-webkit-slider-runnable-track { height: 8px; } .mix .drag::-moz-range-track { height: 8px; }
   .mix .drag::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; border-width: 4px; background: var(--blue); }
   .mix .drag::-moz-range-thumb { width: 20px; height: 20px; border-width: 4px; background: var(--blue); }
@@ -311,6 +334,7 @@
     #view-apply > main { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 80px; align-items: start; padding-bottom: 20px; }
     #apply-more section:first-child { padding-top: 80px; } #apply-more section { padding-top: 48px; }
     .card { padding: 26px 28px; margin-bottom: 20px; }
+    #compare .result { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 3px 0 #0d1427, 0 30px 48px -14px rgba(24, 35, 61, .6); }
     .setup { grid-template-columns: .55fr 1fr 1fr; gap: 18px 40px; } .setup .cmp-who { grid-column: 1 / -1; }
     .bars { gap: 16px; } .bars .plot { height: 210px; gap: 16px; } .bars .plot span { flex-basis: 84px; }
     .bars em { font-size: 21px; letter-spacing: -.03em; } .bars small { font-size: 16px; } .bars strong { font-size: 20px; }
@@ -322,6 +346,7 @@
     .live { display: none; }
     .kinds b { font-size: 27px; }
     .mix .row { display: grid; grid-template-columns: 1fr 290px; column-gap: 28px; align-items: center; margin: 0 -28px; padding: 20px 28px; }
+    .mix .group { margin: 0 -28px; padding: 22px 28px 14px; } .mix .sub { margin: 0 0 12px; padding: 16px 18px; grid-template-columns: 1fr 270px; }
     .mix .amount { margin-top: 0; }
     .g-grid { display: grid; grid-template-columns: 1fr 1.7fr; grid-template-rows: auto 1fr; column-gap: 56px; }
     .g-size { grid-column: 1; margin-top: 0; } .g-age { grid-column: 1; margin-top: 30px; }
@@ -890,8 +915,8 @@
     var ready = groups.filter(function (g) { return g.data; }).map(function (g) { return g.data; });
     if (!ready.length) return;
     var data = ready[0], group = null;
-    var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#257de0', renewal: '#f47230' };
-    var sel = [5000, 2000, 2000, 0], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], sex = '여', now = data.age, W, H, L, R = 14, T = 24, B = 26;
+    var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#1f3158', renewal: '#bb8a4b' };
+    var sel = { '암': 5000, '뇌': 2000, '심장': 2000 }, TIMES = [0, 1, 2, 3], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], sex = '여', now = data.age, W, H, L, R = 14, T = 24, B = 26;
     var wide = window.matchMedia('(min-width: 900px)');
     function fit() { W = wide.matches ? 640 : 360; H = wide.matches ? 420 : 216; L = wide.matches ? 46 : 38; }
     fit();
@@ -906,14 +931,15 @@
     var man = function (n) { return Math.round(n / 10000).toLocaleString('ko-KR') + '만원'; };
     var x = function (a) { return L + (a - data.age) / (data.end - data.age) * (W - L - R); };
     // 고른 금액(만원)으로 한 벌을 계산합니다. 진단비는 제안서 보험료를 가입금액에 비례해 셈하고, 합계 끝자리는 제안서와 같은 단위(unit)로 버립니다.
+    // picks는 담보 이름마다 고른 값입니다. 진단비(scale)는 만원 단위 금액, 수술비는 제안서 가입금액의 몇 배인지입니다.
     function build(d, picks) {
-      var out = { pays: [] }, sum = 0, rate = d.parts.map(function (p, i) { return p.scale ? picks[i] / p.top : picks[i] ? 1 : 0; });
+      var out = { pays: [] }, sum = 0, rate = d.parts.map(function (p) { return (picks[p.name] || 0) / (p.scale ? p.top : 1); });
       d.parts.forEach(function (p, i) {
         if (!rate[i]) return;
-        if (p.scale) sum += picks[i];
+        if (p.scale) sum += picks[p.name];
         p.pays.forEach(function (x) { out.pays.push([x[0], (x[2] < x[3] ? (x[2] * rate[i]).toLocaleString('ko-KR') + '만~' : '') + (x[3] * rate[i]).toLocaleString('ko-KR') + '만원', x[1]]); });
       });
-      out.title = [sum && '진단비 ' + sum.toLocaleString('ko-KR') + '만원', rate[3] && '수술비'].filter(Boolean).join(' + ');
+      out.title = [sum && '진단비 ' + sum.toLocaleString('ko-KR') + '만원', d.parts.some(function (p, i) { return p.group && rate[i]; }) && '수술비'].filter(Boolean).join(' + ');
       ['fixed', 'renewal'].forEach(function (kind) {
         out[kind] = d.spans[kind].map(function (span, k) {
           return [span[0], span[1], Math.floor(d.parts.reduce(function (n, p, i) { return n + p[kind][k] * rate[i]; }, d.base[kind][k]) / d.unit + 1e-6) * d.unit];
@@ -995,7 +1021,7 @@
     }
     function chart() {
       var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '나이별 월 보험료 그래프. 아래 나이 막대로 같은 값을 볼 수 있습니다.' });
-      for (var n = 0; n <= top; n += tick) svg.append(s('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: n ? '#e6e9f3' : '#8b93a8' }), s('text', { x: L - 5, y: y(n) + 4, 'text-anchor': 'end' }, n ? n / 10000 + '만' : '0'));
+      for (var n = 0; n <= top; n += tick) svg.append(s('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: n ? '#ebe2d0' : '#9a8f7a' }), s('text', { x: L - 5, y: y(n) + 4, 'text-anchor': 'end' }, n ? n / 10000 + '만' : '0'));
       data.ages.forEach(function (a) { svg.append(s('text', { x: x(a), y: H - 7, 'text-anchor': 'middle' }, a + (a === data.age ? '세' : ''))); });
       node.lines = KINDS.map(function (kind) {
         var parts = data.spans[kind], path = s('path', { fill: 'none', stroke: COLOR[kind], 'stroke-width': 4, 'stroke-linejoin': 'round' });
@@ -1008,8 +1034,8 @@
         }) };
       });
       svg.append(s('text', { 'class': 'val', x: x(termEnd()) + 5, y: y(0) - 7 }, '비갱신형 납입 끝'));
-      node.hair = s('line', { y1: T - 10, y2: H - B, stroke: '#131a33', 'stroke-width': 2 });
-      node.dot = s('circle', { cy: H - B, r: 8, fill: '#131a33', stroke: '#fff', 'stroke-width': 3 });
+      node.hair = s('line', { y1: T - 10, y2: H - B, stroke: '#17181c', 'stroke-width': 2 });
+      node.dot = s('circle', { cy: H - B, r: 8, fill: '#17181c', stroke: '#fff', 'stroke-width': 3 });
       svg.append(node.hair, node.dot);
       var move = function (e) {
         if (e.type === 'pointermove' && !e.buttons) return;
@@ -1057,7 +1083,7 @@
       };
       var perMonth = function (n) { return n ? won(Math.round(n / data.unit) * data.unit) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
       set(node.month.fixed, shape.monthF, count.monthF, top, perMonth); set(node.month.renewal, shape.monthR, count.monthR, top, perMonth);
-      var full = '0%', most1 = build(data, data.parts.map(function (p) { return p.scale ? LEVELS[LEVELS.length - 1] : 1; }))[picked][0][2]; // 보장을 모두 가장 크게 골랐을 때를 가득 찬 것으로 봅니다
+      var full = '0%', most1 = build(data, data.parts.reduce(function (all, p) { all[p.name] = steps(p)[steps(p).length - 1]; return all; }, {}))[picked][0][2]; // 보장을 모두 가장 크게 골랐을 때를 가득 찬 것으로 봅니다
       KINDS.forEach(function (kind, k) {
         var key = 'FR'[k], first = won(Math.round(count['first' + key] / data.unit) * data.unit);
         node[kind].price.textContent = '월 ' + first;
@@ -1099,29 +1125,34 @@
     }
     // 담보 하나의 금액을 바꿉니다. 모두 미가입이 되지는 않게 마지막 하나는 가장 작은 금액으로 남깁니다.
     function setAmount(i, step) {
-      var next = data.parts[i].scale ? LEVELS[step] : step;
-      if (!next && !sel.some(function (n, k) { return k !== i && n && data.parts[k]; })) next = data.parts[i].scale ? LEVELS[1] : 1;
-      var same = next === sel[i];
-      sel[i] = next; made = null;
+      var p = data.parts[i], next = steps(p)[step];
+      if (!next && !data.parts.some(function (x) { return x !== p && sel[x.name]; })) next = steps(p)[1];
+      var same = next === (sel[p.name] || 0);
+      sel[p.name] = next; made = null;
       if (same) return;
       pace = 1300; rescale(); draw(); pace = 420;
       if (navigator.vibrate) navigator.vibrate(8);
     }
-    function stepOf(i) { return data.parts[i].scale ? LEVELS.indexOf(sel[i]) : sel[i]; }
+    function steps(p) { return p.scale ? LEVELS : TIMES; }
+    function stepOf(i) { var p = data.parts[i]; return steps(p).indexOf(sel[p.name] || 0); }
+    // 담보 하나만 골랐을 때 받는 보험금 [이름, 금액, 조건]
+    function payOf(p, n) { var one = {}; one[p.name] = n; return build(data, one).pays; }
     function rescale() { var before = top; setTop(); if (top !== before) chart(); }
     function draw() {
       var stage = chosen();
-      Array.from($('cmp-mix').children).forEach(function (row, i) {
-        var input = row.querySelector('input'), at = stepOf(i), text = !sel[i] ? '미가입' : data.parts[i].scale ? sel[i].toLocaleString('ko-KR') + '만원' : '가입';
+      Array.from($('cmp-mix').querySelectorAll('.row')).forEach(function (row, i) {
+        var input = row.querySelector('input'), p = data.parts[i], n = sel[p.name], at = stepOf(i), text = !n ? '미가입' : p.scale ? n.toLocaleString('ko-KR') + '만원' : payOf(p, n)[0][1];
         input.setAttribute('aria-valuetext', text);
         press(row.querySelector('.ticks'), at);
         count(row.querySelector('.amount'), text);
-        count(row.querySelector('.gives'), build(data, sel.map(function (n, k) { return k === i ? n || (data.parts[i].scale ? data.parts[i].top : 1) : 0; })).pays.map(function (x) { return x[0] + (sel[i] ? ' ' + x[1] : ''); }).join(', '));
-        count(row.querySelector('strong'), sel[i] ? won(partPrice(i)) : '0원');
+        count(row.querySelector('.gives'), p.scale ? payOf(p, n || p.top).map(function (x) { return x[0] + (n ? ' ' + x[1] : ''); }).join(', ') : p.pays[0][1]);
+        count(row.querySelector('strong'), n ? won(partPrice(i)) : '0원');
       });
       press($('cmp-kinds'), KINDS.indexOf(picked));
       KINDS.forEach(function (kind) { node[kind].row.className = kind === picked ? 'on' : ''; });
-      var scaled = data.parts.some(function (p, i) { return p.scale && sel[i] && sel[i] !== p.top; });
+      var scaled = data.parts.some(function (p, i) { return sel[p.name] && sel[p.name] !== (p.scale ? p.top : 1); });
+      var group = $('cmp-mix').querySelector('.group strong');
+      if (group) count(group, won(data.parts.reduce(function (sum, p, i) { return sum + (p.group ? partPrice(i) : 0); }, 0)));
       $('cmp-kind').textContent = NAMES[picked] + (scaled ? ' 예상 보험료 (고른 금액에 비례해 계산)' : ' 예시 보험료');
       $('cmp-live').firstChild.textContent = NAMES[picked];
       $('cmp-age').setAttribute('aria-valuetext', now + '세');
@@ -1137,7 +1168,7 @@
       moveTo(target());
     }
     // 담보 하나의 한 달 보험료
-    function partPrice(i) { var p = data.parts[i]; return !sel[i] ? 0 : Math.round(p[picked][0] * (p.scale ? sel[i] / p.top : 1)); }
+    function partPrice(i) { var p = data.parts[i]; return Math.round(p[picked][0] * (sel[p.name] || 0) / (p.scale ? p.top : 1)); }
     // 항상 들어 있는 기본 담보의 한 달 보험료: 합계에서 고른 담보를 뺀 나머지
     function basicPrice() { return data.parts.reduce(function (left, p, i) { return left - partPrice(i); }, chosen()[picked][0][2]); }
     function frames() {
@@ -1277,21 +1308,28 @@
       $('cmp-go').textContent = group.data ? '이 담보로 상담 요청' : who + group.label + ' 보험료 문의하기';
       if (!group.data) { $('cmp-who').textContent = who + group.label + ' 예시 보험료는 준비하고 있습니다. 아래 버튼을 누르시면 직접 계산해서 알려 드립니다.'; return; }
       data = group.data;
-      if (!data.parts.some(function (p, k) { return sel[k]; })) sel[0] = LEVELS[1]; // 고른 담보가 이 상품에 없을 때
+      if (!data.parts.some(function (p) { return sel[p.name]; })) sel[data.parts[0].name] = steps(data.parts[0])[1]; // 고른 담보가 이 상품에 없을 때
       made = null;
       $('save-lead').textContent = data.lead || SAVE_LEAD;
       $('save-sub').textContent = data.sub || SAVE_SUB;
       setTop();
       $('cmp-mix').textContent = '';
       data.parts.forEach(function (p, i) {
-        var row = el('div', '', 'row'), what = el('div', '', 'what'), price = el('em', '한 달 '), control = el('div', ''), input = document.createElement('input'), ticks = el('div', '', 'ticks');
+        var row = el('div', '', p.group ? 'row sub' : 'row'), what = el('div', '', 'what'), price = el('em', '한 달 '), control = el('div', ''), input = document.createElement('input'), ticks = el('div', '', 'ticks');
+        if (p.group && (!i || !data.parts[i - 1].group)) {
+          var head = el('div', '', 'group'), sum = el('em', '한 달 ');
+          sum.append(el('strong', ''));
+          head.innerHTML = ICONS[p.group];
+          head.append(el('b', p.group), sum, el('span', '필요한 담보만 골라 더해 보세요.'));
+          $('cmp-mix').append(head);
+        }
         price.append(el('strong', ''));
         what.innerHTML = ICONS[p.name] || '';
         what.append(el('b', p.scale ? p.name + ' 진단비' : p.name), el('span', '', 'gives'), price);
-        input.type = 'range'; input.className = 'drag'; input.min = 0; input.max = p.scale ? LEVELS.length - 1 : 1;
+        input.type = 'range'; input.className = 'drag'; input.min = 0; input.max = steps(p).length - 1;
         input.setAttribute('aria-label', p.name + ' 금액');
         slider(input, function () { return stepOf(i); }, function (n) { setAmount(i, Math.max(0, Math.min(Number(input.max), Math.round(n)))); }, 1);
-        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : ['미가입', '가입'], function (n) { setAmount(i, n); settle(input, stepOf(i)); });
+        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : TIMES.map(function (n) { var pay = p.pays[0]; return !n ? '미가입' : pay[2] < pay[3] ? (n === 1 ? '기본' : n + '배') : (pay[3] * n).toLocaleString('ko-KR') + '만'; }), function (n) { setAmount(i, n); settle(input, stepOf(i)); });
         control.append(el('span', '', 'amount'), input, ticks);
         row.append(what, control);
         $('cmp-mix').append(row);

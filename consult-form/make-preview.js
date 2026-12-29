@@ -60,15 +60,18 @@ function compareData(data, base = data.rates[0]) {
   const show = ({ title, pays, fixed, renewal }) => ({ title, pays, fixed, renewal });
   const stages = plan.map((stage, i) => ({ short: stage.short, ...show(design(plan.slice(0, i + 1))) }));
   // 계산기에서 담보마다 금액을 바꿀 수 있게, 기본 담보와 담보별 보험료를 끝자리를 자르기 전 금액으로 나눠 담는다.
-  // 진단비(scale)는 제안서 가입금액(top)에 비례해 계산한다. 비례한다는 것은 가정이다. 이 상품의 다른 금액 제안서로는 아직 확인하지 못했고, 화면에 예상 금액이라고 표시한다.
+  // 다른 금액은 제안서 가입금액(진단비는 top)에 비례해 계산한다. 비례한다는 것은 가정이다. 이 상품의 다른 금액 제안서로는 아직 확인하지 못했고, 화면에 예상 금액이라고 표시한다.
   const spans = { fixed: stages.at(-1).fixed.map((x) => x.slice(0, 2)), renewal: stages.at(-1).renewal.map((x) => x.slice(0, 2)) };
   const raw = (one) => Object.fromEntries(['fixed', 'renewal'].map((kind) => [kind, spans[kind].map(([a]) => one.v[kind].at(a).before)]));
   const base1 = raw(design([]));
-  const parts = plan.map((stage) => {
+  // 수술비는 담보마다 따로 고를 수 있게 한 줄씩 나눈다. 금액은 제안서 가입금액의 1~3배로 고른다.
+  const surgery = (stage) => byId.get(stage.pays[0][2][0]).group === '수술비';
+  const items = plan.flatMap((stage) => surgery(stage) ? stage.pays.map((p) => ({ short: p[0].replace('수술', '수술비'), group: '수술비', pays: [p] })) : [stage]);
+  const parts = items.map((stage) => {
     const one = design([stage]), all = raw(one);
     const less = (kind) => all[kind].map((n, i) => n - base1[kind][i]);
     return {
-      name: stage.short.replace('+', ''), scale: one.diagnosis > 0, top: one.diagnosis || 1, fixed: less('fixed'), renewal: less('renewal'),
+      name: stage.short.replace('+', ''), group: stage.group, scale: one.diagnosis > 0, top: one.diagnosis || 1, fixed: less('fixed'), renewal: less('renewal'),
       pays: stage.pays.map(([name, when, ids]) => { const n = ids.map(amountOf); return [name, when, Math.min(...n), Math.max(...n)]; }),
     };
   });
@@ -79,7 +82,7 @@ function compareData(data, base = data.rates[0]) {
   return {
     age: d.age, end: d.maturity, start: 2, ages,
     who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. ${who || '보장을 바꾸면 금액이 바뀝니다.'}`,
-    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${last}세까지입니다.${last > d.maturity ? ` 둘 다 보장되는 ${d.maturity}세까지만 비교했습니다.` : ''} 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, ${basic ? '기본 계약은' : '상해 기본 담보는'} 항상 들어 있습니다. 진단비 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
+    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${last}세까지입니다.${last > d.maturity ? ` 둘 다 보장되는 ${d.maturity}세까지만 비교했습니다.` : ''} 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, ${basic ? '기본 계약은' : '상해 기본 담보는'} 항상 들어 있습니다. 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
     limit,
     basic, lead, sub, unit: data.product.total_round_unit || 1,
     stages, spans, base: base1, parts,
