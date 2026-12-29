@@ -90,3 +90,9 @@ test('만기가 다른 상품은 둘 다 보장되는 나이까지만 견주고,
   assert.deepEqual([d.basic.fixed, d.lead, d.who], ['사망', '차이가 작습니다.', '50세 여성 예시입니다. 간편심사 보험입니다.']);
   assert.doesNotMatch(compareData(data).note, /둘 다 보장되는/);
 });
+test('넣거나 빼기만 하는 진단비(once)는 비례 계산하지 않고, 함께 들어가는 담보가 없으면 안내에서 뺀다', () => {
+  const one = { ...data, product: { ...data.product, linked: [], compare: { limit: '', note: '', stages: [{ short: '암', pays: [['암 진단', '최초 1회', ['cancer']]] }, { short: '+유사암 진단비', once: true, pays: [['유사암 진단', '최초 1회', ['minor_cancer']]] }] } } };
+  const d = compareData(one);
+  assert.deepEqual(d.parts.map((p) => [p.name, p.scale, p.once]), [['암', true, 0], ['유사암 진단비', false, 1000]]);
+  assert.doesNotMatch(d.note, /함께 들어가고/);
+});

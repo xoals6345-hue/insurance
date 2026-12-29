@@ -67,11 +67,12 @@ function compareData(data, base = data.rates[0]) {
   // 수술비는 담보마다 따로 고를 수 있게 한 줄씩 나눈다. 금액은 제안서 가입금액의 1~3배로 고른다.
   const surgery = (stage) => byId.get(stage.pays[0][2][0]).group === '수술비';
   const items = plan.flatMap((stage) => surgery(stage) ? stage.pays.map((p) => ({ short: p[0].replace('수술', '수술비'), group: '수술비', pays: [p] })) : [stage]);
+  // once는 제안서 금액 그대로 넣거나 빼기만 하는 진단비다.
   const parts = items.map((stage) => {
     const one = design([stage]), all = raw(one);
     const less = (kind) => all[kind].map((n, i) => n - base1[kind][i]);
     return {
-      name: stage.short.replace('+', ''), group: stage.group, scale: one.diagnosis > 0, top: one.diagnosis || 1, fixed: less('fixed'), renewal: less('renewal'),
+      name: stage.short.replace('+', ''), group: stage.group, once: stage.once ? one.diagnosis : 0, scale: one.diagnosis > 0 && !stage.once, top: one.diagnosis || 1, fixed: less('fixed'), renewal: less('renewal'),
       pays: stage.pays.map(([name, when, ids]) => { const n = ids.map(amountOf); return [name, when, Math.min(...n), Math.max(...n)]; }),
     };
   });
@@ -82,7 +83,7 @@ function compareData(data, base = data.rates[0]) {
   return {
     age: d.age, end: d.maturity, start: 2, ages,
     who: `${d.age}세 ${d.sex === '여' ? '여성' : '남성'} 예시입니다. ${who || '보장을 바꾸면 금액이 바뀝니다.'}`,
-    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${last}세까지입니다.${last > d.maturity ? ` 둘 다 보장되는 ${d.maturity}세까지만 비교했습니다.` : ''} 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} 암을 고르면 ${extra.join(', ')}가 함께 들어가고, ${basic ? '기본 계약은' : '상해 기본 담보는'} 항상 들어 있습니다. 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
+    note: `보험사 한 곳의 가입제안서(${data.base_month.replace('-', '년 ')}월) 예시이며 실제 보험료는 나이·성별·건강·상품에 따라 다릅니다. 비갱신형은 ${d.payYears}년 납입 ${d.maturity}세 만기, 갱신형은 ${cycle}년마다 갱신해 최대 ${last}세까지입니다.${last > d.maturity ? ` 둘 다 보장되는 ${d.maturity}세까지만 비교했습니다.` : ''} 갱신 뒤 금액은 제안서의 예상 금액이라 실제와 다를 수 있습니다. ${note} ${extra.length ? `암을 고르면 ${extra.join(', ')}가 함께 들어가고, ` : ''}${basic ? '기본 계약은' : '상해 기본 담보는'} 항상 들어 있습니다. 금액을 바꾸면 제안서 보험료를 가입금액에 비례해 계산하므로 실제 제안서와 조금 다를 수 있고, 가입할 수 있는 금액은 건강 상태와 보험사 기준에 따라 줄어들 수 있습니다.`,
     limit,
     basic, lead, sub, unit: data.product.total_round_unit || 1,
     stages, spans, base: base1, parts,

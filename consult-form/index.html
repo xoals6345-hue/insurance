@@ -936,7 +936,7 @@
       var out = { pays: [] }, sum = 0, rate = d.parts.map(function (p) { return (picks[p.name] || 0) / (p.scale ? p.top : 1); });
       d.parts.forEach(function (p, i) {
         if (!rate[i]) return;
-        if (p.scale) sum += picks[p.name];
+        sum += p.scale ? picks[p.name] : p.once;
         p.pays.forEach(function (x) { out.pays.push([x[0], (x[2] < x[3] ? (x[2] * rate[i]).toLocaleString('ko-KR') + '만~' : '') + (x[3] * rate[i]).toLocaleString('ko-KR') + '만원', x[1]]); });
       });
       out.title = [sum && '진단비 ' + sum.toLocaleString('ko-KR') + '만원', d.parts.some(function (p, i) { return p.group && rate[i]; }) && '수술비'].filter(Boolean).join(' + ');
@@ -1133,7 +1133,7 @@
       pace = 1300; rescale(); draw(); pace = 420;
       if (navigator.vibrate) navigator.vibrate(8);
     }
-    function steps(p) { return p.scale ? LEVELS : TIMES; }
+    function steps(p) { return p.scale ? LEVELS : p.once ? [0, 1] : TIMES; }
     function stepOf(i) { var p = data.parts[i]; return steps(p).indexOf(sel[p.name] || 0); }
     // 담보 하나만 골랐을 때 받는 보험금 [이름, 금액, 조건]
     function payOf(p, n) { var one = {}; one[p.name] = n; return build(data, one).pays; }
@@ -1253,6 +1253,8 @@
     function drawSave() {
       var g = chosen(), end = termEnd(), gap = month('fixed', data.age) - month('renewal', data.age), v = saving(g, rate), pot = v.by[end];
       var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, RATES[RATES.length - 1]).by[end], 1));
+      var until = saving(g, 0).out; // 75세에서 3년 넘게 벗어나면 "75세 전후"라고 하지 않고 계산된 나이를 씁니다
+      $('save-lead').textContent = data.lead || (until !== null && Math.abs(until - 75) > 3 ? SAVE_LEAD.replace('75세', until + '세') : SAVE_LEAD);
       press($('save-rates'), RATES.indexOf(rate));
       count($('save-pot'), man(pot));
       $('save-how').textContent = '갱신형을 고르고 매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
@@ -1308,9 +1310,9 @@
       $('cmp-go').textContent = group.data ? '이 담보로 상담 요청' : who + group.label + ' 보험료 문의하기';
       if (!group.data) { $('cmp-who').textContent = who + group.label + ' 예시 보험료는 준비하고 있습니다. 아래 버튼을 누르시면 직접 계산해서 알려 드립니다.'; return; }
       data = group.data;
+      data.parts.forEach(function (p) { if (p.once && sel[p.name] === undefined) sel[p.name] = 1; }); // 유사암은 처음부터 넣어 둡니다
       if (!data.parts.some(function (p) { return sel[p.name]; })) sel[data.parts[0].name] = steps(data.parts[0])[1]; // 고른 담보가 이 상품에 없을 때
       made = null;
-      $('save-lead').textContent = data.lead || SAVE_LEAD;
       $('save-sub').textContent = data.sub || SAVE_SUB;
       setTop();
       $('cmp-mix').textContent = '';
@@ -1324,12 +1326,12 @@
           $('cmp-mix').append(head);
         }
         price.append(el('strong', ''));
-        what.innerHTML = ICONS[p.name] || '';
+        what.innerHTML = ICONS[p.once ? '암' : p.name] || '';
         what.append(el('b', p.scale ? p.name + ' 진단비' : p.name), el('span', '', 'gives'), price);
         input.type = 'range'; input.className = 'drag'; input.min = 0; input.max = steps(p).length - 1;
         input.setAttribute('aria-label', p.name + ' 금액');
         slider(input, function () { return stepOf(i); }, function (n) { setAmount(i, Math.max(0, Math.min(Number(input.max), Math.round(n)))); }, 1);
-        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : TIMES.map(function (n) { var pay = p.pays[0]; return !n ? '미가입' : pay[2] < pay[3] ? (n === 1 ? '기본' : n + '배') : (pay[3] * n).toLocaleString('ko-KR') + '만'; }), function (n) { setAmount(i, n); settle(input, stepOf(i)); });
+        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : steps(p).map(function (n) { var pay = p.pays[0]; return !n ? '미가입' : pay[2] < pay[3] ? (n === 1 ? '기본' : n + '배') : (pay[3] * n).toLocaleString('ko-KR') + '만'; }), function (n) { setAmount(i, n); settle(input, stepOf(i)); });
         control.append(el('span', '', 'amount'), input, ticks);
         row.append(what, control);
         $('cmp-mix').append(row);
