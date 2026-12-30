@@ -1,0 +1,40 @@
+{
+  "product_id": "TEST",
+  "min_premium": null,
+  "min_premium_applies": "first",
+  "discounts": [],
+  "pay_years": [
+    20,
+    25,
+    30
+  ],
+  "maturities": [
+    80,
+    90,
+    100
+  ],
+  "linked": [
+    {
+      "target": "minor_cancer",
+      "source": "cancer",
+      "ratio": 0.2,
+      "when_renewal": {
+        "type": "갱신",
+        "cycle": "same"
+      }
+    }
+  ],
+  "maturity_overrides": [
+    {
+      "coverage": "disease_disability",
+      "contract": 90,
+      "use": 80
+    }
+  ],
+  "mixed_renewal": [
+    "cerebrovascular",
+    "ischemic"
+  ],
+  "test_only": true,
+  "band": "시험용 가짜 숫자 (고객에게 보내지 마세요)"
+}

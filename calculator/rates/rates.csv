@@ -1,0 +1,12 @@
+product_id,base_month,sex,insurance_age,pay_years,coverage_id,coverage_maturity,amount_manwon,monthly_premium,source_file
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,cancer,100,5000,95300,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,minor_cancer,100,1000,6770,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,cerebrovascular,100,2000,43360,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,ischemic,100,2000,13780,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,disease_surgery,100,20,6070,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,injury_surgery,100,100,6960,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,cerebrovascular_surgery,100,1000,5190,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,ischemic_surgery,100,1000,4720,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,cancer_disability,100,10000,194700,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,injury_death,100,100,40,메리츠_50여_비갱신_20261228.pdf
+MERITZ-ALPHAPLUS-2610,2026-12,여,50,20,injury_disability80,100,100,9,메리츠_50여_비갱신_20261228.pdf

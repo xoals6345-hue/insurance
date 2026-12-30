@@ -1,0 +1,28 @@
+{
+  "product_id": "MERITZ-ALPHAPLUS-2610",
+  "min_premium": null,
+  "min_premium_applies": "first",
+  "discounts": [],
+  "pay_years": [
+    20
+  ],
+  "maturities": [
+    100
+  ],
+  "linked": [
+    {
+      "target": "minor_cancer",
+      "source": "cancer",
+      "ratio": 0.2,
+      "when_renewal": {
+        "type": "갱신",
+        "cycle": "same"
+      }
+    }
+  ],
+  "maturity_overrides": [],
+  "mixed_renewal": [],
+  "total_round_unit": 10,
+  "band": "심의 전 확인용 (고객에게 보내지 마세요)",
+  "note": "제안서의 유사암 진단 보험료 납입지원은 전체 보험료에 따라 금액이 달라져 여기에는 넣지 않았습니다."
+}

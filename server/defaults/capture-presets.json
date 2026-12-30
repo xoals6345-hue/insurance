@@ -1,0 +1,52 @@
+[
+  {
+    "id": "coverage-table",
+    "category": "보장분석표",
+    "name": "보장분석표(전) 전체 (인쇄영역)",
+    "sheet": "보장분석표(전)",
+    "range": "print",
+    "scale": 2,
+    "filePath": "",
+    "note": "기존 54행 양식의 \"1. 보장분석표(전)\" 시트. 인쇄 영역(B2:AG54 등)을 그대로 찍습니다. 가입 회사가 많으면 가로로 길어집니다."
+  },
+  {
+    "id": "coverage-summary",
+    "category": "보장분석표",
+    "name": "보장분석표(전) 합산만 (B2:D54) — 카톡용",
+    "sheet": "보장분석표(전)",
+    "range": "B2:D54",
+    "scale": 2,
+    "filePath": "",
+    "note": "담보명과 \"고객 보장합산\" 열만. 휴대폰에서 보기 좋습니다."
+  },
+  {
+    "id": "coverage-after",
+    "category": "보장분석표",
+    "name": "보장분석표(후) (인쇄영역)",
+    "sheet": "보장분석표(후)",
+    "range": "print",
+    "scale": 2,
+    "filePath": "",
+    "note": "리모델링 후 보장. 비어 있는 합계 수식도 계산해서 보여 줍니다."
+  },
+  {
+    "id": "proposal-compare",
+    "category": "가입제안 비교",
+    "name": "제안서 비교표 (인쇄영역)",
+    "sheet": "first",
+    "range": "print",
+    "scale": 2,
+    "filePath": "",
+    "note": "엑셀에 인쇄 영역이 지정돼 있으면 그 범위, 없으면 사용된 전체 범위"
+  },
+  {
+    "id": "claim-status",
+    "category": "청구 진행",
+    "name": "청구 진행 현황 (A1:F30)",
+    "sheet": "first",
+    "range": "A1:F30",
+    "scale": 2,
+    "filePath": "",
+    "note": ""
+  }
+]
