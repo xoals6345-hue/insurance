@@ -559,13 +559,14 @@
       <p class="cmp-but" id="save-how"></p>
       <p class="cmp-gap" id="save-until" aria-live="polite"></p>
       <p class="cmp-but" id="save-after"></p>
-      <p class="save-rate" id="rate-title">이자를 이렇게 가정하면</p>
+      <p class="save-rate" id="rate-title">차액을 은행에 넣으면</p>
       <div class="stops" id="save-rates" role="group" aria-labelledby="rate-title"></div>
+      <p class="hint" id="save-bank"></p>
     </div>
     <div class="save-pic">
       <h3>나이별로 통장에 남는 돈</h3>
       <div class="pot" id="save-bars"></div>
-      <p class="hint">매달 두 보험료의 차액을 빠짐없이 모으고, 비갱신형 납입이 끝난 뒤에는 그 돈으로 갱신형 보험료를 낸다고 본 계산입니다. 모으지 않고 쓰면 남는 돈은 없습니다. 이자는 설명을 위한 가정이고 약속된 수익이 아니며 세금과 수수료는 빼지 않았습니다. 갱신 뒤 보험료도 예상 금액이라 실제와 다를 수 있습니다.</p>
+      <p class="hint">매달 두 보험료의 차액을 빠짐없이 모으고, 비갱신형 납입이 끝난 뒤에는 그 돈으로 갱신형 보험료를 낸다고 본 계산입니다. 모으지 않고 쓰면 남는 돈은 없습니다. 그해 차액은 1년 적금에, 모은 돈은 1년 예금에 넣고 만기마다 이자소득세 15.4%를 뗀다고 보았습니다. 지금 금리가 계속된다고 본 계산이며, 실제로는 은행과 가입 시기에 따라 다릅니다. 갱신 뒤 보험료도 예상 금액이라 실제와 다를 수 있습니다.</p>
     </div>
   </div>
   <div class="card" id="plan-dollar" hidden>
@@ -574,14 +575,13 @@
       <p class="cmp-but" id="dol-how"></p>
       <p class="save-rate" id="dol-year-title">몇 년 뒤에 찾을까요?</p>
       <div class="stops" id="dol-years" role="group" aria-labelledby="dol-year-title"></div>
-      <p class="save-rate" id="dol-rate-title">적금·예금 이자를 이렇게 가정하면</p>
-      <div class="stops" id="dol-rates" role="group" aria-labelledby="dol-rate-title"></div>
       <p class="save-rate" id="dol-fx-title">달러 환율이 이렇게 바뀌면</p>
       <div class="stops" id="dol-fx" role="group" aria-labelledby="dol-fx-title"></div>
     </div>
     <div class="save-pic">
       <h3 id="dol-title"></h3>
       <div class="ways" id="dol-ways"></div>
+      <p class="hint" id="dol-bank"></p>
       <p class="cmp-gap" id="dol-say" aria-live="polite"></p>
       <p class="cmp-but"><b id="dol-split"></b></p>
       <p class="cmp-but" id="dol-like"></p>
@@ -1286,27 +1286,30 @@
     // 나이별 그림: 같은 상품끼리만 막대로 견줍니다. 상품이 다르면 보장 조건이 달라 막대를 그리지 않습니다.
     var bars = [];
     // 차액 모으기: 매달 비갱신형과 갱신형의 차액을 넣고, 차액이 마이너스가 되면 그만큼 꺼내 씁니다. 다 쓰면 그 뒤로 직접 내는 돈을 셉니다.
-    var rate = 0, RATES = [0, 2, 4], SAVE_LEAD = $('save-lead').textContent, SAVE_SUB = $('save-sub').textContent; // 상품마다 다른 문구는 자료에 적습니다
-    function saving(g, yearly) {
+    var rate = 0, SAVE_LEAD = $('save-lead').textContent, SAVE_SUB = $('save-sub').textContent; // 상품마다 다른 문구는 자료에 적습니다
+    // 은행이 그 달에 새로 판 상품의 실제 평균 금리(한국은행 발표). 달마다 바뀌므로 when과 함께 고칩니다.
+    var TAX = .154, BANK = { when: '2026년 11월', saving: 3.64, deposit: 3.79 };
+    var after = function (yearly) { return yearly / 100 * (1 - TAX); };
+    // 그해 차액은 1년 적금에, 이미 모은 돈은 1년 예금에 넣고 만기마다 세금을 뗍니다. 돈을 꺼내 쓰는 해에는 그해 쓸 돈을 먼저 빼 둡니다.
+    function saving(g, banking) {
       var at = function (parts, a) { var hit = parts.filter(function (p) { return a >= p[0] && a < p[1]; })[0]; return hit ? hit[2] : 0; };
-      var grow = Math.pow(1 + yearly / 100, 1 / 12), pot = 0, out = null, more = 0, by = {};
+      var put = banking ? after(BANK.saving) : 0, keep = banking ? after(BANK.deposit) : 0, pot = 0, out = null, more = 0, by = {};
       for (var a = data.age; a < data.end; a++) {
         by[a] = pot;
-        for (var k = 0; k < 12; k++) {
-          pot += at(g.fixed, a) - at(g.renewal, a);
-          if (pot < 0) { more -= pot; pot = 0; if (out === null) out = a; }
-          pot *= grow;
-        }
+        var gap = at(g.fixed, a) - at(g.renewal, a);
+        if (gap < 0) { pot += gap * 12; gap = 0; }
+        if (pot < 0) { more -= pot; pot = 0; if (out === null) out = a; }
+        pot = pot * (1 + keep) + gap * (12 + 6.5 * put);
       }
       by[data.end] = pot;
       return { by: by, out: out, more: more };
     }
     function drawSave() {
       var g = chosen(), end = termEnd(), gap = month('fixed', data.age) - month('renewal', data.age), v = saving(g, rate), pot = v.by[end];
-      var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, RATES[RATES.length - 1]).by[end], 1));
-      var until = saving(g, 0).out; // 75세에서 3년 넘게 벗어나면 "75세 전후"라고 하지 않고 계산된 나이를 씁니다
-      $('save-lead').textContent = data.lead || (until !== null && Math.abs(until - 75) > 3 ? SAVE_LEAD.replace('75세', until + '세') : SAVE_LEAD);
-      press($('save-rates'), RATES.indexOf(rate));
+      var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, 1).by[end], 1));
+      var until = v.out; // 75세에서 3년 넘게 벗어나면 "75세 전후"라고 하지 않고 계산된 나이를 씁니다
+      $('save-lead').textContent = data.lead || (until === null ? '차액을 빠짐없이 모으면 ' + data.end + '세까지 갱신형 보험료를 낼 수 있습니다.' : Math.abs(until - 75) > 3 ? SAVE_LEAD.replace('75세', until + '세') : SAVE_LEAD);
+      press($('save-rates'), rate);
       count($('save-pot'), man(pot));
       $('save-how').textContent = '갱신형을 고르고 매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
       $('save-until').textContent = v.out === null ? '갱신형 보험료를 ' + data.end + '세까지 내고도 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈으로 갱신형 보험료를 ' + v.out + '세까지 낼 수 있습니다.';
@@ -1321,29 +1324,29 @@
       });
     }
     // 같은 차액을 적금과 달러 종신에 넣었을 때. 환급률은 제안서 표에 있는 햇수만 쓰고, 적금은 은행에 실제로 있는 1년짜리로 계산합니다.
-    var DOLLAR = JSON.parse($('dollar-data').textContent), TAX = .154, dolYear = 2, dolRate = 0, dolFx = 1, DOL_RATES = [2, 4];
+    var DOLLAR = JSON.parse($('dollar-data').textContent), dolYear = 2, dolFx = 1;
     // 환율 가정. drop은 찾을 때 한 번에 내린 비율, speed는 해마다 오르는 비율(과거 기록에서 계산)입니다.
     var FX = !DOLLAR ? [] : [{ name: '20% 하락', say: '환율 20% 하락', drop: .2, speed: 0 }, { name: '그대로', say: '', drop: 0, speed: 0 }].concat(DOLLAR.fx.past.map(function (p) {
       var speed = Math.pow(DOLLAR.fx.now[1] / p[2], 1 / p[0]) - 1;
       return { name: '지난 ' + p[0] + '년 속도', say: '환율 해마다 ' + (speed * 100).toFixed(1) + '% ' + (speed < 0 ? '하락' : '상승'), drop: 0, speed: speed };
     }));
     // 적금은 1년짜리를 해마다 새로 들고, 만기 때마다 단리 이자에서 세금을 뗍니다. again이면 만기 돈을 다시 1년 예금에 넣습니다.
-    function banked(gap, years, end, yearly, again) {
-      var net = yearly / 100 * (1 - TAX), sum = 0;
-      for (var y = 1; y <= end; y++) sum += (again ? sum * net : 0) + (y <= years ? gap * (12 + 6.5 * net) : 0); // 첫 달 돈은 12개월, 마지막 달 돈은 1개월 이자라 평균 6.5개월
+    function banked(gap, years, end, again, same) {
+      var put = after(same || BANK.saving), keep = again ? after(same || BANK.deposit) : 0, sum = 0;
+      for (var y = 1; y <= end; y++) sum += sum * keep + (y <= years ? gap * (12 + 6.5 * put) : 0); // 첫 달 돈은 12개월, 마지막 달 돈은 1개월 이자라 평균 6.5개월
       return sum;
     }
     function drawDollar() {
       var gap = month('fixed', data.age) - month('renewal', data.age);
       $('plan-dollar').hidden = $('plan-save').hidden || !DOLLAR || gap <= 0;
       if ($('plan-dollar').hidden) return;
-      var year = DOLLAR.rates[dolYear][0], back = DOLLAR.rates[dolYear][1], years = Math.min(year, DOLLAR.pay), months = years * 12, paidIn = gap * months, yearly = DOL_RATES[dolRate];
+      var year = DOLLAR.rates[dolYear][0], back = DOLLAR.rates[dolYear][1], years = Math.min(year, DOLLAR.pay), months = years * 12, paidIn = gap * months;
       var fx = FX[dolFx], flat = paidIn * back / 100, bought = 0;
       for (var k = 0; k < months; k++) bought += gap / Math.pow(1 + fx.speed, k / 12); // 환율이 오르면 같은 원화로 사는 달러도 줄어듭니다
       var dollar = bought * back / 100 * Math.pow(1 + fx.speed, year) * (1 - fx.drop);
-      var rows = [['paid', '낸 돈', '', paidIn], ['', '1년 적금만', '만기 돈은 그냥 둠', banked(gap, years, year, yearly)], ['', '1년 적금 + 예금', '만기 돈을 다시 예금', banked(gap, years, year, yearly, true)], ['dollar', '달러 종신', '환급률 ' + back.toFixed(1) + '%' + (fx.say ? ', ' + fx.say : ''), dollar]];
+      var rows = [['paid', '낸 돈', '', paidIn], ['', '1년 적금만', '만기 돈은 그냥 둠', banked(gap, years, year)], ['', '1년 적금 + 예금', '만기 돈도 예금', banked(gap, years, year, true)], ['dollar', '달러 종신', '환급률 ' + back.toFixed(1) + '%' + (fx.say ? ', ' + fx.say : ''), dollar]];
       var high = Math.max.apply(null, rows.map(function (r) { return r[3]; }));
-      press($('dol-years'), dolYear); press($('dol-rates'), dolRate); press($('dol-fx'), dolFx);
+      press($('dol-years'), dolYear); press($('dol-fx'), dolFx);
       $('dol-how').textContent = '매달 차액 ' + won(gap) + '을 ' + DOLLAR.pay + '년 동안 내고 그대로 둔 예상 금액입니다.';
       $('dol-title').textContent = year + '년 뒤 찾는 돈';
       if (!$('dol-ways').children.length) rows.forEach(function (r) { var d = el('div', '', r[0]), p = el('p', ''), name = el('span', r[1] + ' '); name.append(el('small', '')); p.append(name, el('b', '')); d.append(p, el('i', '')); $('dol-ways').append(d); });
@@ -1357,10 +1360,10 @@
       $('dol-say').textContent = '달러 종신은 낸 돈보다 ' + man(Math.abs(more)) + (more < 0 ? ' 적습니다.' : ' 많습니다.');
       var part = function (n) { return (n < 0 ? '-' : '+') + man(Math.abs(n)); };
       $('dol-split').textContent = '환급률로 ' + part(flat - paidIn) + ', 환율 차익 ' + (fx.say ? part(dollar - flat) : '0원');
-      for (var i = 0; i < 40; i++) { var mid = (low + top) / 2; if (banked(gap, years, year, mid, true) < dollar) low = mid; else top = mid; }
+      for (var i = 0; i < 40; i++) { var mid = (low + top) / 2; if (banked(gap, years, year, true, mid) < dollar) low = mid; else top = mid; }
       $('dol-like').textContent = more <= 0 ? '이때 해지하면 손해입니다.' : '적금과 예금으로 이만큼 모으려면 이자가 해마다 연 ' + low.toFixed(1) + '%쯤이어야 합니다.' + (year < 10 ? ' 10년이 안 되면 이익에 세금이 붙습니다.' : '');
       $('dol-early').textContent = '보험료를 내는 ' + DOLLAR.pay + '년 안에 해지하면 많아야 낸 돈의 ' + DOLLAR.before + '%만 돌려받습니다.';
-      $('dol-note').textContent = '보험사 한 곳의 달러 종신 제안서(' + DOLLAR.base + ', ' + DOLLAR.who + ', ' + DOLLAR.pay + '년 납입)의 환급률을 차액에 곱한 예상 금액입니다. 환급률은 나이·성별·상품에 따라 다르고, 실제로 가입할 수 있는 최소 금액이 있습니다. ' + DOLLAR.pay + '년과 10년은 그 해가 지난 다음 날 기준입니다. ' + DOLLAR.pay + '년 뒤에 생기는 차액은 넣지 않았고, 이 돈을 찾지 않으면 갱신 뒤 오른 보험료는 따로 내야 합니다. 적금은 1년짜리를 ' + DOLLAR.pay + '년 동안(그 전에 찾으면 찾을 때까지) 해마다 새로 들고, 만기마다 이자에서 이자소득세 15.4%를 뗀다고 보았습니다. 이자율은 설명을 위한 가정이며 실제로는 새로 들 때마다 바뀝니다.';
+      $('dol-note').textContent = '보험사 한 곳의 달러 종신 제안서(' + DOLLAR.base + ', ' + DOLLAR.who + ', ' + DOLLAR.pay + '년 납입)의 환급률을 차액에 곱한 예상 금액입니다. 환급률은 나이·성별·상품에 따라 다르고, 실제로 가입할 수 있는 최소 금액이 있습니다. ' + DOLLAR.pay + '년과 10년은 그 해가 지난 다음 날 기준입니다. ' + DOLLAR.pay + '년 뒤에 생기는 차액은 넣지 않았고, 이 돈을 찾지 않으면 갱신 뒤 오른 보험료는 따로 내야 합니다. 적금은 1년짜리를 ' + DOLLAR.pay + '년 동안(그 전에 찾으면 찾을 때까지) 해마다 새로 들고, 만기마다 이자에서 이자소득세 15.4%를 뗀다고 보았습니다. 지금 금리가 계속된다고 본 계산이며, 실제로는 은행과 가입 시기에 따라 다릅니다.';
     }
     function drawAges() {
       var most = 0;
@@ -1449,10 +1452,10 @@
       sex = SEXES[n][0]; ageTabs(); open(at);
     });
     ageTabs();
-    buttons($('save-rates'), RATES.map(function (n) { return n ? '연 ' + n + '%' : '이자 없음'; }), function (n) { rate = RATES[n]; drawSave(); });
+    buttons($('save-rates'), ['이자 없음', '은행 적금·예금 금리'], function (n) { rate = n; drawSave(); });
+    $('save-bank').textContent = $('dol-bank').textContent = '은행 금리는 ' + BANK.when + '에 은행들이 새로 판 상품의 실제 평균입니다. 정기적금 연 ' + BANK.saving + '%, 1년 정기예금 연 ' + BANK.deposit + '%. (한국은행 금융기관 가중평균금리, 잠정치)';
     if (DOLLAR) {
       buttons($('dol-years'), DOLLAR.rates.map(function (r) { return r[0] + '년'; }), function (n) { dolYear = n; drawDollar(); });
-      buttons($('dol-rates'), DOL_RATES.map(function (n) { return '연 ' + n + '%'; }), function (n) { dolRate = n; drawDollar(); });
       buttons($('dol-fx'), FX.map(function (x) { return x.name; }), function (n) { dolFx = n; drawDollar(); });
       var fxNow = DOLLAR.fx.now, change = function (old) { var n = (fxNow[1] / old - 1) * 100; return (n < 0 ? '-' : '+') + Math.abs(n).toFixed(1) + '%'; }, money = function (n) { return n.toLocaleString('ko-KR', { minimumFractionDigits: 1 }) + '원'; };
       DOLLAR.fx.past.concat([DOLLAR.fx.recent]).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (p) {
