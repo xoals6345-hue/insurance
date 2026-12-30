@@ -1514,7 +1514,7 @@
       });
       var today = el('tr', ''); today.append(el('th', fxNow[0]), el('td', money(fxNow[1])), el('td', '')); $('fx-log').append(today);
     }
-    wide.addEventListener('change', draw);
+    wide.addEventListener('change', function () { view = null; draw(); }); // 폭이 바뀔 때는 차오르는 움직임 없이 바로 그립니다
     $('cmp-go').addEventListener('click', function () {
       compare = (sex === '남' ? '남성 ' : '여성 ') + group.label + (group.data ? '(' + data.age + '세 기준) ' + (fitted ? fitted / 10000 + '만원 플랜: ' : '설계: ') + chosen().pays.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ', ' + NAMES[picked] : ' 보험료 문의');
       showChosen();
