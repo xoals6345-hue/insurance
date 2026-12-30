@@ -9,7 +9,7 @@
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  :root { --blue: #2447ff; --sun: #fee500; --ink: #191919; --sub: #5f6368; --soft: #f0f1f3; --line: #dcdee2; --pen: #e0362c; }
+  :root { --blue: #2447ff; --sun: #fee500; --ink: #191919; --sub: #5f6368; --soft: #f0f1f3; --line: #dcdee2; --pen: #e0362c; --renew: #0b8a83; }
   html { scroll-behavior: smooth; }
   body { margin: 0; word-break: keep-all; background: #fff; color: var(--ink); font: 17px/1.6 "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 0 22px; }
@@ -65,7 +65,7 @@
   .paper svg { position: absolute; left: -11px; top: -5px; width: calc(100% + 22px); height: calc(100% + 10px); overflow: visible; fill: none; stroke: var(--pen); stroke-width: 2.4; stroke-linecap: round; }
   .paper em { position: absolute; right: 16px; bottom: 9px; color: var(--pen); font: 400 27px/1 "Nanum Pen Script", cursive; transform: rotate(-2deg); }
   .both p { display: grid; grid-template-columns: 64px 1fr; gap: 3px 8px; align-items: center; margin: 9px 0 0; }
-  .both i { height: 22px; background: var(--ink); } .both .r i { background: var(--pen); } .both strong { grid-column: 2; }
+  .both i { height: 22px; background: var(--ink); } .both .r i { background: var(--renew); } .both strong { grid-column: 2; }
   .note .was { color: var(--sub); } .note .was::before { content: "상담 전 "; font-weight: 700; } .note .now { font-weight: 700; } .note .now::before { content: "상담 후 "; color: var(--blue); }
   .chat:not([hidden]) { display: block; margin: 24px auto 0; padding: 16px; border-radius: 6px; font-weight: 700; text-decoration: none; }
   /* 마지막 문장: 화면에 들어오면 계약, 끝, 시작이 차례로 살아납니다 */
@@ -154,8 +154,8 @@
   #compare .ages-head h3 { margin: 0; }
   .key { display: flex; gap: 14px; margin: 0; font-size: 15px; color: var(--sub); }
   .key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: var(--ink); }
-  .key i.r { background: var(--pen); }
-  /* 설계 화면: 흰 바탕에 선만 씁니다. 비갱신형은 검정, 갱신형은 빨강 */
+  .key i.r { background: var(--renew); }
+  /* 설계 화면: 흰 바탕에 선만 씁니다. 비갱신형은 검정, 갱신형은 청록 */
   body:has(#view-plan:not([hidden])) { --sand: var(--blue); }
   #view-plan { padding-bottom: 40px; }
   .card { margin-bottom: 14px; padding: 20px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
@@ -196,7 +196,7 @@
   .bars .plot span { flex: 0 1 38px; min-width: 0; }
   .bars em { display: block; margin: 0 -6px 3px; font-style: normal; font-weight: 700; font-size: 12.5px; letter-spacing: -.05em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .bars i { display: block; border-radius: 5px 5px 0 0; background: var(--ink); transition: height .5s cubic-bezier(.3, 1.5, .5, 1); }
-  .bars .r i { background: var(--pen); }
+  .bars .r i { background: var(--renew); }
   .bars small { align-self: center; font-size: 13px; line-height: 1.45; color: var(--sub); }
   .bars strong { display: block; margin-top: 8px; }
   #cmp-differ:empty { display: none; }
@@ -240,7 +240,7 @@
   .pot b { display: block; margin: 0 -4px 3px; font-size: 13px; letter-spacing: -.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pot i { display: block; border-radius: 5px 5px 0 0; background: var(--blue); transition: height .5s cubic-bezier(.3, 1.4, .5, 1); }
   .pot span { display: block; padding-top: 5px; border-top: 2px solid var(--ink); font-size: 13px; color: var(--sub); }
-  .pot .out b { color: #e0362c; }
+  .pot .out b { color: var(--sub); }
   .ways div { margin: 0 0 14px; } .ways p { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 5px; font-size: 16px; } .ways p b { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ways small { color: var(--sub); font-size: 14px; }
   .ways i { display: block; height: 15px; min-width: 3px; border-radius: 0 5px 5px 0; background: #8d9299; transition: width .9s cubic-bezier(.3, .9, .4, 1); }
@@ -260,7 +260,7 @@
   .duo div { padding: 5px 0; }
   .duo span { display: flex; justify-content: space-between; font-size: 16px; }
   .duo i { display: block; height: 20px; border-radius: 0 4px 4px 0; }
-  .duo .f i { background: var(--ink); } .duo .r i { background: var(--pen); }
+  .duo .f i { background: var(--ink); } .duo .r i { background: var(--renew); }
   #cmp-go { margin-top: 26px; font-size: 18px; }
   .sample { padding-top: 56px; padding-bottom: 56px; }
   .sheet { border: 2px solid var(--line); border-radius: 6px; padding: 18px; }
@@ -594,8 +594,8 @@
   </div>
   <div class="card" id="plan-save" hidden>
     <div class="save-say">
-      <p class="lead-in"><b id="save-lead">차액을 모으면 75세 전후까지는 갱신형이 유리합니다. 그 뒤까지 길게 보시면 비갱신형입니다.</b><br><span id="save-sub">아래 예시 보험료로 계산했습니다. 차액을 모으지 않으면 달라집니다.</span></p>
-      <h3>갱신형으로 아낀 돈을 모으면</h3>
+      <p class="lead-in"><b id="save-lead">두 보험료의 차액을 모았을 때의 계산입니다.</b><br><span id="save-sub">아래 예시 보험료로 계산했습니다. 차액을 모으지 않으면 달라집니다.</span></p>
+      <h3>차액을 모으면</h3>
       <p class="save-big" id="save-pot"></p>
       <p class="cmp-but" id="save-how"></p>
       <p class="cmp-gap" id="save-until" aria-live="polite"></p>
@@ -612,7 +612,7 @@
   </div>
   <div class="card" id="plan-dollar" hidden>
     <div class="save-say">
-      <h3>아낀 돈을 어디에 모을까요?</h3>
+      <h3>차액을 넣어 두면</h3>
       <p class="cmp-but" id="dol-how"></p>
       <p class="save-rate" id="dol-year-title">몇 년 뒤에 찾을까요?</p>
       <div class="stops" id="dol-years" role="group" aria-labelledby="dol-year-title"></div>
@@ -1006,7 +1006,7 @@
   var CHECKS = {
     '30대': [['안 청구한 병원비가 있는지', '보험금 청구 도움'], ['겹치는 보장 때문에 보험료가 새는지', '보험료 조정'], ['암·뇌·심장 진단비가 있는지', '보장 점검']],
     '40대': [['수술·입원 특약까지 청구했는지', '보험금 청구 도움'], ['뇌·심장 보장이 어디까지인지', '보장 점검'], ['갱신형 보험료가 어떻게 바뀌는지', '보험료 조정']],
-    '50대': [['아직 못 받은 보험금이 있는지', '미청구 보험금 확인'], ['갱신 보험료를 계속 낼 수 있는지', '보험료 조정'], ['간병·치매 대비가 있는지', '보장 점검']],
+    '50대': [['아직 못 받은 보험금이 있는지', '미청구 보험금 확인'], ['앞으로 낼 보험료가 얼마인지', '보험료 조정'], ['간병·치매 대비가 있는지', '보장 점검']],
     '60대 이상': [['아직 못 받은 보험금이 있는지', '미청구 보험금 확인'], ['보장이 몇 세에 끝나는지', '보장 점검'], ['가족이 청구를 도울 수 있게 정리됐는지', '보험금 청구 도움']]
   };
   var age = '';
@@ -1057,7 +1057,7 @@
     var ready = groups.filter(function (g) { return g.data; }).map(function (g) { return g.data; });
     if (!ready.length) return;
     var data = ready[0], group = null;
-    var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#191919', renewal: '#e0362c' };
+    var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#191919', renewal: '#0b8a83' };
     var sel = { '암': 5000, '뇌': 2000, '심장': 2000 }, TIMES = [0, 1, 2, 3], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], sex = '여', now = data.age, W, H, L, R = 14, T = 24, B = 26;
     var wide = window.matchMedia('(min-width: 900px)');
     function fit() { W = wide.matches ? 640 : 360; H = wide.matches ? 420 : 216; L = wide.matches ? 46 : 38; }
@@ -1136,7 +1136,7 @@
     var paid = function (kind, age) { // 그 나이가 되기 전까지 낸 돈
       return chosen()[kind].reduce(function (sum, s) { return sum + Math.max(0, Math.min(age, s[1]) - s[0]) * 12 * s[2]; }, 0);
     };
-    bothWays = { who: data.age + '세 ' + (sex === '남' ? '남성' : '여성'), years: termEnd() - data.age, saved: man(paid('fixed', termEnd()) - paid('renewal', termEnd())), fixed: paid('fixed', termEnd()), renewal: paid('renewal', termEnd()), now: won(month('renewal', data.age)), next: won(month('renewal', termEnd())), text: man };
+    bothWays = { who: data.age + '세 ' + (sex === '남' ? '남성' : '여성'), years: termEnd() - data.age, fixed: paid('fixed', termEnd()), renewal: paid('renewal', termEnd()), now: [won(month('fixed', data.age)), won(month('renewal', data.age))], next: [won(month('fixed', termEnd())), won(month('renewal', termEnd()))], text: man };
     var picked = 'fixed'; // 크게 보여 줄 보험 종류
     var top = 0, tick = 100000; // 월 보험료 그래프의 맨 위 금액과 눈금 간격
     function setTop() {
@@ -1154,10 +1154,6 @@
     }
     // 비갱신형 납입이 끝나는 나이. 이때까지가 첫 번째 비교 기간입니다.
     function termEnd() { var f = data.spans.fixed; return f[f.length - 1][1]; }
-    function crossing() {
-      for (var a = data.age + 1; a <= data.end; a++) if (paid('renewal', a) > paid('fixed', a)) return a;
-      return null;
-    }
     // 화면에 그리는 값은 모두 view 하나에 모으고, 목표값까지 한 번에 움직입니다.
     var KINDS = ['fixed', 'renewal'], node = {}, view = null, numbers = null, frame = 0;
     var spring = function (t) { var c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }; // 살짝 넘쳤다 돌아옴
@@ -1274,12 +1270,11 @@
       [$('cmp-live'), $('cmp-full')].forEach(function (box) { box.style.setProperty('--full', full); });
       set(node.paid.fixed, shape.paidF, count.paidF, most, total); set(node.paid.renewal, shape.paidR, count.paidR, most, total);
     }
+    // 어느 쪽이 낫다는 말은 쓰지 않고 금액만 적습니다.
+    function gapOf(a, b) { return man(Math.abs(a - b)); }
     function sentence() {
-      var gap = paid('renewal', now) - paid('fixed', now), at = crossing();
-      var first = month('fixed', now) - month('renewal', now);
-      if (now === data.age) return '지금은 갱신형이 한 달 ' + won(Math.abs(first)) + (first < 0 ? ' 많습니다.' : ' 적습니다.');
-      if (gap <= 0) return now + '세까지는 갱신형이 ' + man(-gap) + ' 덜 냅니다.';
-      return now + '세까지 갱신형이 ' + man(gap) + ' 더 냅니다.' + (at ? ' ' + at + '세쯤 역전됩니다.' : '');
+      if (now === data.age) return '지금 한 달 보험료 차이는 ' + won(Math.abs(month('fixed', now) - month('renewal', now))) + '입니다.';
+      return now + '세까지 낸 돈의 차이는 ' + gapOf(paid('fixed', now), paid('renewal', now)) + '입니다.';
     }
     function fill(input) { input.style.setProperty('--at', (input.value - input.min) / (input.max - input.min) * 100 + '%'); }
     function press(box, i) { Array.from(box.children).forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); }); }
@@ -1362,7 +1357,7 @@
       KINDS.forEach(function (kind) {
         var b = el('button', NAMES[kind]), price = el('b', ''), row = el('tr', ''), cells = [0, 1, 2].map(function () { return el('td', ''); });
         b.type = 'button';
-        b.append(price, el('small', kind === 'fixed' ? years + '년 내고 끝' : years + '년마다 바뀜'));
+        b.append(price, el('small', kind === 'fixed' ? years + '년 납입' : years + '년마다 갱신'));
         b.addEventListener('click', function () { picked = kind; if (fitted) fitTo(fitted); else draw(); });
         $('cmp-kinds').append(b);
         row.append(el('th', NAMES[kind])); row.append.apply(row, cells);
@@ -1373,15 +1368,11 @@
       node.live = el('b', '');
       $('cmp-live').replaceChildren(el('span', ''), node.live);
     }
-    function gapText(end) {
-      var more = paid('renewal', end) - paid('fixed', end);
-      return '갱신형이 ' + man(Math.abs(more)) + (more > 0 ? ' 더 냅니다.' : ' 덜 냅니다.');
-    }
     function showTotal(stage) {
-      var end = termEnd(), at = crossing();
+      var end = termEnd();
       var years = end - data.age;
-      $('cmp-gap').textContent = years + '년 동안은 ' + gapText(end);
-      $('cmp-but').textContent = years + '년 뒤 비갱신형은 납입이 끝나고 보장만 이어집니다. 갱신형은 그대로 이어 가면 오른 보험료를 내고, 새 보험으로 바꾸면 건강 심사를 다시 받고 그때 나이의 보험료를 냅니다.' + (at ? ' 이어 가면 낸 돈은 ' + at + '세쯤 역전됩니다.' : '') + ' 보험금을 받지 않고 유지했을 때입니다.';
+      $('cmp-gap').textContent = years + '년 동안 내는 돈의 차이는 ' + gapOf(paid('fixed', end), paid('renewal', end)) + '입니다.';
+      $('cmp-but').textContent = '두 보험을 그대로 유지하고 보험금을 받지 않았을 때의 예상 금액입니다. 비갱신형은 ' + years + '년 동안 내고, 갱신형은 ' + years + '년마다 보험료가 바뀝니다.';
       $('cmp-basic').textContent = '항상 들어 있는 ' + (data.basic ? data.basic[picked] : '상해 기본 담보') + ' 월 ' + won(basicPrice()) + '이 보험료에 포함되어 있습니다.';
       var old = {};
       Array.from($('cmp-pays').children).forEach(function (li) { old[li.firstChild.textContent] = li; });
@@ -1419,7 +1410,7 @@
     // 나이별 그림: 같은 상품끼리만 막대로 견줍니다. 상품이 다르면 보장 조건이 달라 막대를 그리지 않습니다.
     var bars = [];
     // 차액 모으기: 매달 비갱신형과 갱신형의 차액을 넣고, 차액이 마이너스가 되면 그만큼 꺼내 씁니다. 다 쓰면 그 뒤로 직접 내는 돈을 셉니다.
-    var rate = 0, SAVE_LEAD = $('save-lead').textContent, SAVE_SUB = $('save-sub').textContent; // 상품마다 다른 문구는 자료에 적습니다
+    var rate = 0, SAVE_SUB = $('save-sub').textContent; // 상품마다 다른 문구는 자료에 적습니다
     // 은행이 그 달에 새로 판 상품의 실제 평균 금리(한국은행 발표). 달마다 바뀌므로 when과 함께 고칩니다.
     var TAX = .154, BANK = { when: '2026년 11월', saving: 3.64, deposit: 3.79 };
     var after = function (yearly) { return yearly / 100 * (1 - TAX); };
@@ -1440,13 +1431,11 @@
     function drawSave() {
       var g = chosen(), end = termEnd(), gap = month('fixed', data.age) - month('renewal', data.age), v = saving(g, rate), pot = v.by[end];
       var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, 1).by[end], 1));
-      var until = v.out; // 75세에서 3년 넘게 벗어나면 "75세 전후"라고 하지 않고 계산된 나이를 씁니다
-      $('save-lead').textContent = data.lead || (until === null ? '차액을 빠짐없이 모으면 ' + data.end + '세까지 갱신형 보험료를 낼 수 있습니다.' : Math.abs(until - 75) > 3 ? SAVE_LEAD.replace('75세', until + '세') : SAVE_LEAD);
       press($('save-rates'), rate);
       count($('save-pot'), man(pot));
-      $('save-how').textContent = '갱신형을 고르고 매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
-      $('save-until').textContent = v.out === null ? '갱신형 보험료를 ' + data.end + '세까지 내고도 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈으로 갱신형 보험료를 ' + v.out + '세까지 낼 수 있습니다.';
-      $('save-after').textContent = v.out === null ? '' : '그 뒤에도 ' + data.end + '세까지 유지하려면 ' + man(v.more) + '을 더 내야 합니다. 더 길게 보시면 비갱신형이 유리합니다.';
+      $('save-how').textContent = '매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
+      $('save-until').textContent = v.out === null ? '이 돈으로 갱신형 보험료를 ' + data.end + '세까지 내면 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈은 갱신형 보험료로 ' + v.out + '세까지 쓸 수 있습니다.';
+      $('save-after').textContent = v.out === null ? '' : '그 뒤 ' + data.end + '세까지 내는 갱신형 보험료는 ' + man(v.more) + '입니다.';
       if ($('save-bars').children.length !== data.ages.length) $('save-bars').replaceChildren.apply($('save-bars'), data.ages.map(function () { var d = el('div', ''); d.append(el('b', ''), el('i', ''), el('span', '')); return d; }));
       data.ages.forEach(function (a, i) {
         var d = $('save-bars').children[i], n = v.by[a], gone = v.out !== null && a > v.out;
@@ -1709,15 +1698,13 @@
     box.lastChild.textContent = '보험사 한 곳의 제안서로 계산한 예상 금액';
     return box;
   }
-  var PRICE_UP = 2; // 물가 가정(%): 한국은행 물가안정목표
   var TALKS = [
     ['보험료가 부담돼요', WORRIES[0][0], ['해지부터 하지는 마세요.', '겹치는 보장이 있는지 먼저 볼게요. 줄일 게 없으면 그대로 두시라고 말씀드려요.'], ['plan', '보험료 직접 계산해 보기']],
     ['뭘 가입했는지 몰라요', WORRIES[1][0], ['그런 분 많으세요.', paper, '무엇이 있고 무엇이 빠졌는지, 이렇게 표시해서 보내 드려요.']],
     ['갱신할 때 오를까 걱정돼요', WORRIES[2][0], bothWays ? [
-      '이 갱신형은 ' + bothWays.years + '년 동안 보험료가 그대로예요. 그동안은 ' + bothWays.saved + ' 덜 내요.', twoWays,
-      bothWays.years + '년 뒤엔 다시 고르시면 돼요. 그때 나온 보험으로 금액을 새로 맞추는 방법도 있어요. 물가가 해마다 ' + PRICE_UP + '%씩 오른다고 보면, 지금 5,000만원은 그때 ' + (Math.round(5000 / Math.pow(1 + PRICE_UP / 100, bothWays.years) / 10) * 10).toLocaleString('ko-KR') + '만원어치쯤이거든요.',
-      '대신 새로 들려면 건강 심사를 다시 받아야 하고, 보험료도 그때 나이로 정해져요. 그대로 이어 가면 한 달 ' + bothWays.now + '이 ' + bothWays.next + '으로 올라요(예상).',
-      '나중에 건강이 걱정되면 ' + bothWays.years + '년 내고 끝나는 비갱신형도 같이 보세요.'] : ['갱신되는 보장과 아닌 보장을 나눠서, 앞으로 낼 돈을 같이 볼게요.'], ['plan', '내 나이로 계산해 보기']],
+'예시로 계산한 금액이에요.', twoWays,
+      '지금 한 달 보험료는 비갱신형 ' + bothWays.now[0] + ', 갱신형 ' + bothWays.now[1] + '이에요.',
+      bothWays.years + '년 뒤에도 그대로 유지하면 한 달에 비갱신형 ' + bothWays.next[0] + ', 갱신형 ' + bothWays.next[1] + '이에요(예상).'] : ['갱신되는 보장과 아닌 보장을 나눠서, 앞으로 낼 돈을 같이 볼게요.'], ['plan', '내 나이로 계산해 보기']],
     ['병원비 청구를 안 했어요', '', ['청구는 보통 3년 안에 하셔야 해요.', '언제 어느 병원에 가셨는지만 알려 주세요. 필요한 서류를 적어 드릴게요. 받을 수 있는지는 보험사가 약관에 따라 정해요.'], ['claim', '필요한 서류 보기']],
     ['담당 설계사가 연락이 안 돼요', WORRIES[3][0], ['다른 곳에서 가입하셨어도 괜찮아요.', '지금 보험 그대로 두고, 보장 확인이랑 청구 방법부터 도와드릴게요.']],
     ['가입하라고 할까 봐 싫어요', WORRIES[5][0], ['확인만 받고 끝내셔도 돼요.', '새 가입은 원하실 때만 말씀드려요.']]
