@@ -233,7 +233,7 @@
   .ways .paid i { background: #cfd2d7; } .ways .dollar i { background: var(--blue); }
   #plan-dollar #dol-like { margin-bottom: 28px; } .fx-log { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; } .fx-log th, .fx-log td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: right; } .fx-log th { text-align: left; font-weight: 400; } .fx-log th, .fx-log td { white-space: nowrap; } .fx-log td:nth-child(2) { font-weight: 700; }
   @media (max-width: 374px) { .fx-log { font-size: 13px; } }
-  #dol-need { margin: 28px 0 32px; } #dol-need[hidden], #need-real[hidden] { display: none; } #need-real { margin-top: 18px; }
+  #dol-need { margin: 28px 0 32px; } #dol-need[hidden], #need-real[hidden] { display: none; } #need-real { margin: 18px 0; } #need-ways { margin: 12px 0 18px; }
   #dol-fx button { font-size: 14px; word-break: keep-all; }
   .dol-care { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); } .dol-care b { display: block; line-height: 1.45; }
   .dol-care ul { margin: 10px 0 0; padding-left: 18px; } .dol-care li { margin: 0 0 7px; font-size: 15px; line-height: 1.55; color: var(--sub); }
@@ -608,13 +608,15 @@
       <div id="dol-need">
         <h3 id="need-title"></h3>
         <p class="cmp-but" id="need-how"></p>
+        <div id="need-real">
+          <p class="cmp-but" id="need-head"></p>
+          <div class="ways" id="need-ways"></div>
+          <p class="cmp-but">달러 종신이 2년 적금 5번의</p>
+          <p class="save-big" id="need-rate" aria-live="polite"></p>
+        </div>
         <table class="fit-both" id="need-sum" aria-label="2년 적금 5번과 달러 종신의 10년 계산식"></table>
         <p class="cmp-gap" id="need-gap" aria-live="polite"></p>
-        <div id="need-real">
-          <p class="cmp-but">세금과 복리까지 따지면 달러 종신은 사실상</p>
-          <p class="save-big" id="need-rate"></p>
-          <p class="cmp-but" id="need-say"></p>
-        </div>
+        <p class="cmp-but" id="need-say"></p>
         <p class="hint" id="need-note"></p>
       </div>
       <h3>1달러 가격 기록</h3>
@@ -1466,13 +1468,23 @@
       sumTable($('need-sum'), [['', '2년 적금 5번', '달러 종신'], ['낸 돈', man(bank.paid), man(bank.paid)], ['이자', signed(bank.gain), signed(gain)], ['환율 차익', '없음', signed(more - gain)], ['세금 15.4%', signed(-bank.tax), '0원'], ['찾는 돈', man(bank.got), man(got)]]);
       var gapWon = unit(got) - bank.got;
       say($('need-gap'), '찾는 돈은 달러 종신이 ' + man(Math.abs(gapWon)) + (gapWon < 0 ? ' 적습니다.' : ' 많습니다.'));
+      // 막대 길이는 세금을 뺀 이자에 비례합니다. 환율이 떨어져 이자가 남지 않으면 막대와 몇 배를 감춥니다.
+      var net = bank.got - bank.paid, times = more / net;
       $('need-real').hidden = more <= 0;
       if (more > 0) {
-        for (var i = 0, low = 0, top = 50; i < 50; i++) { var mid = (low + top) / 2; if (sameDays(gap, months, 10, mid) < got) low = mid; else top = mid; }
-        count($('need-rate'), '연 ' + low.toFixed(1) + '% 적금');
-        say($('need-say'), '달러 종신과 같은 날 같은 돈을 은행에 넣고, 2년마다 세금 15.4%를 떼고 이자까지 다시 맡길 때 같은 돈이 되는 금리입니다. 지금 평균인 연 ' + BANK.saving + '%라면 은행 이자는 ' + man(sameDays(gap, months, 10, BANK.saving) - paid) + '입니다.');
+        $('need-head').textContent = '10년 동안 붙은 ' + (more === gain ? '이자' : '이자와 환율 차익') + ', 세금 뺀 뒤';
+        var bars = [['', '2년 적금 5번', net], ['dollar', '달러 종신', more]];
+        if (!$('need-ways').children.length) bars.forEach(function (r) { var d = el('div', '', r[0]), p = el('p', ''); p.append(el('span', ''), el('b', '')); d.append(p, el('i', '')); $('need-ways').append(d); });
+        bars.forEach(function (r, i) {
+          var d = $('need-ways').children[i];
+          d.querySelector('span').textContent = r[1];
+          d.querySelector('b').textContent = man(r[2]);
+          d.querySelector('i').style.width = r[2] / Math.max(net, more) * 100 + '%';
+        });
+        count($('need-rate'), times.toFixed(1) + '배');
       }
-      $('need-note').textContent = '위 표의 적금은 만기 돈을 이자 없이 둔 계산이고, 달러 종신은 돈을 먼저 내서 더 오래 맡깁니다. 10년 환급률은 ' + ten[1].toFixed(1) + '%이고, 세금 0원은 아래 비과세 조건을 모두 맞췄을 때입니다.';
+      say($('need-say'), '적금 만기 돈을 쉬지 않고 다시 맡기고 달러 종신과 같은 날 돈을 넣는다면, 은행 이자도 세금 빼고 ' + man(sameDays(gap, months, 10, BANK.saving) - paid) + '으로 늘어납니다.');
+      $('need-note').textContent = '적금은 연 ' + BANK.saving + '%로 2년씩 다섯 번 들고 만기 돈은 이자 없이 둔 계산이고, 달러 종신은 돈을 먼저 내서 더 오래 맡깁니다. 10년 환급률은 ' + ten[1].toFixed(1) + '%이고, 세금 0원은 아래 비과세 조건을 모두 맞췄을 때입니다.';
     }
     function drawDollar() {
       var gap = month('fixed', data.age) - month('renewal', data.age);
