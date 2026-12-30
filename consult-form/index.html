@@ -608,7 +608,7 @@
       <div id="dol-need">
         <h3 id="need-title"></h3>
         <p class="cmp-but" id="need-how"></p>
-        <table class="fit-both" id="need-sum" aria-label="2년 적금과 10년 납입 달러 종신 계산식"></table>
+        <table class="fit-both" id="need-sum" aria-label="2년 적금 5번과 달러 종신의 10년 계산식"></table>
         <p class="cmp-gap" id="need-gap" aria-live="polite"></p>
         <div id="need-real">
           <p class="cmp-but">세금과 복리까지 따지면 달러 종신은 사실상</p>
@@ -1428,10 +1428,15 @@
       }
       return low * 100;
     }
-    // 2년 적금을 turns번 이어서 들 때 찾는 돈. 이자는 단리이고 만기마다 세금을 뗍니다. again이면 만기 돈도 같은 금리로 2년씩 다시 맡깁니다.
+    // 2년 적금을 turns번 이어서 들고 만기 돈은 이자 없이 둘 때 찾는 돈. 이자는 단리이고 만기마다 세금을 뗍니다.
     // 2년 동안 낸 24번은 각각 24~1개월 맡기므로 이자는 한 달 돈의 25배(24×25÷2÷12)에 연 금리를 곱한 값입니다.
-    function twoYear(gap, turns, rate, again) {
-      for (var i = 0, sum = 0; i < turns; i++) sum += (again ? sum * 2 * after(rate) : 0) + gap * (24 + 25 * after(rate));
+    function twoYear(gap, turns, rate) { return turns * gap * (24 + 25 * after(rate)); }
+    // 달러 종신과 똑같은 날에 같은 돈을 은행에 넣고, 만기마다 세금을 떼고 이자까지 2년씩 다시 맡길 때 year년 뒤 찾는 돈
+    function sameDays(gap, months, year, rate) {
+      for (var t = 0, sum = 0; t < year / 2; t++) {
+        sum *= 1 + 2 * after(rate);
+        for (var k = t * 24; k < Math.min(months, t * 24 + 24); k++) sum += gap * (1 + after(rate) * (24 - k % 24) / 12);
+      }
       return sum;
     }
     // 표의 줄: 첫 줄과 첫 칸은 이름, 마지막 칸은 달러 종신
@@ -1449,25 +1454,25 @@
       for (var k = 0, bought = 0; k < months; k++) bought += gap / Math.pow(1 + fx.speed, k / 12);
       return bought * back * Math.pow(1 + fx.speed, year) * (1 - fx.drop);
     }
-    // 같은 돈을 10년 내내 넣을 때: 2년 적금을 이어서 드는 것과 납입기간이 긴 달러 종신. 제안서의 대표계약 예시(long)로 계산합니다.
-    function drawLong(gap, fx) {
-      var long = DOLLAR.long;
-      $('dol-need').hidden = !long;
-      if (!long) return;
-      var turns = long.pay / 2, months = long.pay * 12, back = long.back / (long.monthly * months), paid = gap * months;
-      var got = dollars(gap, months, long.pay, back, fx), bank = taxed(paid, twoYear(gap, turns, BANK.saving)), gain = unit(paid * back) - bank.paid, more = unit(got) - bank.paid;
-      $('need-title').textContent = '2년 적금 ' + turns + '번과 ' + long.pay + '년납 달러 종신';
-      say($('need-how'), '둘 다 매달 ' + won(gap) + '을 ' + long.pay + '년 동안 냈을 때입니다.' + (fx.say ? ' (' + fx.say + ')' : ''));
-      sumTable($('need-sum'), [['', '2년 적금 ' + turns + '번', '달러 종신'], ['낸 돈', man(bank.paid), man(bank.paid)], ['이자', signed(bank.gain), signed(gain)], ['환율 차익', '없음', signed(more - gain)], ['세금 15.4%', signed(-bank.tax), '0원'], ['찾는 돈', man(bank.got), man(got)]]);
+    // 총 10년 비교: 2년 적금 5번과 달러 종신(납입한 뒤 10년까지 거치). 낸 돈을 같게 맞추려고 적금은 같은 돈을 10년에 나눠 냅니다.
+    function drawTen(gap, fx) {
+      var ten = DOLLAR.rates.find(function (r) { return r[0] === 10; });
+      $('dol-need').hidden = !ten || DOLLAR.pay > 10;
+      if ($('dol-need').hidden) return;
+      var months = DOLLAR.pay * 12, back = ten[1] / 100, rest = 10 - DOLLAR.pay, paid = gap * months, save = paid / 120;
+      var got = dollars(gap, months, 10, back, fx), bank = taxed(paid, twoYear(save, 5, BANK.saving)), gain = unit(paid * back) - bank.paid, more = unit(got) - bank.paid;
+      $('need-title').textContent = '10년 동안, 2년 적금 5번과 달러 종신';
+      say($('need-how'), '낸 돈은 ' + man(paid) + '으로 같습니다. 적금은 매달 ' + won(Math.round(save)) + '을 10년, 달러 종신은 매달 ' + won(gap) + '을 ' + DOLLAR.pay + '년 내고' + (rest ? ' ' + rest + '년 더 둡니다.' : ' 찾습니다.') + (fx.say ? ' (' + fx.say + ')' : ''));
+      sumTable($('need-sum'), [['', '2년 적금 5번', '달러 종신'], ['낸 돈', man(bank.paid), man(bank.paid)], ['이자', signed(bank.gain), signed(gain)], ['환율 차익', '없음', signed(more - gain)], ['세금 15.4%', signed(-bank.tax), '0원'], ['찾는 돈', man(bank.got), man(got)]]);
       var gapWon = unit(got) - bank.got;
       say($('need-gap'), '찾는 돈은 달러 종신이 ' + man(Math.abs(gapWon)) + (gapWon < 0 ? ' 적습니다.' : ' 많습니다.'));
       $('need-real').hidden = more <= 0;
       if (more > 0) {
-        for (var i = 0, low = 0, top = 50; i < 50; i++) { var mid = (low + top) / 2; if (twoYear(gap, turns, mid, true) < got) low = mid; else top = mid; }
+        for (var i = 0, low = 0, top = 50; i < 50; i++) { var mid = (low + top) / 2; if (sameDays(gap, months, 10, mid) < got) low = mid; else top = mid; }
         count($('need-rate'), '연 ' + low.toFixed(1) + '% 적금');
-        say($('need-say'), '이자소득세 15.4%를 떼고 만기 돈까지 2년마다 다시 맡기는 적금이라면 이 금리여야 같은 돈이 됩니다. 지금 평균인 연 ' + BANK.saving + '%로 다시 맡기면 은행 이자는 ' + man(twoYear(gap, turns, BANK.saving, true) - paid) + '으로 늘어납니다.');
+        say($('need-say'), '달러 종신과 같은 날 같은 돈을 은행에 넣고, 2년마다 세금 15.4%를 떼고 이자까지 다시 맡길 때 같은 돈이 되는 금리입니다. 지금 평균인 연 ' + BANK.saving + '%라면 은행 이자는 ' + man(sameDays(gap, months, 10, BANK.saving) - paid) + '입니다.');
       }
-      $('need-note').textContent = '위 표의 적금은 만기 돈을 이자 없이 둔 계산입니다. 달러 종신은 제안서의 대표계약 예시(' + long.base + ', ' + long.who + ', ' + long.pay + '년 납입, ' + long.pay + '년을 다 낸 다음 날 환급률 ' + (back * 100).toFixed(1) + '%)이고, 세금 0원은 아래 비과세 조건을 모두 맞췄을 때입니다. ' + long.pay + '년을 다 내기 전에 해지하면 낸 돈보다 훨씬 적게 받습니다.';
+      $('need-note').textContent = '위 표의 적금은 만기 돈을 이자 없이 둔 계산이고, 달러 종신은 돈을 먼저 내서 더 오래 맡깁니다. 10년 환급률은 ' + ten[1].toFixed(1) + '%이고, 세금 0원은 아래 비과세 조건을 모두 맞췄을 때입니다.';
     }
     function drawDollar() {
       var gap = month('fixed', data.age) - month('renewal', data.age);
@@ -1496,7 +1501,7 @@
       sumTable($('dol-sum'), [['', '1년 적금', '달러 종신'], ['낸 돈', man(bank.paid), man(bank.paid)], ['이자 또는 손실', signed(bank.gain), signed(gain)], ['환율 차익', '없음', signed(swing)], ['세금 15.4%', signed(-bank.tax), signed(-less)], ['찾는 돈', man(bank.got), man(dollar)]]);
       $('dol-tax').textContent = '적금 만기 돈은 이자 없이 그대로 둔다고 본 계산입니다. 다시 은행에 넣으면 적금 쪽 금액이 늘어납니다. 달러 종신의 이자는 제안서 환급률에서 낸 돈을 뺀 값이고, 복리로 붙은 이자가 이미 들어 있습니다. ' + (year < 10 ? '10년이 안 되면 비과세가 아니어서 이익이 있으면 세금이 붙습니다.' : '달러 종신 세금 0원은 아래 비과세 조건을 모두 맞췄을 때입니다.');
       $('dol-like').textContent = more <= 0 ? '이때 해지하면 손해입니다.' : '달러 종신은 ' + (fx.speed || fx.drop ? '환율까지 넣으면 ' : '') + '해마다 복리로 연 ' + compound(gap, months, year, dollar).toFixed(1) + '%씩 붙은 셈입니다.';
-      drawLong(gap, fx);
+      drawTen(gap, fx);
       $('dol-early').textContent = '보험료를 내는 ' + DOLLAR.pay + '년 안에 해지하면 많아야 낸 돈의 ' + DOLLAR.before + '%만 돌려받습니다.';
       $('dol-note').textContent = '보험사 한 곳의 달러 종신 제안서(' + DOLLAR.base + ', ' + DOLLAR.who + ', ' + DOLLAR.pay + '년 납입)의 환급률을 차액에 곱한 예상 금액입니다. 환급률은 나이·성별·상품에 따라 다르고, 실제로 가입할 수 있는 최소 금액이 있습니다. ' + DOLLAR.pay + '년과 10년은 그 해가 지난 다음 날 기준입니다. ' + DOLLAR.pay + '년 뒤에 생기는 차액은 넣지 않았고, 이 돈을 찾지 않으면 갱신 뒤 오른 보험료는 따로 내야 합니다. 적금은 1년짜리를 ' + DOLLAR.pay + '년 동안(그 전에 찾으면 찾을 때까지) 해마다 새로 들고, 만기마다 이자에서 이자소득세 15.4%를 뗀다고 보았습니다. 지금 금리가 계속된다고 본 계산이며, 실제로는 은행과 가입 시기에 따라 다릅니다.';
     }
