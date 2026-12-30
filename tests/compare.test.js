@@ -44,7 +44,7 @@ test('나이대: 다른 나이의 금액이 섞이지 않는다', () => {
 });
 test('받을 보험금은 고른 담보의 제안서 가입금액과 같다', () => {
   const last = compareData(data).stages.at(-1).pays.map((p) => p[2]);
-  assert.deepEqual(last, ['5,000만원', '1,000만원', '2,000만원', '2,000만원', '20만원', '100만원', '1,000만원', '1,000만원']);
+  assert.deepEqual(last, ['5,000만원', '1,000만원', '2,000만원', '2,000만원', '10,000만원', '20만원', '100만원', '1,000만원', '1,000만원']);
 });
 
 test('나이대: 45세처럼 10살 단위가 아니어도 100세까지 눈금을 만든다', () => {
@@ -64,11 +64,12 @@ test('나이대: 상품이 다른 자료를 따로 받아 각 나이대에 넣�
 });
 test('계산기: 담보별 보험료를 더하면 제안서 합계와 같고, 금액을 바꾸면 비례한다', () => {
   const d = compareData(data);
-  const total = (kind, n, rate) => Math.floor(d.parts.slice(0, n < 4 ? n : d.parts.length).reduce((sum, p) => sum + p[kind][0] * (p.scale ? rate : 1), d.base[kind][0]) / 10) * 10;
+  const total = (kind, n, rate) => Math.floor(d.parts.slice(0, n < 5 ? n : d.parts.length).reduce((sum, p) => sum + p[kind][0] * (p.scale ? rate : 1), d.base[kind][0]) / 10) * 10;
   d.stages.forEach((stage, i) => { for (const kind of ['fixed', 'renewal']) assert.equal(total(kind, i + 1, 1), stage[kind][0][2]); });
-  assert.deepEqual(d.parts.map((p) => [p.name, p.scale, p.top]), [['암', true, 5000], ['뇌', true, 2000], ['심장', true, 2000], ['질병 수술비', false, 1], ['상해 수술비', false, 1], ['뇌혈관질환 수술비', false, 1], ['허혈성심장질환 수술비', false, 1]]);
-  for (const [i, id] of ['disease_surgery', 'injury_surgery', 'cerebrovascular_surgery', 'ischemic_surgery'].entries()) assert.equal(Math.round(d.parts[3 + i].fixed[0]), data.rates.find((r) => r.coverage_id === id).monthly_premium);
-  assert.deepEqual(d.parts.map((p) => p.group || ''), ['', '', '', '수술비', '수술비', '수술비', '수술비']);
+  assert.deepEqual(d.parts.map((p) => [p.name, p.scale, p.top]), [['암', true, 5000], ['뇌', true, 2000], ['심장', true, 2000], ['암 후유장해', false, 10000], ['질병 수술비', false, 20], ['상해 수술비', false, 100], ['뇌혈관질환 수술비', false, 1], ['허혈성심장질환 수술비', false, 1]]);
+  for (const [i, id] of ['disease_surgery', 'injury_surgery', 'cerebrovascular_surgery', 'ischemic_surgery'].entries()) assert.equal(Math.round(d.parts[4 + i].fixed[0]), data.rates.find((r) => r.coverage_id === id).monthly_premium);
+  assert.deepEqual(d.parts.map((p) => p.group || ''), ['', '', '', '후유장해', '수술비', '수술비', '수술비', '수술비']);
+  assert.deepEqual(d.parts.map((p) => p.levels || null).slice(3), [[0, 1000, 3000, 5000, 10000], [0, 20, 50, 100, 150], [0, 50, 100, 200, 300], null, null]);
   const cancer = data.rates.filter((r) => ['cancer', 'minor_cancer'].includes(r.coverage_id)).reduce((sum, r) => sum + r.monthly_premium, 0);
   assert.equal(d.parts[0].fixed[0], cancer);
   assert.equal(d.parts[0].fixed[0] / 5 % 1, 0);

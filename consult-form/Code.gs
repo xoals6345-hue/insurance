@@ -19,6 +19,10 @@ var DEFAULT_BANNERS = [
   ['보험료가 부담되면 겹치는 보장부터', '해지하기 전에 무엇이 겹치고 무엇이 비는지 먼저 확인하세요.', '30대', '보험료 조정', '', ''],
   ['갱신형 보험, 다음 갱신 때는 얼마', '갱신형 특약은 갱신할 때 보험료가 달라질 수 있습니다. 증권을 함께 봅니다.', '50대', '보험료 조정', '', '']
 ];
+// 화면에 적힌 주인 정보. 팀원 주소(?a=코드)로 열면 '팀원' 탭의 값으로 바꿔 보여 줍니다.
+var OWNER = { name: '김태민', phone: '010-4843-7269', company: 'AFG금융그룹' };
+var TEAM_SHEET = '팀원';
+var TEAM_HEADERS = ['코드', '이름', '연락처', '신청 받을 메일', '소속', '등록번호', '심의 번호'];
 var CASE_SHEET = '사례';
 // 공개 열은 앞의 5개입니다. '고객 동의'와 '심의 완료'가 모두 Y인 행만 페이지에 나옵니다.
 var CASE_HEADERS = ['공개 제목', '상황', '도운 일', '지급액', '지급 연월', '고객 동의', '심의 완료'];
@@ -38,17 +42,27 @@ function doGet(e) {
   var param = (e && e.parameter) || {};
   var preview = param.p === '1'; // 주소 뒤 ?p=1 은 공개 전 미리보기
   var json = function (value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }; // 태그로 해석되지 않게
-  var review = setting_('심의 번호');
+  var member = null;
+  if (param.a) {
+    member = member_(param.a);
+    // 모르는 코드면 주인 화면을 보여 주지 않습니다. 팀원 고객의 신청이 다른 사람에게 가지 않게 합니다.
+    if (!member) return HtmlService.createHtmlOutput('<p style="padding:24px;font-size:18px">주소가 바르지 않습니다. 링크를 보내 준 설계사에게 확인해 주세요.</p>')
+      .setTitle('보험 상담 신청').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+  var review = member ? member.review : setting_('심의 번호');
   var values = {
     variant: param.v === 'b' ? 'b' : 'a', // 주소 뒤 ?v=b 는 첫 장 문구 B안
-    cases: json(approvedCases_()),
-    reviews: json(approvedReviews_()),
+    cases: json(member ? [] : approvedCases_()), // 사례와 후기는 주인이 직접 도운 것이라 팀원 화면에는 싣지 않습니다
+    reviews: json(member ? [] : approvedReviews_()),
     banners: json(banners_(review)),
     review: json(review),
-    agent: json({ license: setting_('자격'), no: setting_('등록번호') })
+    agent: json(member ? { license: '', no: member.no, code: member.code, host: OWNER.company + ' ' + OWNER.name }
+      : { license: setting_('자격'), no: setting_('등록번호') })
   };
   // 정해진 자리만 바꿉니다. 화면 파일 안의 다른 스크립트릿은 서버에서 실행하지 않습니다.
-  var html = pageSource_(preview).replace(/<\?!= (variant|cases|reviews|banners|review|agent) \?>/g,
+  var html = pageSource_(preview);
+  if (member) html = forMember_(html, member);
+  html = html.replace(/<\?!= (variant|cases|reviews|banners|review|agent) \?>/g,
     function (all, key) { return values[key]; });
   if (preview) {
     html = html.replace('<body>', '<body><p style="margin:0;padding:8px;background:#c0362c;color:#fff;text-align:center;font-weight:700">미리보기 - 아직 공개 전 화면입니다</p>');
@@ -56,6 +70,37 @@ function doGet(e) {
   return HtmlService.createHtmlOutput(html)
     .setTitle('보험 상담 신청')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** '팀원' 탭에서 코드가 같은 줄. 이름·연락처·메일이 온전하지 않으면 null. */
+function member_(code) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TEAM_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  code = String(code).trim().toLowerCase();
+  var r = sheet.getRange(2, 1, sheet.getLastRow() - 1, TEAM_HEADERS.length).getDisplayValues()
+    .map(function (row) { return row.map(function (v) { return v.trim(); }); })
+    .filter(function (row) { return row[0] && row[0].toLowerCase() === code; })[0];
+  if (!r) return null;
+  var digits = r[2].replace(/[^0-9]/g, '');
+  if (digits.charAt(0) === '1') digits = '0' + digits; // 시트가 앞자리 0을 지운 경우
+  if (!/^[a-z0-9]{2,20}$/i.test(r[0]) || !/^[가-힣A-Za-z ]{2,20}$/.test(r[1]) || !/^01\d{8,9}$/.test(digits) ||
+    !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(r[3]) || !/^[가-힣A-Za-z0-9() ]*$/.test(r[4])) return null;
+  return { code: r[0], name: r[1], phone: digits.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'), mail: r[3],
+    company: r[4] || OWNER.company, no: r[5], review: r[6] };
+}
+
+/** 화면 속 주인 이름, 연락처, 소속을 팀원 것으로 바꿉니다. '이/가'는 이름 받침에 맞춥니다. */
+function forMember_(html, m) {
+  var last = m.name.charCodeAt(m.name.length - 1);
+  var ga = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 === 0 ? '가' : '이';
+  var swap = function (from, to) { html = html.split(from).join(to); };
+  swap(OWNER.name + '이 ', m.name + ga + ' ');
+  swap(OWNER.name, m.name);
+  swap(OWNER.phone, m.phone);
+  swap(OWNER.phone.replace(/-/g, ''), m.phone.replace(/-/g, ''));
+  swap(OWNER.company, m.company);
+  swap('aria-hidden="true">' + OWNER.name.charAt(1) + '</span>', 'aria-hidden="true">' + (m.name.charAt(1).trim() || m.name.charAt(0)) + '</span>');
+  return html;
 }
 
 /** 드라이브 폴더에서 이름이 같은 파일 중 가장 최근 것. 없거나 온전하지 않으면 null. */
@@ -106,6 +151,8 @@ function setup() {
     setting.getRange('B2:B4').setNumberFormat('@'); // 번호 앞자리 0 보존
     setting.getRange('A2:A4').setValues([['심의 번호'], ['자격'], ['등록번호']]);
   }
+  var team = getTab_(TEAM_SHEET, TEAM_HEADERS);
+  if (team.getLastRow() < 2) team.getRange(2, 1, 50, TEAM_HEADERS.length).setNumberFormat('@'); // 연락처 앞자리 0 보존
   MailApp.getRemainingDailyQuota();
   var book = SpreadsheetApp.getActiveSpreadsheet();
   console.log('신청이 저장되는 시트: ' + book.getName() + ' ' + book.getUrl());
@@ -120,6 +167,12 @@ function setup() {
 function submitRequest(data) {
   var clean = validate_(data);
   if (clean === null) return { ok: true }; // 스팸(숨은 칸 입력)은 조용히 버립니다.
+  if (data.agent) {
+    var member = member_(data.agent);
+    if (!member) throw new Error('담당 설계사를 찾지 못했습니다.');
+    sendToMember_(clean, member); // 시트에 저장하지 않으므로, 메일이 실패하면 신청도 실패로 알립니다.
+    return { ok: true };
+  }
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -261,4 +314,12 @@ function notify_(c) {
     '소개: ' + (c.referrer || '-'),
     '', '전체 내용은 구글 시트 [' + SHEET_NAME + '] 에서 확인하세요.'].join('\n');
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[상담신청] ' + c.name, body);
+}
+
+/** 팀원에게 신청 내용 전체를 보냅니다. 시트에 남기지 않습니다. */
+function sendToMember_(c, member) {
+  var row = toRow_(c);
+  var lines = HEADERS.map(function (h, i) { return h === '상태' ? '' : h + ': ' + (String(row[i]).replace(/^'/, '') || '-'); }).filter(Boolean);
+  MailApp.sendEmail(member.mail, '[상담신청] ' + c.name, ['새 상담 신청이 들어왔습니다.', ''].concat(lines, '',
+    '이 메일에만 남는 내용입니다. 상담이 끝나고 1년이 지나거나 고객이 요청하면 지워 주세요.').join('\n'));
 }

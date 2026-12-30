@@ -200,6 +200,10 @@
   .bars small { align-self: center; font-size: 13px; line-height: 1.45; color: var(--sub); }
   .bars strong { display: block; margin-top: 8px; }
   #cmp-differ:empty { display: none; }
+  .fit-both { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 15px; }
+  .fit-both th, .fit-both td { padding: 9px 2px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; letter-spacing: -.02em; }
+  .fit-both th { font-weight: 400; } .fit-both th:first-child { text-align: left; } .fit-both td, .fit-both .on { font-weight: 700; } .fit-both .on { color: var(--blue); }
+  .nb { white-space: nowrap; }
   .cmp-gap { margin: 18px 0 0; font-size: 21px; font-weight: 900; line-height: 1.4; }
   .cmp-but { margin: 6px 0 0; color: var(--sub); }
   .pays { list-style: none; margin: 0; padding: 0; }
@@ -215,7 +219,7 @@
   .cmp-now b { font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
   .cmp-now.tall { display: block; }
   .cmp-now.tall b { display: block; font-size: clamp(21px, 6.4vw, 25px); white-space: nowrap; }
-  @media (max-width: 374px) { .card { padding-left: 14px; padding-right: 14px; } .sums td, .sums tbody th { font-size: 12.5px; padding-left: 2px; padding-right: 2px; letter-spacing: -.05em; } .sums tbody th { padding-left: 7px; } .sums th { font-size: 12px; } .tabs span { font-size: 11px; letter-spacing: -.05em; } .tabs, .modes { gap: 5px; } .mix .row { margin: 0 -14px; padding: 16px 14px; } .mix .ticks button { width: 38px; font-size: 13px; } .pot b { font-size: 10.5px !important; } #compare .say-it, #compare .cmp-gap { font-size: 18px; } }
+  @media (max-width: 374px) { .kinds b { font-size: 17px; letter-spacing: -.05em; } .card { padding-left: 14px; padding-right: 14px; } .sums td, .sums tbody th { font-size: 12.5px; padding-left: 2px; padding-right: 2px; letter-spacing: -.05em; } .sums tbody th { padding-left: 7px; } .sums th { font-size: 12px; } .tabs span { font-size: 11px; letter-spacing: -.05em; } .tabs, .modes { gap: 5px; } .mix .row { margin: 0 -14px; padding: 16px 14px; } .mix .ticks button { width: 38px; font-size: 13px; } .pot b { font-size: 10.5px !important; } #compare .say-it, #compare .cmp-gap { font-size: 18px; } }
   .drag { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 48px; margin: 4px 0 0; background: transparent; cursor: grab; touch-action: pan-y; }
   .drag:active { cursor: grabbing; }
   .drag::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--sand) var(--at, 0%), var(--line) var(--at, 0%)); }
@@ -325,6 +329,7 @@
   .mix .drag::-moz-range-thumb { width: 20px; height: 20px; border-width: 4px; background: var(--blue); }
   .mix .ticks { display: flex; justify-content: space-between; margin-top: 2px; }
   .mix .ticks button { width: auto; min-width: 44px; min-height: 34px; padding: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 400; color: var(--sub); white-space: nowrap; }
+  .mix .many button { min-width: 30px; font-size: 13px; letter-spacing: -.03em; }
   .mix .ticks button[aria-pressed="true"] { color: var(--blue); font-weight: 700; }
   .hp { position: absolute; left: -9999px; }
   #done { text-align: center; padding: 24px 0 0; } #done .steps { text-align: left; margin-top: 32px; }
@@ -571,6 +576,7 @@
         <div class="kinds" id="cmp-kinds" role="group" aria-labelledby="kinds-title"></div>
         <h3 id="fits-title">한 달 예산으로 고르게 담기</h3>
         <div class="kinds" id="cmp-fits" role="group" aria-labelledby="fits-title"></div>
+        <table class="fit-both" id="cmp-fit-both" aria-label="같은 예산으로 담는 보장" hidden></table>
         <p class="hint" id="cmp-fit-say" aria-live="polite"></p>
       </div>
       <p class="live" id="cmp-live"></p>
@@ -694,6 +700,7 @@
           <dt>목적</dt><dd class="big">보험 상담 연락과 상담 준비</dd>
           <dt>항목</dt><dd><span class="big">필수: 성함, 연락처</span><br>선택: 직접 적거나 고르신 상담 내용</dd>
           <dt>보유 기간</dt><dd class="big">상담 종료 후 1년. 삭제를 요청하시면 바로 지웁니다.</dd>
+          <dt class="for-team" hidden>전달</dt><dd class="for-team" hidden data-team="{운영자}의 구글 계정으로 운영하는 페이지를 거쳐 받는 사람의 메일로 갑니다."></dd>
         </dl>
         <p>동의하지 않으실 수 있습니다. 그러면 이 페이지로는 신청할 수 없습니다. 선택 항목은 비워 두셔도 신청됩니다.</p>
         <details><summary>선택 항목 모두 보기</summary><p>상담 이유, 알게 된 경로, 나이, 보험료, 가입한 보장, 불만족하거나 궁금한 점, 미청구 보험금 여부, 이전 담당자 연락 여부, 화면에서 고른 나이대·고민·확인 항목·설계한 보장, 연락 방법, 통화 가능한 시간, 소개해 주신 분</p></details>
@@ -703,7 +710,7 @@
       <div class="terms">
         <b>개인정보 국외 보관 안내</b>
         <dl>
-          <dt>보관하는 곳</dt><dd><span class="big">Google LLC</span> (구글 시트, 지메일)<br><a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">구글 개인정보 안내와 문의처</a></dd>
+          <dt>보관하는 곳</dt><dd><span class="big">Google LLC</span> (<span data-team="지메일, 앱스 스크립트">구글 시트, 지메일</span>)<br><a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">구글 개인정보 안내와 문의처</a></dd>
           <dt>나라</dt><dd class="big">미국 등 구글 서버가 있는 나라</dd>
           <dt>항목</dt><dd>신청서에 적으신 내용 전체</dd>
           <dt>시기와 방법</dt><dd>신청하실 때 인터넷으로 전송</dd>
@@ -773,7 +780,7 @@
     <ul class="facts">
       <li><b>주민등록번호와 병명은 받지 않습니다</b><span>신청서에 그런 칸이 없습니다.</span></li>
       <li><b>동의하신 범위에서만 씁니다</b><span>상담 연락과 준비에 씁니다. 보험 정보 안내는 따로 동의하신 분께만 보냅니다.</span></li>
-      <li><b>담당 설계사 계정에 보관합니다</b><span>신청 내용은 담당 설계사의 구글 시트에 저장되며, 구글의 해외 서버에 보관될 수 있습니다.</span></li>
+      <li><b>담당 설계사 계정에 보관합니다</b><span data-team="신청 내용은 담당 설계사의 메일로 보내며, 구글의 해외 서버에 보관될 수 있습니다.">신청 내용은 담당 설계사의 구글 시트에 저장되며, 구글의 해외 서버에 보관될 수 있습니다.</span></li>
       <li><b>원하시면 지웁니다</b><span>삭제를 요청하시면 바로 삭제합니다.</span></li>
     </ul>
   </section>
@@ -792,16 +799,16 @@
   <h3>3. 보유 기간</h3>
   <p>상담 종료 후 1년 동안 보관합니다. 삭제를 요청하시면 바로 지웁니다.</p>
   <h3>4. 지우는 방법</h3>
-  <p>기간이 끝나거나 삭제를 요청하시면 구글 시트의 신청 내용과 신청 알림 메일을 다시 볼 수 없게 지웁니다.</p>
+  <p data-team="기간이 끝나거나 삭제를 요청하시면 신청 내용이 담긴 메일을 다시 볼 수 없게 지웁니다.">기간이 끝나거나 삭제를 요청하시면 구글 시트의 신청 내용과 신청 알림 메일을 다시 볼 수 없게 지웁니다.</p>
   <h3>5. 다른 곳에 주는지</h3>
   <p>이 페이지로 받은 정보를 다른 사람이나 회사에 제공하지 않습니다. 상담 중 보험사에 전달해야 하면 그때 따로 동의를 받습니다.</p>
   <h3>6. 맡기는 곳과 국외 보관</h3>
-  <p>신청 접수와 보관에 구글 서비스를 씁니다. 신청서를 보낼 때 별도 동의를 받습니다.</p>
-  <ul><li>맡는 곳: Google LLC (구글 시트, 지메일, 앱스 스크립트). <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">구글 개인정보 안내와 문의처</a></li><li>나라: 미국 등 구글 서버가 있는 나라</li><li>항목: 신청서에 적으신 내용 전체</li><li>시기와 방법: 신청하실 때 인터넷으로 전송</li><li>목적과 기간: 신청 내용 보관, 상담 종료 후 1년</li><li>거부 방법: 동의하지 않으시면 됩니다. 이 페이지로는 신청할 수 없고 전화로 상담하실 수 있습니다.</li></ul>
+  <p data-team="신청 접수와 전달에 구글 서비스를 씁니다. 신청서를 보낼 때 별도 동의를 받습니다. 이 페이지는 {운영자}의 구글 계정으로 운영하며, 신청 내용은 그 계정을 거쳐 담당 설계사의 메일로 갑니다. 운영자의 시트에는 저장하지 않습니다.">신청 접수와 보관에 구글 서비스를 씁니다. 신청서를 보낼 때 별도 동의를 받습니다.</p>
+  <ul><li>맡는 곳: Google LLC (<span data-team="지메일, 앱스 스크립트">구글 시트, 지메일, 앱스 스크립트</span>). <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">구글 개인정보 안내와 문의처</a></li><li>나라: 미국 등 구글 서버가 있는 나라</li><li>항목: 신청서에 적으신 내용 전체</li><li>시기와 방법: 신청하실 때 인터넷으로 전송</li><li>목적과 기간: 신청 내용 보관, 상담 종료 후 1년</li><li>거부 방법: 동의하지 않으시면 됩니다. 이 페이지로는 신청할 수 없고 전화로 상담하실 수 있습니다.</li></ul>
   <h3>7. 요청하실 수 있는 것</h3>
   <p>내 정보 보기, 고치기, 지우기, 이용 멈추기, 동의 취소를 언제든 요청하실 수 있습니다. 대리인이 요청하실 때는 위임받은 것을 확인합니다. 아래 연락처로 말씀해 주세요.</p>
   <h3>8. 안전하게 지키는 방법</h3>
-  <p>신청 내용은 담당 설계사 본인 계정으로만 열 수 있게 두고, 인터넷으로 보낼 때 암호화된 주소(https)를 씁니다.</p>
+  <p data-team="신청 내용은 담당 설계사의 메일로 보내고, 페이지에는 암호화된 주소(https)를 씁니다.">신청 내용은 담당 설계사 본인 계정으로만 열 수 있게 두고, 인터넷으로 보낼 때 암호화된 주소(https)를 씁니다.</p>
   <h3>9. 담당자</h3>
   <p>개인정보 보호책임자: 김태민<br>전화: <a href="tel:01048437269">010-4843-7269</a></p>
   <h3>10. 도움받을 수 있는 곳</h3>
@@ -929,6 +936,11 @@
   if (reviewNo) $('review').textContent = '광고심의필 ' + reviewNo;
 
   var agent = JSON.parse($('agent-data').textContent);
+  // 팀원 주소(?a=코드): 신청은 팀원 메일로만 가므로 개인정보 안내도 그에 맞춥니다.
+  if (agent.code) {
+    document.querySelectorAll('[data-team]').forEach(function (n) { n.textContent = n.dataset.team.replace('{운영자}', agent.host); });
+    document.querySelectorAll('.for-team').forEach(function (n) { n.hidden = false; });
+  }
   [['agent-license', agent.license], ['agent-no', agent.no && '등록번호 ' + agent.no]].forEach(function (line) {
     if (!line[1]) return;
     $(line[0]).textContent = line[1];
@@ -952,6 +964,12 @@
     $('reviews').hidden = false;
   });
 
+  // 아이폰은 '8,228만원'을 쉼표에서 줄 바꿈하므로 숫자가 든 낱말을 묶어 둡니다.
+  function say(node, text) {
+    node.textContent = '';
+    text.split(/(\S*\d,\d\S*)/).forEach(function (t, i) { if (t) node.append(i % 2 ? el('span', t, 'nb') : t); });
+    return node;
+  }
   function el(tag, text, cls) {
     var node = document.createElement(tag);
     node.textContent = text;
@@ -1058,7 +1076,7 @@
     if (!ready.length) return;
     var data = ready[0], group = null;
     var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#191919', renewal: '#0b8a83' };
-    var sel = { '암': 5000, '뇌': 2000, '심장': 2000 }, TIMES = [0, 1, 2, 3], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], sex = '여', now = data.age, W, H, L, R = 14, T = 24, B = 26;
+    var sel = { '암': 5000, '뇌': 2000, '심장': 2000 }, TIMES = [0, 1, 2, 3], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], MORE = [10000, 15000], sex = '여', now = data.age, W, H, L, R = 14, T = 24, B = 26;
     var wide = window.matchMedia('(min-width: 900px)');
     function fit() { W = wide.matches ? 640 : 360; H = wide.matches ? 420 : 216; L = wide.matches ? 46 : 38; }
     fit();
@@ -1068,20 +1086,22 @@
       '암': pen + '<path d="M7 21 15.5 8.5a4 4 0 1 0-7 0L17 21"/></svg>',
       '뇌': pen + '<path d="M9 21v-3H6.5v-4L4.5 13l2-3.500A6.700 6.700 0 1 1 16 15.500V21"/><path d="M10.500 9.500c1-1.500 2.500 1.500 4 0"/></svg>',
       '심장': pen + '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20Z"/></svg>',
+      '후유장해': pen + '<circle cx="10" cy="4.500" r="2"/><path d="M10 8.500V14h5l2.500 6M10 11h4M7.500 11.500a5.200 5.200 0 1 0 6.500 7.500"/></svg>',
       '수술비': pen + '<rect x="2.500" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M11 13l2-2M9.500 11.500h0M14.500 12.500h0"/></svg>' };
     var tenth = function (n) { return (n / 10000).toFixed(1) + '만'; };
     var man = function (n) { return Math.round(n / 10000).toLocaleString('ko-KR') + '만원'; };
     var x = function (a) { return L + (a - data.age) / (data.end - data.age) * (W - L - R); };
     // 고른 금액(만원)으로 한 벌을 계산합니다. 진단비는 제안서 보험료를 가입금액에 비례해 셈하고, 합계 끝자리는 제안서와 같은 단위(unit)로 버립니다.
-    // picks는 담보 이름마다 고른 값입니다. 진단비(scale)는 만원 단위 금액, 수술비는 제안서 가입금액의 몇 배인지입니다.
+    // picks는 담보 이름마다 고른 값입니다. 진단비(scale)와 금액 눈금(levels)이 있는 담보는 만원 단위 금액, 나머지는 제안서 가입금액의 몇 배인지입니다.
+    function per(p, n) { return p.scale || p.levels ? n / p.top : n; }
     function build(d, picks) {
-      var out = { pays: [] }, sum = 0, rate = d.parts.map(function (p) { return (picks[p.name] || 0) / (p.scale ? p.top : 1); });
+      var out = { pays: [] }, sum = 0, rate = d.parts.map(function (p) { return per(p, picks[p.name] || 0); }), size = function (n) { return amount(Math.round(n)); };
       d.parts.forEach(function (p, i) {
         if (!rate[i]) return;
         sum += p.scale ? picks[p.name] : p.once;
-        p.pays.forEach(function (x) { out.pays.push([x[0], (x[2] < x[3] ? (x[2] * rate[i]).toLocaleString('ko-KR') + '만~' : '') + (x[3] * rate[i]).toLocaleString('ko-KR') + '만원', x[1]]); });
+        p.pays.forEach(function (x) { out.pays.push([x[0], (x[2] < x[3] ? size(x[2] * rate[i]).replace('만원', '만') + '~' : '') + size(x[3] * rate[i]), x[1]]); });
       });
-      out.title = [sum && '진단비 ' + sum.toLocaleString('ko-KR') + '만원', d.parts.some(function (p, i) { return p.group && rate[i]; }) && '수술비'].filter(Boolean).join(' + ');
+      out.title = [sum && '진단비 ' + amount(sum)].concat(['후유장해', '수술비'].filter(function (name) { return d.parts.some(function (p, i) { return p.group === name && rate[i]; }); })).filter(Boolean).join(' + ');
       ['fixed', 'renewal'].forEach(function (kind) {
         out[kind] = d.spans[kind].map(function (span, k) {
           return [span[0], span[1], Math.floor(d.parts.reduce(function (n, p, i) { return n + p[kind][k] * rate[i]; }, d.base[kind][k]) / d.unit + 1e-6) * d.unit];
@@ -1089,43 +1109,92 @@
       });
       return out;
     }
-    // 한 달 예산 안에서 암·뇌·심장 진단비와 수술비를 고르게 담습니다. 눈금에 있는 금액만 쓰고, 합계는 build와 똑같이 셈합니다.
-    // 많이 담을수록 점수가 천천히 오르게(제곱근) 해서 한 담보에 몰리지 않게 합니다. 값이 싼 담보로 쏠리지 않게 뇌와 심장은 같은 금액으로, 암은 그보다 작지 않게 둡니다. 무게는 진단비를 수술비보다 크게 둡니다.
-    var FITS = [100000, 200000], WEIGHT = { '암': 3, '뇌': 2, '심장': 2 }, fitted = 0, plans = {};
-    function plan(budget) {
-      var key = [sex, data.age, picked, budget].join();
+    // 한 달 예산 안에서 암·뇌·심장 진단비, 후유장해, 수술비를 고르게 담습니다. 눈금에 있는 금액만 쓰고, 합계는 build와 똑같이 셈합니다.
+    // 많이 담을수록 점수가 천천히 오르게(제곱근) 해서 한 담보에 몰리지 않게 합니다. 값이 싼 담보로 쏠리지 않게 뇌와 심장은 같은 금액으로, 암은 그보다 작지 않게 둡니다.
+    // 진단비와 후유장해는 조금이라도 넣는 쪽을 먼저 봅니다(점수 5점).
+    var WEIGHT = { '암': 3, '뇌': 2, '심장': 2 }, fitted = 0, fitAt = 0, plans = {};
+    function fits() { return data.age < 40 ? [100000, 200000] : [300000, 400000]; }
+    function plan(budget, kind) {
+      kind = kind || picked;
+      var key = [sex, data.age, kind, budget].join();
       if (plans[key]) return plans[key];
-      var best = null, now = {}, parts = data.parts, limit = budget - data.base[picked][0];
-      (function next(i, sum, score) {
-        if (sum > limit) return;
-        if (i === parts.length) { if (score && (!best || score > best.score)) best = { score: score, picks: Object.assign({}, now) }; return; }
-        var p = parts[i], all = steps(p), most = all[all.length - 1];
-        all.forEach(function (n) {
-          if (p.name === '뇌' && n > now['암'] || p.name === '심장' && n !== now['뇌'] && !(n === all[1] && !now['뇌'])) return;
+      var CELL = 50, main = data.parts.filter(function (p) { return p.scale; }), rest = data.parts.filter(function (p) { return !p.scale; });
+      var cost = function (p, n) { return p[kind][0] * per(p, n); };
+      var worth = function (p, n) { return n ? (p.scale || p.group === '후유장해' ? 5 : 0) + (WEIGHT[p.name] || (p.group === '후유장해' ? 1 : .5)) * Math.sqrt(n / (p.scale ? 5000 : steps(p)[steps(p).length - 1])) : 0; };
+      var size = Math.floor((budget - data.base[kind][0]) / CELL);
+      if (size < 0) return plans[key] = { picks: null };
+      // 남은 돈마다 진단비가 아닌 담보를 가장 잘 담는 방법을 미리 셈해 둡니다
+      var score = new Float64Array(size + 1), took = rest.map(function (p) {
+        var all = steps(p), after = new Float64Array(size + 1), took = new Uint8Array(size + 1);
+        all.forEach(function (n, k) {
+          var c = Math.ceil(cost(p, n) / CELL), w = worth(p, n);
+          for (var m = c; m <= size; m++) if (score[m - c] + w > after[m]) { after[m] = score[m - c] + w; took[m] = k; }
+        });
+        score = after;
+        return took;
+      });
+      var best = null, now = {};
+      (function next(i, used, got) {
+        if (used > size) return;
+        if (i === main.length) { var all = got + score[size - used]; if (all && (!best || all > best.score)) best = { score: all, left: size - used, picks: Object.assign({}, now) }; return; }
+        var p = main[i], list = steps(p);
+        list.forEach(function (n) {
+          if (!fair(p.name, n, now, list)) return;
           now[p.name] = n;
-          next(i + 1, sum + p[picked][0] * n / (p.scale ? p.top : 1), score + (n ? (p.scale ? 5 : 0) : 0) + (WEIGHT[p.name] || .5) * Math.sqrt(n / most));
+          next(i + 1, used + Math.ceil(cost(p, n) / CELL), got + worth(p, n));
         });
       })(0, 0, 0);
-      return plans[key] = best ? { picks: best.picks, price: build(data, best.picks)[picked][0][2] } : { picks: null };
+      if (!best) return plans[key] = { picks: null };
+      for (var i = rest.length - 1, left = best.left; i >= 0; i--) {
+        var n = steps(rest[i])[took[i][left]];
+        best.picks[rest[i].name] = n; left -= Math.ceil(cost(rest[i], n) / CELL);
+      }
+      // 어림으로 남은 돈이 있으면 한 칸씩 더 올립니다
+      var price = function (picks) { return build(data, picks)[kind][0][2]; };
+      for (var more = true; more;) {
+        more = data.parts.some(function (p) {
+          var list = steps(p), up = list[list.indexOf(best.picks[p.name]) + 1], one = Object.assign({}, best.picks);
+          one[p.name] = up;
+          if (!up || p.scale && !main.every(function (q) { return fair(q.name, one[q.name], one, steps(q)); }) || price(one) > budget) return false;
+          best.picks = one;
+          return true;
+        });
+      }
+      return plans[key] = { picks: best.picks, price: price(best.picks) };
     }
+    // 뇌는 암보다 크지 않게, 심장은 뇌와 같은 금액으로(뇌를 못 담으면 가장 작은 금액까지)
+    function fair(name, n, now, list) { return !(name === '뇌' && n > now['암'] || name === '심장' && n !== now['뇌'] && !(n === list[1] && !now['뇌'])); }
     function fitTo(budget) {
       var got = plan(budget);
       if (!got.picks) return;
-      fitted = budget; sel = Object.assign({}, got.picks); made = null;
+      fitted = budget; fitAt = fits().indexOf(budget); sel = Object.assign({}, got.picks); made = null;
       pace = 1300; rescale(); draw(); pace = 420;
       Array.from($('cmp-mix').querySelectorAll('.row input')).forEach(function (input, i) { settle(input, stepOf(i)); });
     }
     function drawFits() {
       Array.from($('cmp-fits').children).forEach(function (b, i) {
-        var got = plan(FITS[i]);
+        var budget = fits()[i], got = plan(budget);
         b.disabled = !got.picks;
-        b.setAttribute('aria-pressed', String(fitted === FITS[i]));
+        b.firstChild.textContent = budget / 10000 + '만원 플랜';
+        b.setAttribute('aria-pressed', String(fitted === budget));
         b.lastChild.textContent = got.picks ? '월 ' + won(got.price) : '맞는 구성 없음';
       });
       var none = data.parts.filter(function (p) { return p.scale && !sel[p.name]; }).map(function (p) { return p.name; });
       var full = data.parts.every(function (p) { return sel[p.name] === steps(p)[steps(p).length - 1]; });
-      $('cmp-fit-say').textContent = !fitted ? '누르면 암·뇌·심장 진단비와 수술비를 예산 안에서 나눠 담습니다.'
-        : NAMES[picked] + ' ' + fitted / 10000 + '만원 안에서 나눈 계산 예시이며, 추천이 아닙니다. ' + (none.length ? '이 예산으로는 ' + none.join('·') + ' 진단비까지 담지 못했습니다. ' : full ? '모든 보장을 가장 크게 담아도 예산보다 적습니다. ' : '') + '실손·입원·간병 보장은 들어 있지 않습니다. 아래에서 금액을 바꿀 수 있습니다.';
+      var missing = data.parts.some(function (p) { return p.group === '후유장해'; }) ? '' : ' 이 나이의 예시에는 후유장해 보험료가 없어 빠져 있습니다.';
+      $('cmp-fit-both').hidden = !fitted;
+      if (fitted) {
+        var head = el('tr', ''), both = KINDS.map(function (kind) { return plan(fitted, kind).picks; });
+        [fitted / 10000 + '만원으로', NAMES.fixed, NAMES.renewal].forEach(function (t, k) { head.append(el('th', t, KINDS[k - 1] === picked ? 'on' : '')); });
+        $('cmp-fit-both').replaceChildren.apply($('cmp-fit-both'), [head].concat(data.parts.filter(function (p) { return p.scale || p.levels; }).map(function (p) {
+          var row = el('tr', '');
+          row.append(el('th', p.scale ? p.name + ' 진단비' : p.name));
+          both.forEach(function (picks, k) { row.append(el('td', picks ? amount(picks[p.name]) : '-', KINDS[k] === picked ? 'on' : '')); });
+          return row;
+        })));
+      }
+      $('cmp-fit-say').textContent = !fitted ? '누르면 아래 보장을 예산 안에서 나눠 담습니다.' + missing
+        : NAMES[picked] + ' ' + fitted / 10000 + '만원 안에서 나눈 계산 예시이며, 추천이 아닙니다. 갱신형은 갱신할 때 보험료가 오를 수 있습니다. ' + (none.length ? '이 예산으로는 ' + none.join('·') + ' 진단비까지 담지 못했습니다. ' : full ? '모든 보장을 가장 크게 담아도 예산보다 적습니다. ' : '') + '실손·입원·간병 보장은 들어 있지 않습니다.' + missing + ' 아래에서 금액을 바꿀 수 있습니다.';
     }
     var made = null;
     var chosen = function () { return made || (made = build(data, sel)); };
@@ -1160,7 +1229,7 @@
     var glide = function (t) { return 1 - Math.pow(1 - t, 1.6); }; // 숫자가 처음에 몰리지 않고 고르게 차오름
     function target() {
       var shown = Math.min(now, data.end - 1), g = chosen();
-      return { hair: now, firstF: month('fixed', data.age), firstR: month('renewal', data.age), monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now), termF: paid('fixed', termEnd()), termR: paid('renewal', termEnd()), nextF: month('fixed', termEnd()), nextR: month('renewal', termEnd()),
+      return { hair: now, firstF: month('fixed', data.age), firstR: month('renewal', data.age), monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now), termF: paid('fixed', termEnd()), termR: paid('renewal', termEnd()),
         lines: KINDS.map(function (kind) { return g[kind].map(function (p) { return p[2]; }); }) };
     }
     function mix(a, b, t) {
@@ -1264,7 +1333,7 @@
       KINDS.forEach(function (kind, k) {
         var key = 'FR'[k], first = won(Math.round(count['first' + key] / data.unit) * data.unit);
         node[kind].price.textContent = '월 ' + first;
-        [first, man(count['term' + key]), won(Math.round(count['next' + key] / data.unit) * data.unit)].forEach(function (text, i) { node[kind].cells[i].textContent = text; });
+        [first, man(count['term' + key])].forEach(function (text, i) { node[kind].cells[i].textContent = text; });
         if (kind === picked) $('cmp-price').textContent = '월 ' + first, node.live.textContent = '월 ' + first, full = count['first' + key] / most1 * 100 + '%';
       });
       [$('cmp-live'), $('cmp-full')].forEach(function (box) { box.style.setProperty('--full', full); });
@@ -1309,15 +1378,16 @@
       pace = 1300; rescale(); draw(); pace = 420;
       if (navigator.vibrate) navigator.vibrate(8);
     }
-    function steps(p) { return p.scale ? LEVELS : p.once ? [0, 1] : TIMES; }
+    function steps(p) { return p.levels ? p.levels : p.scale ? (p.name === '암' ? LEVELS.concat(MORE) : LEVELS) : p.once ? [0, 1] : TIMES; }
     function stepOf(i) { var p = data.parts[i]; return steps(p).indexOf(sel[p.name] || 0); }
     // 담보 하나만 골랐을 때 받는 보험금 [이름, 금액, 조건]
     function payOf(p, n) { var one = {}; one[p.name] = n; return build(data, one).pays; }
+    function amount(n) { return !n ? '미가입' : (n >= 10000 ? Math.floor(n / 10000) + '억' + (n % 10000 ? ' ' : '원') : '') + (n % 10000 ? (n % 10000).toLocaleString('ko-KR') + '만원' : ''); }
     function rescale() { var before = top; setTop(); if (top !== before) chart(); }
     function draw() {
       var stage = chosen();
       Array.from($('cmp-mix').querySelectorAll('.row')).forEach(function (row, i) {
-        var input = row.querySelector('input'), p = data.parts[i], n = sel[p.name], at = stepOf(i), text = !n ? '미가입' : p.scale ? n.toLocaleString('ko-KR') + '만원' : payOf(p, n)[0][1];
+        var input = row.querySelector('input'), p = data.parts[i], n = sel[p.name], at = stepOf(i), text = !n ? '미가입' : p.scale ? amount(n) : payOf(p, n)[0][1];
         input.setAttribute('aria-valuetext', text);
         press(row.querySelector('.ticks'), at);
         count(row.querySelector('.amount'), text);
@@ -1326,16 +1396,17 @@
       });
       press($('cmp-kinds'), KINDS.indexOf(picked));
       KINDS.forEach(function (kind) { node[kind].row.className = kind === picked ? 'on' : ''; });
-      var scaled = data.parts.some(function (p, i) { return sel[p.name] && sel[p.name] !== (p.scale ? p.top : 1); });
-      var group = $('cmp-mix').querySelector('.group strong');
-      if (group) count(group, won(data.parts.reduce(function (sum, p, i) { return sum + (p.group ? partPrice(i) : 0); }, 0)));
+      var scaled = data.parts.some(function (p, i) { return sel[p.name] && per(p, sel[p.name]) !== 1; });
+      Array.from($('cmp-mix').querySelectorAll('.group')).forEach(function (head) {
+        count(head.querySelector('strong'), won(data.parts.reduce(function (sum, p, i) { return sum + (p.group === head.dataset.name ? partPrice(i) : 0); }, 0)));
+      });
       $('cmp-kind').textContent = NAMES[picked] + (scaled ? ' 예상 보험료 (고른 금액에 비례해 계산)' : ' 예시 보험료');
       $('cmp-live').firstChild.textContent = NAMES[picked];
       $('cmp-age').setAttribute('aria-valuetext', now + '세');
       $('cmp-size-text').textContent = stage.title;
       $('cmp-age-text').textContent = now + '세';
       press($('cmp-ages'), data.ages.indexOf(now));
-      $('cmp-say').textContent = sentence();
+      say($('cmp-say'), sentence());
       node.month.title.textContent = Math.min(now, data.end - 1) + '세에 한 달 내는 돈';
       node.paid.title.textContent = now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈';
       drawFits();
@@ -1346,16 +1417,16 @@
       moveTo(target());
     }
     // 담보 하나의 한 달 보험료
-    function partPrice(i) { var p = data.parts[i]; return Math.round(p[picked][0] * (sel[p.name] || 0) / (p.scale ? p.top : 1)); }
+    function partPrice(i) { var p = data.parts[i]; return Math.round(p[picked][0] * per(p, sel[p.name] || 0)); }
     // 항상 들어 있는 기본 담보의 한 달 보험료: 합계에서 고른 담보를 뺀 나머지
     function basicPrice() { return data.parts.reduce(function (left, p, i) { return left - partPrice(i); }, chosen()[picked][0][2]); }
     function frames() {
       var years = termEnd() - data.age, head = el('tr', ''), body = el('tbody', ''), thead = el('thead', '');
-      ['', '한 달', years + '년 동안', years + '년 뒤 한 달'].forEach(function (t) { head.append(el('th', t)); });
+      ['', '한 달', years + '년 동안'].forEach(function (t) { head.append(el('th', t)); });
       thead.append(head);
       $('cmp-kinds').textContent = '';
       KINDS.forEach(function (kind) {
-        var b = el('button', NAMES[kind]), price = el('b', ''), row = el('tr', ''), cells = [0, 1, 2].map(function () { return el('td', ''); });
+        var b = el('button', NAMES[kind]), price = el('b', ''), row = el('tr', ''), cells = [0, 1].map(function () { return el('td', ''); });
         b.type = 'button';
         b.append(price, el('small', kind === 'fixed' ? years + '년 납입' : years + '년마다 갱신'));
         b.addEventListener('click', function () { picked = kind; if (fitted) fitTo(fitted); else draw(); });
@@ -1371,9 +1442,9 @@
     function showTotal(stage) {
       var end = termEnd();
       var years = end - data.age;
-      $('cmp-gap').textContent = years + '년 동안 내는 돈의 차이는 ' + gapOf(paid('fixed', end), paid('renewal', end)) + '입니다.';
-      $('cmp-but').textContent = '두 보험을 그대로 유지하고 보험금을 받지 않았을 때의 예상 금액입니다. 비갱신형은 ' + years + '년 동안 내고, 갱신형은 ' + years + '년마다 보험료가 바뀝니다.';
-      $('cmp-basic').textContent = '항상 들어 있는 ' + (data.basic ? data.basic[picked] : '상해 기본 담보') + ' 월 ' + won(basicPrice()) + '이 보험료에 포함되어 있습니다.';
+      say($('cmp-gap'), years + '년 동안 내는 돈의 차이는 ' + gapOf(paid('fixed', end), paid('renewal', end)) + '입니다.');
+      $('cmp-but').textContent = '두 보험을 그대로 유지하고 보험금을 받지 않았을 때의 예상 금액입니다. 비갱신형은 ' + years + '년 동안 내고, 갱신형은 ' + years + '년마다 보험료가 바뀌며 오를 수 있습니다.';
+      say($('cmp-basic'), '항상 들어 있는 ' + (data.basic ? data.basic[picked] : '상해 기본 담보') + ' 월 ' + won(basicPrice()) + '이 보험료에 포함되어 있습니다.');
       var old = {};
       Array.from($('cmp-pays').children).forEach(function (li) { old[li.firstChild.textContent] = li; });
       $('cmp-pays').replaceChildren.apply($('cmp-pays'), stage.pays.map(function (p) {
@@ -1433,9 +1504,9 @@
       var high = Math.max.apply(null, data.ages.map(function (a) { return v.by[a]; }).concat(saving(g, 1).by[end], 1));
       press($('save-rates'), rate);
       count($('save-pot'), man(pot));
-      $('save-how').textContent = '매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.';
-      $('save-until').textContent = v.out === null ? '이 돈으로 갱신형 보험료를 ' + data.end + '세까지 내면 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈은 갱신형 보험료로 ' + v.out + '세까지 쓸 수 있습니다.';
-      $('save-after').textContent = v.out === null ? '' : '그 뒤 ' + data.end + '세까지 내는 갱신형 보험료는 ' + man(v.more) + '입니다.';
+      say($('save-how'), '매달 차액 ' + won(gap) + '을 모았을 때 ' + end + '세의 통장입니다.');
+      say($('save-until'), v.out === null ? '이 돈으로 갱신형 보험료를 ' + data.end + '세까지 내면 ' + man(v.by[data.end]) + '이 남습니다.' : '이 돈은 갱신형 보험료로 ' + v.out + '세까지 쓸 수 있습니다.');
+      say($('save-after'), v.out === null ? '' : '그 뒤 ' + data.end + '세까지 내는 갱신형 보험료는 ' + man(v.more) + '입니다.');
       if ($('save-bars').children.length !== data.ages.length) $('save-bars').replaceChildren.apply($('save-bars'), data.ages.map(function () { var d = el('div', ''); d.append(el('b', ''), el('i', ''), el('span', '')); return d; }));
       data.ages.forEach(function (a, i) {
         var d = $('save-bars').children[i], n = v.by[a], gone = v.out !== null && a > v.out;
@@ -1469,7 +1540,7 @@
       var rows = [['paid', '낸 돈', '', paidIn], ['', '1년 적금만', '만기 돈은 그냥 둠', banked(gap, years, year)], ['', '1년 적금 + 예금', '만기 돈도 예금', banked(gap, years, year, true)], ['dollar', '달러 종신', '환급률 ' + back.toFixed(1) + '%' + (fx.say ? ', ' + fx.say : ''), dollar]];
       var high = Math.max.apply(null, rows.map(function (r) { return r[3]; }));
       press($('dol-years'), dolYear); press($('dol-fx'), dolFx);
-      $('dol-how').textContent = '매달 차액 ' + won(gap) + '을 ' + DOLLAR.pay + '년 동안 내고 그대로 둔 예상 금액입니다.';
+      say($('dol-how'), '매달 차액 ' + won(gap) + '을 ' + DOLLAR.pay + '년 동안 내고 그대로 둔 예상 금액입니다.');
       $('dol-title').textContent = year + '년 뒤 찾는 돈';
       if (!$('dol-ways').children.length) rows.forEach(function (r) { var d = el('div', '', r[0]), p = el('p', ''), name = el('span', r[1] + ' '); name.append(el('small', '')); p.append(name, el('b', '')); d.append(p, el('i', '')); $('dol-ways').append(d); });
       rows.forEach(function (r, i) {
@@ -1479,9 +1550,9 @@
         d.lastChild.style.width = r[3] / high * 100 + '%';
       });
       var more = dollar - paidIn, low = 0, top = 30;
-      $('dol-say').textContent = '달러 종신은 낸 돈보다 ' + man(Math.abs(more)) + (more < 0 ? ' 적습니다.' : ' 많습니다.');
+      say($('dol-say'), '달러 종신은 낸 돈보다 ' + man(Math.abs(more)) + (more < 0 ? ' 적습니다.' : ' 많습니다.'));
       var part = function (n) { return (n < 0 ? '-' : '+') + man(Math.abs(n)); };
-      $('dol-split').textContent = '환급률로 ' + part(flat - paidIn) + ', 환율 차익 ' + (fx.say ? part(dollar - flat) : '0원');
+      say($('dol-split'), '환급률로 ' + part(flat - paidIn) + ', 환율 차익 ' + (fx.say ? part(dollar - flat) : '0원'));
       for (var i = 0; i < 40; i++) { var mid = (low + top) / 2; if (banked(gap, years, year, true, mid) < dollar) low = mid; else top = mid; }
       $('dol-like').textContent = more <= 0 ? '이때 해지하면 손해입니다.' : '적금과 예금으로 이만큼 모으려면 이자가 해마다 연 ' + low.toFixed(1) + '%쯤이어야 합니다.' + (year < 10 ? ' 10년이 안 되면 이익에 세금이 붙습니다.' : '');
       $('dol-early').textContent = '보험료를 내는 ' + DOLLAR.pay + '년 안에 해지하면 많아야 낸 돈의 ' + DOLLAR.before + '%만 돌려받습니다.';
@@ -1489,14 +1560,20 @@
     }
     function drawAges() {
       var most = 0;
-      bars.forEach(function (b) { b.now = build(b.data, sel); most = Math.max(most, b.now[b.kind][0][2]); });
+      // 후유장해는 자료가 없는 나이가 있어, 모두에게 있는 담보만 같은 금액으로 견줍니다
+      var same = {}, left = [];
+      data.parts.forEach(function (p) {
+        if (!sel[p.name]) return;
+        if (bars.every(function (b) { return b.data.parts.some(function (q) { return q.name === p.name; }); })) same[p.name] = sel[p.name]; else left.push(p.name);
+      });
+      bars.forEach(function (b) { b.now = build(b.data, same); most = Math.max(most, b.now[b.kind][0][2]); });
       bars.forEach(function (b) {
         var n = b.now[b.kind][0][2];
         b.bar.style.height = Math.max(3, n / most * (wide.matches ? 160 : 118)) + 'px';
         b.value.textContent = tenth(n);
       });
       var first = bars[0].now.pays, differ = first.filter(function (p, i) { return bars.some(function (b) { return b.now.pays[i][1] !== p[1]; }); }).map(function (p) { return p[0]; });
-      $('cmp-differ').textContent = differ.length ? differ.join(', ') + ' 금액은 나이마다 조금 다릅니다. 위에서 나이를 고르면 자세히 나옵니다.' : '';
+      $('cmp-differ').textContent = (left.length ? left.join(', ') + ' 보험료는 자료가 없는 나이가 있어 빼고 비교했습니다. ' : '') + (differ.length ? differ.join(', ') + ' 금액은 나이마다 조금 다릅니다. 위에서 나이를 고르면 자세히 나옵니다.' : '');
     }
     var SEXES = [['여', '여성'], ['남', '남성']], shown = [];
     function ageTabs() {
@@ -1528,7 +1605,11 @@
       $('cmp-go').textContent = group.data ? '이 담보로 상담 요청' : who + group.label + ' 보험료 문의하기';
       if (!group.data) { $('cmp-who').textContent = who + group.label + ' 예시 보험료는 준비하고 있습니다. 아래 버튼을 누르시면 직접 계산해서 알려 드립니다.'; return; }
       data = group.data;
-      if (fitted) { if (plan(fitted).picks) sel = Object.assign({}, plan(fitted).picks); else fitted = 0; } // 고른 플랜은 나이와 성별을 바꿔도 이어집니다
+      if (fitted) { fitted = fits()[fitAt]; if (plan(fitted).picks) sel = Object.assign({}, plan(fitted).picks); else fitted = 0; } // 고른 플랜은 나이와 성별을 바꿔도 이어집니다
+      data.parts.forEach(function (p) { // 이 나이의 눈금에 없는 금액이면 그보다 작은 눈금으로 맞춥니다
+        var list = steps(p), n = sel[p.name];
+        if (n && list.indexOf(n) < 0) sel[p.name] = list.filter(function (x) { return x && x < n; }).pop() || list[1];
+      });
       data.parts.forEach(function (p) { if (p.once && sel[p.name] === undefined) sel[p.name] = 1; }); // 유사암은 처음부터 넣어 둡니다
       if (!data.parts.some(function (p) { return sel[p.name]; })) sel[data.parts[0].name] = steps(data.parts[0])[1]; // 고른 담보가 이 상품에 없을 때
       made = null;
@@ -1536,10 +1617,11 @@
       setTop();
       $('cmp-mix').textContent = '';
       data.parts.forEach(function (p, i) {
-        var row = el('div', '', p.group ? 'row sub' : 'row'), what = el('div', '', 'what'), price = el('em', '한 달 '), control = el('div', ''), input = document.createElement('input'), ticks = el('div', '', 'ticks');
-        if (p.group && (!i || !data.parts[i - 1].group)) {
+        var row = el('div', '', p.group ? 'row sub' : 'row'), what = el('div', '', 'what'), price = el('em', '한 달 '), control = el('div', ''), input = document.createElement('input'), ticks = el('div', '', steps(p).length > 6 ? 'ticks many' : 'ticks');
+        if (p.group && (!i || data.parts[i - 1].group !== p.group)) {
           var head = el('div', '', 'group'), sum = el('em', '한 달 ');
           sum.append(el('strong', ''));
+          head.dataset.name = p.group;
           head.innerHTML = ICONS[p.group];
           head.append(el('b', p.group), sum, el('span', '필요한 담보만 골라 더해 보세요.'));
           $('cmp-mix').append(head);
@@ -1550,7 +1632,7 @@
         input.type = 'range'; input.className = 'drag'; input.min = 0; input.max = steps(p).length - 1;
         input.setAttribute('aria-label', p.name + ' 금액');
         slider(input, function () { return stepOf(i); }, function (n) { setAmount(i, Math.max(0, Math.min(Number(input.max), Math.round(n)))); }, 1);
-        buttons(ticks, p.scale ? ['미가입', '1천', '2천', '3천', '4천', '5천'] : steps(p).map(function (n) { var pay = p.pays[0]; return !n ? '미가입' : pay[2] < pay[3] ? (n === 1 ? '기본' : n + '배') : (pay[3] * n).toLocaleString('ko-KR') + '만'; }), function (n) { setAmount(i, n); settle(input, stepOf(i)); });
+        buttons(ticks, p.scale || p.levels ? steps(p).map(function (n) { return !n ? '미가입' : n >= 10000 ? n / 10000 + '억' : n >= 1000 ? n / 1000 + '천' : n + '만'; }) : steps(p).map(function (n) { var pay = p.pays[0]; return !n ? '미가입' : pay[2] < pay[3] ? (n === 1 ? '기본' : n + '배') : (pay[3] * n).toLocaleString('ko-KR') + '만'; }), function (n) { setAmount(i, n); settle(input, stepOf(i)); });
         control.append(el('span', '', 'amount'), input, ticks);
         row.append(what, control);
         $('cmp-mix').append(row);
@@ -1575,7 +1657,7 @@
       sex = SEXES[n][0]; ageTabs(); open(at);
     });
     ageTabs();
-    buttons($('cmp-fits'), FITS.map(function (n) { return n / 10000 + '만원 플랜'; }), function (n) { fitTo(FITS[n]); });
+    buttons($('cmp-fits'), fits().map(function (n) { return n / 10000 + '만원 플랜'; }), function (n) { fitTo(fits()[n]); });
     Array.from($('cmp-fits').children).forEach(function (b) { b.append(el('b', '')); });
     buttons($('save-rates'), ['이자 없음', '은행 적금·예금 금리'], function (n) { rate = n; drawSave(); });
     $('save-bank').textContent = $('dol-bank').textContent = '은행 금리는 ' + BANK.when + '에 은행들이 새로 판 상품의 실제 평균입니다. 정기적금 연 ' + BANK.saving + '%, 1년 정기예금 연 ' + BANK.deposit + '%. (한국은행 금융기관 가중평균금리, 잠정치)';
@@ -1733,11 +1815,11 @@
     if (t[1]) Array.from($('worry-list').querySelectorAll('input')).forEach(function (i) { if (i.value === t[1]) i.checked = true; });
     else claim = true;
     showChosen();
-    (function say(i) {
+    (function next(i) {
       if (!$('log')) return;
       if (i === lines.length) { offer(t[3]); mine.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: 'start' }); return; }
-      $('log').append(typeof lines[i] === 'string' ? el('p', lines[i], 'm') : lines[i]());
-      setTimeout(function () { say(i + 1); }, still ? 0 : 420);
+      $('log').append(typeof lines[i] === 'string' ? say(el('p', '', 'm'), lines[i]) : lines[i]());
+      setTimeout(function () { next(i + 1); }, still ? 0 : 420);
     })(0);
   }
   offer();
@@ -1807,7 +1889,8 @@
       referrer: checked('route').concat($('referrer').value.trim() || []).join(' '),
       consent: $('consent').checked && $('abroad').checked, // 시트의 '개인정보 동의'는 두 가지 모두 동의했다는 뜻입니다
       marketing: $('marketing').checked,
-      website: $('website').value
+      website: $('website').value,
+      agent: agent.code || ''
     };
     var bad = problem(data);
     $('message').textContent = '';

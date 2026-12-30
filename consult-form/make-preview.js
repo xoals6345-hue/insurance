@@ -10,11 +10,17 @@ const { load } = require('../calculator/build.js');
 // pays는 보험금 칸에 보여 줄 [이름, 지급 조건, 담보들]이고, 금액은 담보의 가입금액에서 가져온다 (제안서의 담보 설명 기준).
 // 상품이 다르면 자료 폴더의 product.json에 compare: { stages, limit, note }를 적어 바꾼다.
 // 필요하면 basic: { fixed, renewal }(항상 들어 있는 기본 담보 이름), who(대상 안내), save_sub(차액 모으기 설명)도 적는다.
+// 계산기에서 제안서 금액의 1~3배 대신 이 금액(만원)으로 고르는 담보. 제안서 금액은 늘 함께 넣는다.
+const LEVELS = {
+  disease_surgery: [20, 50, 100, 150], injury_surgery: [50, 100, 200, 300],
+  disease_disability: [1000, 2000, 3000], injury_disability: [1000, 3000, 5000, 10000], cancer_disability: [1000, 3000, 5000],
+};
 const DEFAULT = {
   stages: [
     { short: '암', pays: [['암 진단', '최초 1회', ['cancer']], ['유사암 진단', '갑상선암·제자리암 등 종류별 최초 1회', ['minor_cancer']]] },
     { short: '+뇌', pays: [['뇌혈관질환 진단', '최초 1회', ['cerebrovascular']]] },
     { short: '+심장', pays: [['허혈성심장질환 진단', '최초 1회', ['ischemic']]] },
+    { short: '+후유장해', pays: [['암 후유장해(최대)', '암으로 장해가 남으면 장해 정도에 따라 가입금액의 3~100%(유사암 제외)', ['cancer_disability']]] },
     { short: '+수술비', pays: [['질병 수술', '질병마다', ['disease_surgery']], ['상해 수술', '사고마다', ['injury_surgery']],
       ['뇌혈관질환 수술', '첫 수술 기준, 다음 수술부터 늘어남', ['cerebrovascular_surgery']], ['허혈성심장질환 수술', '첫 수술 기준, 다음 수술부터 늘어남', ['ischemic_surgery']]] },
   ],
@@ -35,7 +41,8 @@ function compareData(data, base = data.rates[0]) {
   const base0 = { ...d.picks };
   // 고른 단계들(담보 묶음)로 한 벌을 계산한다
   const design = (chosen) => {
-    let diagnosis = 0, surgery = false;
+    let diagnosis = 0;
+    const extra = new Set();
     const pays = [];
     d.picks = { ...base0 };
     for (const [name, when, ids] of chosen.flatMap((stage) => stage.pays)) {
@@ -45,7 +52,7 @@ function compareData(data, base = data.rates[0]) {
       }
       const amounts = [...new Set(ids.map(amountOf))].sort((a, b) => a - b), top = amounts.at(-1);
       pays.push([name, when, amounts.length > 1 ? `${amounts[0].toLocaleString('ko-KR')}만~${amountText(top)}` : amountText(top)]);
-      if (byId.get(ids[0]).group === '수술비') surgery = true;
+      if (byId.get(ids[0]).group !== '진단비') extra.add(byId.get(ids[0]).group);
       // 한 줄에 묶인 진단비는 그중 하나만 받는 것이라 한 번만 더한다
       else if (!linked.has(ids[0])) diagnosis += top;
     }
@@ -55,7 +62,7 @@ function compareData(data, base = data.rates[0]) {
       if (total === null) throw new Error(`${a}세 보험료 자료가 없습니다: ${p.at(a).missing.join(', ')}`);
       return [a, all[i + 1] || end, total];
     }).filter((x) => x[2] > 0);
-    return { v, diagnosis, title: [diagnosis && `진단비 ${amountText(diagnosis)}`, surgery && '수술비'].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, Math.min(v.renewal.end, d.maturity)) }; // 둘 다 보장되는 나이까지만 견준다
+    return { v, diagnosis, title: [diagnosis && `진단비 ${amountText(diagnosis)}`, ...extra].filter(Boolean).join(' + '), pays, fixed: parts(v.fixed, v.fixed.end), renewal: parts(v.renewal, Math.min(v.renewal.end, d.maturity)) }; // 둘 다 보장되는 나이까지만 견준다
   };
   const show = ({ title, pays, fixed, renewal }) => ({ title, pays, fixed, renewal });
   const stages = plan.map((stage, i) => ({ short: stage.short, ...show(design(plan.slice(0, i + 1))) }));
@@ -64,15 +71,17 @@ function compareData(data, base = data.rates[0]) {
   const spans = { fixed: stages.at(-1).fixed.map((x) => x.slice(0, 2)), renewal: stages.at(-1).renewal.map((x) => x.slice(0, 2)) };
   const raw = (one) => Object.fromEntries(['fixed', 'renewal'].map((kind) => [kind, spans[kind].map(([a]) => one.v[kind].at(a).before)]));
   const base1 = raw(design([]));
-  // 수술비는 담보마다 따로 고를 수 있게 한 줄씩 나눈다. 금액은 제안서 가입금액의 1~3배로 고른다.
-  const surgery = (stage) => byId.get(stage.pays[0][2][0]).group === '수술비';
-  const items = plan.flatMap((stage) => surgery(stage) ? stage.pays.map((p) => ({ short: p[0].replace('수술', '수술비'), group: '수술비', pays: [p] })) : [stage]);
+  // 후유장해와 수술비는 담보마다 따로 고를 수 있게 한 줄씩 나눈다. 금액은 LEVELS에 있으면 그 금액으로, 없으면 제안서 가입금액의 1~3배로 고른다.
+  const items = plan.flatMap((stage) => {
+    const group = byId.get(stage.pays[0][2][0]).group;
+    return group === '진단비' ? [stage] : stage.pays.map((p) => ({ short: p[0].replace('수술', '수술비').replace('(최대)', ''), group, pays: [p], levels: LEVELS[p[2][0]] }));
+  });
   // once는 제안서 금액 그대로 넣거나 빼기만 하는 진단비다.
   const parts = items.map((stage) => {
-    const one = design([stage]), all = raw(one);
+    const one = design([stage]), all = raw(one), size = most(stage.pays[0][2][0]);
     const less = (kind) => all[kind].map((n, i) => n - base1[kind][i]);
     return {
-      name: stage.short.replace('+', ''), group: stage.group, once: stage.once ? one.diagnosis : 0, scale: one.diagnosis > 0 && !stage.once, top: one.diagnosis || 1, fixed: less('fixed'), renewal: less('renewal'),
+      name: stage.short.replace('+', ''), group: stage.group, once: stage.once ? one.diagnosis : 0, scale: one.diagnosis > 0 && !stage.once, top: stage.levels ? size : one.diagnosis || 1, levels: stage.levels && [0, ...new Set([...stage.levels, size])].sort((a, b) => a - b), fixed: less('fixed'), renewal: less('renewal'),
       pays: stage.pays.map(([name, when, ids]) => { const n = ids.map(amountOf); return [name, when, Math.min(...n), Math.max(...n)]; }),
     };
   });
@@ -90,7 +99,7 @@ function compareData(data, base = data.rates[0]) {
   };
 }
 
-// 성별·나이대별 자료. 갱신형과 비갱신형이 모두 있는 칸만 채우고, 없는 칸은 비워 둔다. line은 상품과 담보 구성이 같은 칸끼리 같은 번호로, 번호가 같을 때만 막대로 견준다.
+// 성별·나이대별 자료. 갱신형과 비갱신형이 모두 있는 칸만 채우고, 없는 칸은 비워 둔다. line은 상품과 담보 구성이 같은 칸끼리 같은 번호로, 번호가 같을 때만 막대로 견준다. 후유장해는 없는 나이가 있어 번호에 넣지 않고, 화면에서 모두에게 있는 담보만 견준다.
 function compareGroups(sources) {
   const kinds = [];
   return ['여', '남'].flatMap((sex) => DECADES.map((decade) => {
@@ -101,7 +110,7 @@ function compareGroups(sources) {
         && data.renewals.some((n) => n.entry_age === r.insurance_age && n.sex === r.sex));
       if (!base) continue;
       const made = compareData(data, base);
-      const kind = JSON.stringify([data.product.product_id, made.parts.map((p) => [p.name, p.top, p.once])]);
+      const kind = JSON.stringify([data.product.product_id, made.parts.filter((p) => p.group !== '후유장해').map((p) => [p.name, p.levels ? 0 : p.top, p.once])]);
       if (!kinds.includes(kind)) kinds.push(kind);
       return { label, sex, line: kinds.indexOf(kind), data: made };
     }
