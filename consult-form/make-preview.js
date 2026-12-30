@@ -122,8 +122,9 @@ function compareGroups(sources) {
 function checkDollar(d) {
   const ok = d && d.base && d.who && d.pay >= 5 && d.before > 0 && Array.isArray(d.rates) && d.rates.length
     && d.rates.every(([y, r], i) => y > 0 && r > 0 && (!i || y > d.rates[i - 1][0]))
-    && d.fx && [d.fx.now, ...d.fx.past.map((x) => x.slice(1)), d.fx.recent.slice(1)].every(([when, won]) => when && won > 0);
-  if (!ok) throw new Error('달러 종신 자료에 base, who, pay(5년 이상), before, rates([햇수, 환급률]), fx(now, past, recent 환율 기록)가 모두 있어야 합니다');
+    && d.fx && [d.fx.now, ...d.fx.past.map((x) => x.slice(1)), d.fx.recent.slice(1)].every(([when, won]) => when && won > 0)
+    && (!d.long || (d.long.base && d.long.who && d.long.pay >= 10 && d.long.pay % 2 === 0 && d.long.monthly > 0 && d.long.back > 0));
+  if (!ok) throw new Error('달러 종신 자료에 base, who, pay(5년 이상), before, rates([햇수, 환급률]), fx(now, past, recent 환율 기록)가 모두 있어야 합니다. long(10년납 예시)은 base, who, pay(10년 이상 짝수), monthly, back(다 낸 다음 날 환급금)을 함께 적습니다');
   return d;
 }
 
