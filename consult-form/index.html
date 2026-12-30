@@ -35,17 +35,14 @@
   #keys div:first-child { border-top: 0; padding-top: 0; }
   #keys h2 { margin: 0 0 12px; font-size: clamp(30px, 8.8vw, 38px); line-height: 1.35; color: #e5cb8c; }
   #keys p { margin: 6px 0 0; font-size: 19px; }
-  .found { max-width: 420px; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .35); }
+  .found { max-width: 420px; }
   .found[hidden] { display: none; }
-  .scene .found h2 { margin: 0; font: inherit; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+  .found h2 { margin: 0; font: inherit; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
   .found .sum { display: block; margin: 2px 0 8px; color: var(--sun); font-size: clamp(33px, 10.4vw, 44px); line-height: 1.2; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .found dl { display: flex; flex-wrap: wrap; gap: 2px 24px; margin: 0; }
   .found dl div { display: flex; align-items: baseline; gap: 8px; }
   .found dt, .found dd { white-space: nowrap; } .found dt { font-size: 15px; color: rgba(255, 255, 255, .88); } .found dd { margin: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .found small { display: block; margin-top: 8px; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, .8); }
-  .found + .talk { margin-top: 18px; }
-  @media (max-width: 899px) and (max-height: 720px) { .cover #cover-sub { display: none; } #bg div:first-child::after { background: linear-gradient(rgba(var(--t), .5), rgba(var(--t), .9) 60%); } }
-  @media (max-width: 350px) { .found dl { gap: 2px 14px; } .found dl div { gap: 5px; } .found dt { font-size: 14px; } .found dd { font-size: 17px; } }
   .cover .calm { margin-top: 10px; font-size: 15px; }
   .proofs { display: flex; gap: 22px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .35); max-width: 420px; }
   .proofs button { width: auto; padding: 8px 0; background: none; border-radius: 0; font-size: 16px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
@@ -327,7 +324,7 @@
     #bg div::after { background: linear-gradient(90deg, rgba(var(--t), .93) 22%, rgba(var(--t), .12) 78%); }
     .scene { justify-content: center; padding: 0 max(40px, calc(50vw - 540px)); }
     .scene h1 { font-size: 64px; } .scene h2 { font-size: 54px; } .scene .long { font-size: 46px; } .scene h1, .scene h2 { margin-bottom: 22px; } .scene p { font-size: 20px; }
-    .cover .calm { font-size: 16px; } .scene.cover h1 { font-size: 52px; margin-bottom: 14px; } .cover { padding-top: 24px; padding-bottom: 24px; } .plain .wrap { padding-top: 40px; }
+    .cover .calm { font-size: 16px; } #cover-go { margin-top: 36px; } .plain .wrap { padding-top: 40px; }
     #keys { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 44px; } #keys div, #keys div:first-child { padding: 26px 0 0; border-top: 1px solid var(--line); }
       .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
     .door { display: flex; flex-direction: column; justify-content: flex-end; min-height: 220px; margin: 0; padding: 28px; }
@@ -374,12 +371,6 @@
 <div class="scene cover" id="cover" data-variant="<?!= variant ?>">
   <h1>검사받는 날에야<br>내 보험이<br>궁금해집니다</h1>
   <p id="cover-sub">진단비가 얼마였더라. 수술비는 나오나.</p>
-  <div class="found" id="found" hidden>
-    <h2>청구하지 않은 보험금, 조회해 보니</h2>
-    <b class="sum" id="found-sum"></b>
-    <dl><div><dt>조회한 고객</dt><dd id="found-people"></dd></div><div><dt>한 분 평균</dt><dd id="found-mean"></dd></div></dl>
-    <small id="found-note"></small>
-  </div>
   <button type="button" class="talk" id="cover-go">카톡 상담 요청</button>
   <p class="calm">상담비는 없습니다.</p>
   <div class="proofs"><button type="button" id="see-reviews">고객 후기</button><button type="button" id="see-cases">청구 사례</button><button type="button" id="see-steps">상담 순서</button></div>
@@ -409,6 +400,12 @@
     <h2>상담받고<br>보험이 다르게 보였습니다</h2>
     <div id="review-list"></div>
     <p class="hint">실제 고객의 동의를 받아 싣습니다. 개인의 경험이며 지급 여부와 결과는 가입 상품과 약관에 따라 다릅니다.</p>
+  </section>
+  <section class="found" id="found" hidden>
+    <h2>청구하지 않은 보험금, 조회해 보니</h2>
+    <b class="sum" id="found-sum"></b>
+    <dl><div><dt>조회한 고객</dt><dd id="found-people"></dd></div><div><dt>한 분 평균</dt><dd id="found-mean"></dd></div></dl>
+    <small id="found-note"></small>
   </section>
   <section id="last">
     <h2 class="finale" id="finale">보험 <b>계약</b>,<br><b>끝</b>이 아니라<br><b>시작</b>입니다.</h2>
@@ -864,7 +861,7 @@
     go('apply');
   }
   // 첫 장과 마지막 문장의 카톡 상담 버튼은 맨 아래 대화로 이어집니다. 신청서는 대화에서 엽니다.
-  // 첫 화면의 미청구 보험금: {sum: 합계(원), people: 고객 수, when: 조회한 때}. 자료가 없으면 칸을 숨깁니다. 고객별 금액은 넣지 않습니다.
+  // 처음 화면 맨 아래의 미청구 보험금: {sum: 합계(원), people: 고객 수, when: 조회한 때}. 자료가 없으면 칸을 숨깁니다. 고객별 금액은 넣지 않습니다.
   (function () {
     var found = JSON.parse($('found-data').textContent), total = $('found-sum'), people = $('found-people'), mean = $('found-mean');
     $('found').hidden = !found;
@@ -875,13 +872,19 @@
       people.textContent = Math.round(found.people * part) + '명';
       mean.textContent = Math.round(found.sum / found.people / 10000 * part) + '만원';
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { show(1); return; }
-    var begin = performance.now();
-    (function tick(now) {
-      var k = Math.min(1, Math.max(0, (now - begin) / 2400));
-      show(1 - Math.pow(1 - k, 3));
-      if (k < 1) requestAnimationFrame(tick);
-    })(begin);
+    if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { show(1); return; }
+    show(0);
+    // 이 칸까지 내려왔을 때 한 번 차오릅니다
+    new IntersectionObserver(function (seen, watch) {
+      if (!seen[0].isIntersecting) return;
+      watch.disconnect();
+      var begin = performance.now();
+      (function tick(now) {
+        var k = Math.min(1, Math.max(0, (now - begin) / 2400));
+        show(1 - Math.pow(1 - k, 3));
+        if (k < 1) requestAnimationFrame(tick);
+      })(begin);
+    }, { threshold: .6 }).observe(total);
   })();
   ['cover-go', 'last-go'].forEach(function (id) { $(id).addEventListener('click', function () { $('chat').scrollIntoView(); }); });
   if (window.IntersectionObserver && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
