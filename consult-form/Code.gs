@@ -64,8 +64,9 @@ function doGet(e) {
   if (member) html = forMember_(html, member);
   html = html.replace(/<\?!= (variant|cases|reviews|banners|review|agent) \?>/g,
     function (all, key) { return values[key]; });
+  var title = html.match(/<title>([^<]+)<\/title>/); // 링크를 보냈을 때 나오는 제목. 화면 파일의 <title>을 그대로 씁니다
   return HtmlService.createHtmlOutput(html)
-    .setTitle('보험 상담 신청')
+    .setTitle(title ? title[1] : '보험 상담 신청')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
