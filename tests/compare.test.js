@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { load } = require('../calculator/build.js');
-const { compareData, compareGroups, checkDollar, inject } = require('../consult-form/make-preview.js');
+const { compareData, compareGroups, checkDollar, checkFound, inject } = require('../consult-form/make-preview.js');
 const data = load(path.join(__dirname, '../calculator/rates'));
 const html = fs.readFileSync(path.join(__dirname, '../consult-form/index.html'), 'utf8');
 
@@ -105,4 +105,10 @@ test('달러 종신: 자료가 없으면 칸을 비워 두고, 있으면 넣으�
   const d = { base: '2026년 1월', who: '40세 여성', pay: 7, before: 40, rates: [[7, 98], [10, 120]], fx: { now: ['오늘', 1300], past: [[10, '10년 전', 1200]], recent: [2, '2년 전', 1400] } }; // 시험용 숫자
   assert.ok(inject(html, null, d).includes(`id="dollar-data">${JSON.stringify(d)}<`));
   for (const bad of [{ ...d, before: undefined }, { ...d, rates: [[10, 120], [7, 98]] }, { ...d, pay: 3 }, { ...d, fx: undefined }, { ...d, long: { base: '2026년 1월', who: '40세 여성', pay: 7, monthly: 100, back: 12000 } }]) assert.throws(() => checkDollar(bad), /달러 종신 자료/);
+});
+test('미청구 보험금: 자료가 없으면 비워 두고, 합계만 넣으며, 고객별 금액은 막는다', () => {
+  assert.match(inject(html, null), /id="found-data">null</);
+  const f = { sum: 3000000, people: 3, when: '2026년 1월' }; // 시험용 숫자
+  assert.ok(inject(html, null, null, f).includes(`id="found-data">${JSON.stringify(f)}<`));
+  for (const bad of [{ ...f, people: 0 }, { ...f, when: '' }, { ...f, rows: [[1, 1000000]] }]) assert.throws(() => checkFound(bad), /미청구 보험금 자료/);
 });

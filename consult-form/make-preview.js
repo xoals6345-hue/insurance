@@ -128,25 +128,35 @@ function checkDollar(d) {
   return d;
 }
 
-function inject(html, compare, dollar) {
+// 미청구 보험금은 합계만 받습니다. 고객별 금액이 들어 있으면 막습니다.
+function checkFound(f) {
+  const ok = f && f.sum > 0 && Number.isInteger(f.people) && f.people > 0 && f.when && Object.keys(f).length === 3;
+  if (!ok) throw new Error('미청구 보험금 자료에는 sum(합계), people(고객 수), when(조회한 때)만 있어야 합니다');
+  return f;
+}
+
+function inject(html, compare, dollar, found) {
   const put = (text, id, value) => {
     const mark = `id="${id}">null<`;
     if (text.split(mark).length !== 2) throw new Error(`index.html에서 ${id} 자리를 찾지 못했습니다`);
     return text.replace(mark, () => `id="${id}">${JSON.stringify(value).replace(/</g, '\\u003c')}<`);
   };
   const filled = put(html, 'compare-data', compare);
-  return dollar ? put(filled, 'dollar-data', checkDollar(dollar)) : filled;
+  const withDollar = dollar ? put(filled, 'dollar-data', checkDollar(dollar)) : filled;
+  return found ? put(withDollar, 'found-data', checkFound(found)) : withDollar;
 }
 
-module.exports = { compareData, compareGroups, checkDollar, inject };
+module.exports = { compareData, compareGroups, checkDollar, checkFound, inject };
 
 if (require.main === module) {
   const [out, ...rest] = process.argv.slice(2);
-  const dirs = rest.filter((x) => !x.endsWith('.json')), dollar = rest.find((x) => x.endsWith('.json'));
-  if (!out) { console.error('사용법: node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더 ...] [달러 종신 자료.json]'); process.exit(1); }
+  const dirs = rest.filter((x) => !x.endsWith('.json')), jsons = rest.filter((x) => x.endsWith('.json'));
+  const read = (x) => x && JSON.parse(fs.readFileSync(x, 'utf8')), isFound = (x) => path.basename(x) === 'found.json';
+  const dollar = read(jsons.find((x) => !isFound(x))), found = read(jsons.find(isFound));
+  if (!out) { console.error('사용법: node consult-form/make-preview.js <저장할 html> [보험료 자료 폴더 ...] [달러 종신 자료.json] [found.json]'); process.exit(1); }
   if (!dirs.length) dirs.push(path.join(__dirname, '../calculator/rates'));
   const groups = compareGroups(dirs.map(load));
-  fs.writeFileSync(out, inject(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), groups, dollar && JSON.parse(fs.readFileSync(dollar, 'utf8'))));
+  fs.writeFileSync(out, inject(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), groups, dollar, found));
   for (const g of groups) {
     console.log(g.sex, g.label, g.data ? `${g.data.age}세 자료` : '자료 없음');
     for (const x of g.data ? g.data.stages : []) console.log('  ', x.title, '| 비갱신', JSON.stringify(x.fixed), '| 갱신', JSON.stringify(x.renewal));
