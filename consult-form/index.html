@@ -149,11 +149,6 @@
   #review-list .note:only-child { flex-basis: 100%; }
   #compare { padding-top: 0; }
   #compare h3 { margin: 40px 0 12px; font-size: 21px; font-weight: 900; line-height: 1.35; letter-spacing: -.02em; }
-  .ages-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
-  #compare .ages-head h3 { margin: 0; }
-  .key { display: flex; gap: 14px; margin: 0; font-size: 15px; color: var(--sub); }
-  .key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: var(--ink); }
-  .key i.r { background: var(--renew); }
   /* 설계 화면: 흰 바탕에 선만 씁니다. 비갱신형은 검정, 갱신형은 청록 */
   body:has(#view-plan:not([hidden])) { --sand: var(--blue); }
   #view-plan { padding-bottom: 40px; }
@@ -190,15 +185,6 @@
   #compare .result h3 { margin-top: 26px; }
   #compare .result .cmp-gap { font-size: 18px; }
   .soft { margin-top: 16px; background: var(--sun); color: #191919; }
-  .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; text-align: center; }
-  .bars .plot { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 2px solid var(--ink); }
-  .bars .plot span { flex: 0 1 38px; min-width: 0; }
-  .bars em { display: block; margin: 0 -6px 3px; font-style: normal; font-weight: 700; font-size: 12.5px; letter-spacing: -.05em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .bars i { display: block; border-radius: 5px 5px 0 0; background: var(--ink); transition: height .5s cubic-bezier(.3, 1.5, .5, 1); }
-  .bars .r i { background: var(--renew); }
-  .bars small { align-self: center; font-size: 13px; line-height: 1.45; color: var(--sub); }
-  .bars strong { display: block; margin-top: 8px; }
-  #cmp-differ:empty { display: none; }
   .fit-both { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 15px; }
   .fit-both th, .fit-both td { padding: 9px 2px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; letter-spacing: -.02em; }
   .fit-both th { font-weight: 400; } .fit-both th:first-child { text-align: left; } .fit-both td, .fit-both .on { font-weight: 700; } .fit-both .on { color: var(--blue); }
@@ -214,10 +200,6 @@
   #compare .more[open] { padding-bottom: 18px; }
   .terms-list { margin: 0 0 12px; padding-left: 20px; font-size: 16px; }
   .cmp-who { color: var(--sub); margin: 0; font-size: 15px; }
-  .cmp-now { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; }
-  .cmp-now b { font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
-  .cmp-now.tall { display: block; }
-  .cmp-now.tall b { display: block; font-size: clamp(21px, 6.4vw, 25px); white-space: nowrap; }
   @media (max-width: 374px) { .kinds b { font-size: 17px; letter-spacing: -.05em; } .card { padding-left: 14px; padding-right: 14px; } .sums td, .sums tbody th { font-size: 12.5px; padding-left: 2px; padding-right: 2px; letter-spacing: -.05em; } .sums tbody th { padding-left: 7px; } .sums th { font-size: 12px; } .tabs span { font-size: 11px; letter-spacing: -.05em; } .tabs, .modes { gap: 5px; } .mix .row { margin: 0 -14px; padding: 16px 14px; } .mix .ticks button { width: 38px; font-size: 13px; } .pot b { font-size: 10.5px !important; } #compare .say-it, #compare .cmp-gap { font-size: 18px; } }
   .drag { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 48px; margin: 4px 0 0; background: transparent; cursor: grab; touch-action: pan-y; }
   .drag:active { cursor: grabbing; }
@@ -229,13 +211,6 @@
   .stops button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 2px; background: #fff; color: var(--ink); border: 2px solid var(--line); font-size: 15px; line-height: 1.25; }
   .stops button { border-radius: 22px; } .stops button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .save-pic { margin-top: 30px; }
-  #cmp-ages { gap: 4px; }
-  #cmp-ages button { padding: 6px 0; font-size: 14px; letter-spacing: -.04em; }
-  #cmp-age-text { display: inline-block; }
-  #cmp-size-text { transform-origin: left center; }
-  #cmp-size-text, #cmp-age-text { font-variant-numeric: tabular-nums; }
-  .duo b { font-variant-numeric: tabular-nums; }
-  #cmp-chart { margin-top: 6px; }
   .save-big { margin: 0; font-size: 40px; font-weight: 900; line-height: 1.25; letter-spacing: -.03em; color: var(--blue); font-variant-numeric: tabular-nums; }
   .save-rate { margin: 24px 0 8px; font-weight: 700; }
   .pot { display: flex; align-items: flex-end; gap: 5px; height: 230px; }
@@ -251,20 +226,10 @@
   #plan-dollar #dol-like { margin-bottom: 28px; } .fx-log { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; } .fx-log th, .fx-log td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: right; } .fx-log th { text-align: left; font-weight: 400; } .fx-log th, .fx-log td { white-space: nowrap; } .fx-log td:nth-child(2) { font-weight: 700; }
   @media (max-width: 374px) { .fx-log { font-size: 13px; } }
   #dol-need { margin: 28px 0 32px; } #dol-need[hidden] { display: none; }
+  .need-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; } .need-two p { margin: 0; } .need-two span { display: block; font-size: 14px; color: var(--sub); } .need-two .save-big { display: block; font-size: clamp(25px, 8.2vw, 36px); white-space: nowrap; }
   #dol-fx button { font-size: 14px; word-break: keep-all; }
   .dol-care { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); } .dol-care b { display: block; line-height: 1.45; }
   .dol-care ul { margin: 10px 0 0; padding-left: 18px; } .dol-care li { margin: 0 0 7px; font-size: 15px; line-height: 1.55; color: var(--sub); }
-  .g-size { margin-top: 0; } #compare .g-chart h3 { margin-top: 24px; } .g-age { margin-top: 14px; }
-  #cmp-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
-  #cmp-chart text { font-size: 12.5px; fill: var(--sub); }
-  #cmp-chart text.val { font-weight: 700; fill: var(--ink); }
-  .say-it { margin: 22px 0 0; font-size: 21px; font-weight: 900; line-height: 1.4; min-height: 2.8em; }
-  .duo { margin-top: 18px; }
-  .duo > p { margin: 0 0 4px; font-weight: 700; }
-  .duo div { padding: 5px 0; }
-  .duo span { display: flex; justify-content: space-between; font-size: 16px; }
-  .duo i { display: block; height: 20px; border-radius: 0 4px 4px 0; }
-  .duo .f i { background: var(--ink); } .duo .r i { background: var(--renew); }
   #cmp-go { margin-top: 26px; font-size: 18px; }
   .sample { padding-top: 56px; padding-bottom: 56px; }
   .sheet { border: 2px solid var(--line); border-radius: 6px; padding: 18px; }
@@ -371,8 +336,6 @@
     #apply-more section:first-child { padding-top: 80px; } #apply-more section { padding-top: 48px; }
     .card { padding: 26px 28px; margin-bottom: 20px; }
     .setup { grid-template-columns: .55fr 1fr 1fr; gap: 18px 40px; } .setup .cmp-who { grid-column: 1 / -1; }
-    .bars { gap: 16px; } .bars .plot { height: 210px; gap: 16px; } .bars .plot span { flex-basis: 84px; }
-    .bars em { font-size: 21px; letter-spacing: -.03em; } .bars small { font-size: 16px; } .bars strong { font-size: 20px; }
     #plan-save:not([hidden]), #plan-dollar:not([hidden]) { display: grid; grid-template-columns: 1fr 1.35fr; column-gap: 64px; } .dol-care { grid-column: 1 / -1; }
     .save-big { font-size: 60px; } .save-pic { margin-top: 0; }
     .pot { height: 340px; gap: 14px; } .pot b { font-size: 18px; } .pot span { font-size: 16px; }
@@ -383,14 +346,10 @@
     .mix .row { display: grid; grid-template-columns: 1fr 290px; column-gap: 28px; align-items: center; margin: 0 -28px; padding: 20px 28px; }
     .mix .group { margin: 0 -28px; padding: 22px 28px 14px; } .mix .sub { margin: 0 0 12px; padding: 16px 18px; grid-template-columns: 1fr 270px; }
     .mix .amount { margin-top: 0; }
-    .g-grid { display: grid; grid-template-columns: 1fr 1.7fr; grid-template-rows: auto 1fr; column-gap: 56px; }
-    .g-size { grid-column: 1; margin-top: 0; } .g-age { grid-column: 1; margin-top: 30px; }
-    .g-chart { grid-column: 2; grid-row: 1 / span 2; }
-    #cmp-chart text { font-size: 15px; }
     #compare .more { margin-top: 36px; }
     #cmp-note { max-width: 820px; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bars i, .pot i, .ways i { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pot i, .ways i { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -564,7 +523,6 @@
     <div class="modes" id="plan-modes" role="group" aria-labelledby="modes-title">
       <button type="button" aria-pressed="true">계산기</button>
       <button type="button" aria-pressed="false">차액 모으기</button>
-      <button type="button" aria-pressed="false">그래프</button>
     </div></div>
     <p class="cmp-who" id="cmp-who" aria-live="polite"></p>
   </div>
@@ -635,8 +593,12 @@
       <p class="hint" id="dol-tax"></p>
       <p class="cmp-but" id="dol-like"></p>
       <div id="dol-need">
-        <h3>적금으로 같은 돈을 받으려면</h3>
-        <p class="save-big" id="need-rate"></p>
+        <h3>적금으로 같은 이자를 받으려면</h3>
+        <p class="cmp-but" id="need-gain"></p>
+        <div class="need-two">
+          <p><span>만기 돈 찾아 두면</span><b class="save-big" id="need-idle"></b></p>
+          <p><span>만기 돈 다시 넣으면</span><b class="save-big" id="need-rate"></b></p>
+        </div>
         <p class="cmp-but" id="need-say"></p>
       </div>
       <h3>1달러 가격 기록</h3>
@@ -651,24 +613,6 @@
         <li>비과세는 5년 이상 매달 같은 금액을 내고, 10년 이상 유지하고, 월 보험료 합계가 150만원 이하인 경우 등 세법 조건을 모두 맞춰야 받을 수 있습니다. 원화로 내면 금액이 매달 달라져 조건에 맞지 않을 수 있고, 세법은 바뀔 수 있습니다.</li>
       </ul>
       <p class="hint" id="dol-note"></p>
-    </div>
-  </div>
-  <div id="plan-graph" hidden>
-    <div class="card">
-      <div class="ages-head"><h3>나이대별 지금 한 달 보험료</h3><p class="key"><span><i class="f"></i>비갱신형</span><span><i class="r"></i>갱신형</span></p></div>
-      <div class="bars" id="cmp-bars"></div>
-      <p class="hint" id="cmp-differ"></p>
-    </div>
-    <div class="card g-grid">
-    <div class="g-size"><div class="cmp-now tall"><span>고른 보장</span><b id="cmp-size-text"></b></div></div>
-    <div class="g-chart"><h3>나이가 들면서 바뀌는 한 달 보험료</h3>
-    <div id="cmp-chart"></div></div>
-    <div class="g-age"><div class="cmp-now"><label for="cmp-age">나이를 밀어 보세요</label><b id="cmp-age-text"></b></div>
-    <input class="drag" type="range" id="cmp-age" step="1">
-    <div class="stops" id="cmp-ages"></div>
-    <p class="say-it" id="cmp-say" aria-live="polite"></p>
-    <div class="duo" id="cmp-month"></div>
-    <div class="duo" id="cmp-paid"></div></div>
     </div>
   </div>
   <details class="more"><summary>보험금 지급 조건 보기</summary>
@@ -692,7 +636,7 @@
       <input type="text" id="name" maxlength="30" autocomplete="name" aria-describedby="name-wrong">
       <p class="wrong" id="name-wrong"></p>
       <label class="field" for="phone">연락처</label>
-      <input type="tel" id="phone" maxlength="20" autocomplete="tel" placeholder="010-0000-0000" aria-describedby="phone-wrong">
+      <input type="tel" id="phone" maxlength="20" autocomplete="tel" inputmode="numeric" placeholder="010-0000-0000" aria-describedby="phone-wrong">
       <p class="wrong" id="phone-wrong"></p>
       <fieldset id="topics"><legend>상담을 요청하는 이유 <span class="opt">(선택, 여러 개 가능)</span></legend><div class="chips" data-name="topics" data-options="내 보험 점검=보장 점검|숨은 보험금=미청구 보험금 확인|보험금 청구=보험금 청구 도움|치료비 준비=보장 점검|보험료 부담=보험료 조정|기타"></div></fieldset>
       <fieldset><legend>어떻게 알고 오셨나요? <span class="opt">(선택)</span></legend><div class="chips" data-name="route" data-type="radio" data-options="지인 추천|병원 추천|인터넷|기타"></div></fieldset>
@@ -700,22 +644,21 @@
       <p class="hint">카톡으로 연락이 안 되면 문자를 드립니다.</p>
       <p class="hint" id="chosen" hidden></p>
 
-      <div class="terms">
-        <b>개인정보 수집·이용 안내</b>
+      <label class="agree"><input type="checkbox" id="consent" aria-describedby="consent-wrong"> <span><span class="req">[필수]</span> 개인정보 수집·이용에 동의합니다.</span></label>
+      <p class="wrong" id="consent-wrong"></p>
+      <details class="terms"><summary>개인정보 수집·이용 안내 보기</summary>
         <dl>
           <dt>받는 사람</dt><dd>김태민 (AFG금융그룹 보험설계사)</dd>
           <dt>목적</dt><dd class="big">보험 상담 연락과 상담 준비</dd>
           <dt>항목</dt><dd><span class="big">필수: 성함, 연락처</span><br>선택: 직접 적거나 고르신 상담 내용</dd>
           <dt>보유 기간</dt><dd class="big">상담 종료 후 1년. 삭제를 요청하시면 바로 지웁니다.</dd>
-          <dt class="for-team" hidden>전달</dt><dd class="for-team" hidden data-team="{운영자}의 구글 계정으로 운영하는 페이지를 거쳐 받는 사람의 메일로 갑니다."></dd>
         </dl>
         <p>동의하지 않으실 수 있습니다. 그러면 이 페이지로는 신청할 수 없습니다. 선택 항목은 비워 두셔도 신청됩니다.</p>
-        <details><summary>선택 항목 모두 보기</summary><p>상담 이유, 알게 된 경로, 나이, 보험료, 가입한 보장, 불만족하거나 궁금한 점, 미청구 보험금 여부, 이전 담당자 연락 여부, 화면에서 고른 나이대·고민·확인 항목·설계한 보장, 연락 방법, 통화 가능한 시간, 소개해 주신 분</p></details>
-      </div>
-      <label class="agree"><input type="checkbox" id="consent" aria-describedby="consent-wrong"> <span><span class="req">[필수]</span> 개인정보 수집·이용에 동의합니다.</span></label>
-      <p class="wrong" id="consent-wrong"></p>
-      <div class="terms">
-        <b>개인정보 국외 보관 안내</b>
+        <p>선택 항목: 상담 이유, 알게 된 경로, 나이, 보험료, 가입한 보장, 불만족하거나 궁금한 점, 미청구 보험금 여부, 이전 담당자 연락 여부, 화면에서 고른 나이대·고민·확인 항목·설계한 보장, 연락 방법, 통화 가능한 시간, 소개해 주신 분</p>
+      </details>
+      <label class="agree"><input type="checkbox" id="abroad" aria-describedby="abroad-wrong"> <span><span class="req">[필수]</span> 개인정보 국외 보관에 동의합니다.</span></label>
+      <p class="wrong" id="abroad-wrong"></p>
+      <details class="terms"><summary>개인정보 국외 보관 안내 보기</summary>
         <dl>
           <dt>보관하는 곳</dt><dd><span class="big">Google LLC</span> (<span data-team="지메일, 앱스 스크립트">구글 시트, 지메일</span>)<br><a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">구글 개인정보 안내와 문의처</a></dd>
           <dt>나라</dt><dd class="big">미국 등 구글 서버가 있는 나라</dd>
@@ -724,10 +667,16 @@
           <dt>목적과 기간</dt><dd class="big">신청 내용 보관, 상담 종료 후 1년</dd>
         </dl>
         <p>동의하지 않으실 수 있습니다. 그러면 이 페이지로는 신청할 수 없고, 전화(<a href="tel:01048437269">010-4843-7269</a>)로 상담하실 수 있습니다.</p>
-      </div>
-      <label class="agree"><input type="checkbox" id="abroad" aria-describedby="abroad-wrong"> <span><span class="req">[필수]</span> 개인정보 국외 보관에 동의합니다.</span></label>
-      <p class="wrong" id="abroad-wrong"></p>
-      <label class="agree"><input type="checkbox" id="marketing"> <span>[선택] 성함과 연락처를 써서 보험 정보와 상품 안내를 문자·카카오톡으로 보내는 데 동의합니다. (상담 종료 후 1년까지, 언제든 거부 가능. 동의하지 않아도 상담받으실 수 있습니다.)</span></label>
+      </details>
+      <label class="agree"><input type="checkbox" id="marketing"> <span>[선택] 보험 정보와 상품 안내를 문자·카카오톡으로 받는 데 동의합니다.</span></label>
+      <details class="terms"><summary>안내 수신 내용 보기</summary>
+        <dl>
+          <dt>목적</dt><dd class="big">보험 정보와 상품 안내를 문자·카카오톡으로 보내기</dd>
+          <dt>항목</dt><dd>성함, 연락처</dd>
+          <dt>보유 기간</dt><dd class="big">상담 종료 후 1년</dd>
+        </dl>
+        <p>동의하지 않아도 상담받으실 수 있고, 동의한 뒤에도 언제든 거부하실 수 있습니다.</p>
+      </details>
       <p class="hint"><button type="button" class="link" data-go="privacy">개인정보 처리방침 보기</button></p>
 
       <details class="more" id="more">
@@ -946,7 +895,6 @@
   // 팀원 주소(?a=코드): 신청은 팀원 메일로만 가므로 개인정보 안내도 그에 맞춥니다.
   if (agent.code) {
     document.querySelectorAll('[data-team]').forEach(function (n) { n.textContent = n.dataset.team.replace('{운영자}', agent.host); });
-    document.querySelectorAll('.for-team').forEach(function (n) { n.hidden = false; });
   }
   [['agent-license', agent.license], ['agent-no', agent.no && '등록번호 ' + agent.no]].forEach(function (line) {
     if (!line[1]) return;
@@ -1081,11 +1029,9 @@
     var ready = groups.filter(function (g) { return g.data; }).map(function (g) { return g.data; });
     if (!ready.length) return;
     var data = ready[0], group = null;
-    var NAMES = { fixed: '비갱신형', renewal: '갱신형' }, COLOR = { fixed: '#191919', renewal: '#0b8a83' };
-    var sel = { '암': 5000, '뇌': 2000, '심장': 2000 }, TIMES = [0, 1, 2, 3], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], MORE = [10000, 15000], sex = '여', now = data.age, W, H, L, R = 14, T = 24, B = 26;
+    var NAMES = { fixed: '비갱신형', renewal: '갱신형' };
+    var sel = { '암': 5000, '뇌': 2000, '심장': 2000 }, TIMES = [0, 1, 2, 3], LEVELS = [0, 1000, 2000, 3000, 4000, 5000], MORE = [10000, 15000], sex = '여';
     var wide = window.matchMedia('(min-width: 900px)');
-    function fit() { W = wide.matches ? 640 : 360; H = wide.matches ? 420 : 216; L = wide.matches ? 46 : 38; }
-    fit();
     var won = function (n) { return n.toLocaleString('ko-KR') + '원'; };
     var pen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
     var ICONS = { // 담보 그림: 리본, 머리, 심장, 반창고
@@ -1094,9 +1040,7 @@
       '심장': pen + '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20Z"/></svg>',
       '후유장해': pen + '<circle cx="10" cy="4.500" r="2"/><path d="M10 8.500V14h5l2.500 6M10 11h4M7.500 11.500a5.200 5.200 0 1 0 6.500 7.500"/></svg>',
       '수술비': pen + '<rect x="2.500" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M11 13l2-2M9.500 11.500h0M14.500 12.500h0"/></svg>' };
-    var tenth = function (n) { return (n / 10000).toFixed(1) + '만'; };
     var man = function (n) { return Math.round(n / 10000).toLocaleString('ko-KR') + '만원'; };
-    var x = function (a) { return L + (a - data.age) / (data.end - data.age) * (W - L - R); };
     // 고른 금액(만원)으로 한 벌을 계산합니다. 진단비는 제안서 보험료를 가입금액에 비례해 셈하고, 합계 끝자리는 제안서와 같은 단위(unit)로 버립니다.
     // picks는 담보 이름마다 고른 값입니다. 진단비(scale)와 금액 눈금(levels)이 있는 담보는 만원 단위 금액, 나머지는 제안서 가입금액의 몇 배인지입니다.
     function per(p, n) { return p.scale || p.levels ? n / p.top : n; }
@@ -1107,7 +1051,6 @@
         sum += p.scale ? picks[p.name] : p.once;
         p.pays.forEach(function (x) { out.pays.push([x[0], (x[2] < x[3] ? size(x[2] * rate[i]).replace('만원', '만') + '~' : '') + size(x[3] * rate[i]), x[1]]); });
       });
-      out.title = [sum && '진단비 ' + amount(sum)].concat(['후유장해', '수술비'].filter(function (name) { return d.parts.some(function (p, i) { return p.group === name && rate[i]; }); })).filter(Boolean).join(' + ');
       ['fixed', 'renewal'].forEach(function (kind) {
         out[kind] = d.spans[kind].map(function (span, k) {
           return [span[0], span[1], Math.floor(d.parts.reduce(function (n, p, i) { return n + p[kind][k] * rate[i]; }, d.base[kind][k]) / d.unit + 1e-6) * d.unit];
@@ -1174,7 +1117,7 @@
       var got = plan(budget);
       if (!got.picks) return;
       fitted = budget; fitAt = fits().indexOf(budget); sel = Object.assign({}, got.picks); made = null;
-      pace = 1300; rescale(); draw(); pace = 420;
+      pace = 1300; draw(); pace = 420;
       Array.from($('cmp-mix').querySelectorAll('.row input')).forEach(function (input, i) { settle(input, stepOf(i)); });
     }
     function drawFits() {
@@ -1213,33 +1156,16 @@
     };
     bothWays = { who: data.age + '세 ' + (sex === '남' ? '남성' : '여성'), years: termEnd() - data.age, fixed: paid('fixed', termEnd()), renewal: paid('renewal', termEnd()), now: [won(month('fixed', data.age)), won(month('renewal', data.age))], next: [won(month('fixed', termEnd())), won(month('renewal', termEnd()))], text: man };
     var picked = 'fixed'; // 크게 보여 줄 보험 종류
-    var top = 0, tick = 100000; // 월 보험료 그래프의 맨 위 금액과 눈금 간격
-    function setTop() {
-      var most = 0;
-      KINDS.forEach(function (kind) { chosen()[kind].forEach(function (p) { most = Math.max(most, p[2]); }); });
-      tick = most > 400000 ? 200000 : most > 100000 ? 100000 : most > 40000 ? 50000 : most > 5000 ? 10000 : 1000;
-      top = Math.ceil(most / tick) * tick;
-    }
-    var y = function (n) { return T + (1 - n / top) * (H - T - B); };
-    function s(tag, at, text) {
-      var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      for (var k in at) e.setAttribute(k, at[k]);
-      if (text) e.textContent = text;
-      return e;
-    }
     // 비갱신형 납입이 끝나는 나이. 이때까지가 첫 번째 비교 기간입니다.
     function termEnd() { var f = data.spans.fixed; return f[f.length - 1][1]; }
-    // 화면에 그리는 값은 모두 view 하나에 모으고, 목표값까지 한 번에 움직입니다.
-    var KINDS = ['fixed', 'renewal'], node = {}, view = null, numbers = null, frame = 0;
+    // 가격 카드와 표의 금액은 view 하나에 모으고, 목표값까지 한 번에 움직입니다.
+    var KINDS = ['fixed', 'renewal'], node = {}, view = null, frame = 0;
     var spring = function (t) { var c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }; // 살짝 넘쳤다 돌아옴
     var glide = function (t) { return 1 - Math.pow(1 - t, 1.6); }; // 숫자가 처음에 몰리지 않고 고르게 차오름
     function target() {
-      var shown = Math.min(now, data.end - 1), g = chosen();
-      return { hair: now, firstF: month('fixed', data.age), firstR: month('renewal', data.age), monthF: month('fixed', shown), monthR: month('renewal', shown), paidF: paid('fixed', now), paidR: paid('renewal', now), termF: paid('fixed', termEnd()), termR: paid('renewal', termEnd()),
-        lines: KINDS.map(function (kind) { return g[kind].map(function (p) { return p[2]; }); }) };
+      return { firstF: month('fixed', data.age), firstR: month('renewal', data.age), termF: paid('fixed', termEnd()), termR: paid('renewal', termEnd()) };
     }
     function mix(a, b, t) {
-      if (Array.isArray(a)) return a.map(function (v, i) { return mix(v, b[i], t); });
       return a + (b - a) * t;
     }
     // 글 속의 숫자만 지금 보이는 값에서 새 값까지 차오르거나 내려가게 합니다.
@@ -1260,97 +1186,28 @@
     }
     function moveTo(goal) {
       cancelAnimationFrame(frame);
-      if (!view || still) { view = numbers = goal; paint(goal, goal); return; }
-      var from = view, was = numbers, begin = performance.now(), ms = pace; // 숫자는 튕기지 않고 막대와 선만 튕깁니다
+      if (!view || still) { view = goal; paint(goal); return; }
+      var from = view, begin = performance.now(), ms = pace;
       (function tick(t) {
-        var k = Math.min(1, Math.max(0, (t - begin) / ms)), bounce = {}, count = {};
-        for (var key in goal) { bounce[key] = mix(from[key], goal[key], spring(k)); count[key] = mix(was[key], goal[key], glide(k)); }
-        view = k < 1 ? bounce : goal;
-        numbers = k < 1 ? count : goal;
-        paint(view, numbers);
+        var k = Math.min(1, Math.max(0, (t - begin) / ms)), part = {};
+        for (var key in goal) part[key] = mix(from[key], goal[key], glide(k));
+        view = k < 1 ? part : goal;
+        paint(view);
         if (k < 1) frame = requestAnimationFrame(tick);
       })(begin);
     }
-    function chart() {
-      var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '나이별 월 보험료 그래프. 아래 나이 막대로 같은 값을 볼 수 있습니다.' });
-      for (var n = 0; n <= top; n += tick) svg.append(s('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: n ? '#e6e8eb' : '#8d9299' }), s('text', { x: L - 5, y: y(n) + 4, 'text-anchor': 'end' }, n ? n / 10000 + '만' : '0'));
-      data.ages.forEach(function (a) { svg.append(s('text', { x: x(a), y: H - 7, 'text-anchor': 'middle' }, a + (a === data.age ? '세' : ''))); });
-      node.lines = KINDS.map(function (kind) {
-        var parts = data.spans[kind], path = s('path', { fill: 'none', stroke: COLOR[kind], 'stroke-width': 4, 'stroke-linejoin': 'round' });
-        svg.append(path);
-        return { parts: parts, path: path, labels: parts.map(function (p, i) {
-          var last = kind === 'renewal' && i && i === parts.length - 1;
-          var t = s('text', { 'class': 'val', x: last ? x(p[1]) : x(p[0]) + 5, 'text-anchor': last ? 'end' : 'start' });
-          svg.append(t);
-          return t;
-        }) };
-      });
-      svg.append(s('text', { 'class': 'val', x: x(termEnd()) + 5, y: y(0) - 7 }, '비갱신형 납입 끝'));
-      node.hair = s('line', { y1: T - 10, y2: H - B, stroke: '#2447ff', 'stroke-width': 2 });
-      node.dot = s('circle', { cy: H - B, r: 8, fill: '#2447ff', stroke: '#fff', 'stroke-width': 3 });
-      svg.append(node.hair, node.dot);
-      var move = function (e) {
-        if (e.type === 'pointermove' && !e.buttons) return;
-        var r = svg.getBoundingClientRect();
-        setAge(data.age + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (data.end - data.age));
-        settle($('cmp-age'), now);
-      };
-      svg.addEventListener('pointerdown', move);
-      svg.addEventListener('pointermove', move);
-      $('cmp-chart').replaceChildren(svg);
-      node.month = duo($('cmp-month'));
-      node.paid = duo($('cmp-paid'));
-    }
-    function duo(box) {
-      var out = { title: el('p', '') };
-      box.replaceChildren(out.title);
-      KINDS.forEach(function (kind) {
-        var row = el('div', '', kind[0]), line = el('span', NAMES[kind]), value = el('b', ''), bar = el('i', '');
-        line.append(value);
-        row.append(line, bar);
-        box.append(row);
-        out[kind] = { value: value, bar: bar };
-      });
-      return out;
-    }
-    function paint(shape, count) {
-      node.hair.setAttribute('x1', x(shape.hair)); node.hair.setAttribute('x2', x(shape.hair)); node.dot.setAttribute('cx', x(shape.hair));
-      node.lines.forEach(function (line, k) {
-        var d = '';
-        line.parts.forEach(function (p, i) {
-          var h = y(shape.lines[k][i]);
-          d += (i ? 'V' : 'M' + x(p[0]) + ' ') + h + 'H' + x(p[1]);
-          var under = i && i === line.parts.length - 1 && shape.lines[k][i] < shape.lines[k][i - 1]; // 마지막에 내려가면 선과 겹치지 않게 아래에 씁니다
-          var gap = h - y(shape.lines[1 - k][0]);
-          if (!i && gap < 20 && (gap > 0 || gap === 0 && k)) under = true; // 두 선이 붙어 있으면 아래 선의 글자는 선 밑에 씁니다
-          line.labels[i].setAttribute('y', under ? h + 16 : h - 7);
-          line.labels[i].textContent = (i ? '' : NAMES[KINDS[k]] + ' ') + (count.lines[k][i] / 10000).toFixed(1) + '만';
-        });
-        line.path.setAttribute('d', d + (k ? '' : 'V' + y(0) + 'H' + x(data.end)));
-      });
-      var most = Math.max(paid('fixed', data.end), paid('renewal', data.end));
-      var set = function (part, long, n, max, text) {
-        part.bar.style.width = Math.max(0, Math.min(100, long / max * 100)) + '%';
-        part.value.textContent = text(n);
-      };
-      var perMonth = function (n) { return n ? won(Math.round(n / data.unit) * data.unit) : '0원 (납입 끝)'; }, total = function (n) { return n ? man(n) : '0원'; };
-      set(node.month.fixed, shape.monthF, count.monthF, top, perMonth); set(node.month.renewal, shape.monthR, count.monthR, top, perMonth);
-      var full = '0%', most1 = build(data, data.parts.reduce(function (all, p) { all[p.name] = steps(p)[steps(p).length - 1]; return all; }, {}))[picked][0][2]; // 보장을 모두 가장 크게 골랐을 때를 가득 찬 것으로 봅니다
+    function paint(count) {
+      var full = '0%', most = build(data, data.parts.reduce(function (all, p) { all[p.name] = steps(p)[steps(p).length - 1]; return all; }, {}))[picked][0][2]; // 보장을 모두 가장 크게 골랐을 때를 가득 찬 것으로 봅니다
       KINDS.forEach(function (kind, k) {
         var key = 'FR'[k], first = won(Math.round(count['first' + key] / data.unit) * data.unit);
         node[kind].price.textContent = '월 ' + first;
         [first, man(count['term' + key])].forEach(function (text, i) { node[kind].cells[i].textContent = text; });
-        if (kind === picked) $('cmp-price').textContent = '월 ' + first, node.live.textContent = '월 ' + first, full = count['first' + key] / most1 * 100 + '%';
+        if (kind === picked) $('cmp-price').textContent = '월 ' + first, node.live.textContent = '월 ' + first, full = count['first' + key] / most * 100 + '%';
       });
       [$('cmp-live'), $('cmp-full')].forEach(function (box) { box.style.setProperty('--full', full); });
-      set(node.paid.fixed, shape.paidF, count.paidF, most, total); set(node.paid.renewal, shape.paidR, count.paidR, most, total);
     }
     // 어느 쪽이 낫다는 말은 쓰지 않고 금액만 적습니다.
     function gapOf(a, b) { return man(Math.abs(a - b)); }
-    function sentence() {
-      if (now === data.age) return '지금 한 달 보험료 차이는 ' + won(Math.abs(month('fixed', now) - month('renewal', now))) + '입니다.';
-      return now + '세까지 낸 돈의 차이는 ' + gapOf(paid('fixed', now), paid('renewal', now)) + '입니다.';
-    }
     function fill(input) { input.style.setProperty('--at', (input.value - input.min) / (input.max - input.min) * 100 + '%'); }
     function press(box, i) { Array.from(box.children).forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); }); }
     // 손잡이는 손가락을 따라가고, 놓으면 가까운 눈금으로 튕겨 들어갑니다.
@@ -1365,15 +1222,6 @@
         if (k < 1) input.frame = requestAnimationFrame(tick);
       })(begin);
     }
-    function pop(box) {
-      if (navigator.vibrate) navigator.vibrate(8); // 지원하는 휴대폰에서만 톡 울림
-      if (!still && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
-    }
-    function setAge(raw) {
-      var next = Math.max(data.age, Math.min(data.end, data.age + Math.round((raw - data.age) / 10) * 10));
-      if (next === now) return;
-      now = next; draw(); pop($('cmp-age-text'));
-    }
     // 담보 하나의 금액을 바꿉니다. 모두 미가입이 되지는 않게 마지막 하나는 가장 작은 금액으로 남깁니다.
     function setAmount(i, step) {
       var p = data.parts[i], next = steps(p)[step];
@@ -1381,7 +1229,7 @@
       var same = next === (sel[p.name] || 0);
       if (same) return;
       sel[p.name] = next; made = null; fitted = 0;
-      pace = 1300; rescale(); draw(); pace = 420;
+      pace = 1300; draw(); pace = 420;
       if (navigator.vibrate) navigator.vibrate(8);
     }
     function steps(p) { return p.levels ? p.levels : p.scale ? (p.name === '암' ? LEVELS.concat(MORE) : LEVELS) : p.once ? [0, 1] : TIMES; }
@@ -1389,7 +1237,6 @@
     // 담보 하나만 골랐을 때 받는 보험금 [이름, 금액, 조건]
     function payOf(p, n) { var one = {}; one[p.name] = n; return build(data, one).pays; }
     function amount(n) { return !n ? '미가입' : (n >= 10000 ? Math.floor(n / 10000) + '억' + (n % 10000 ? ' ' : '원') : '') + (n % 10000 ? (n % 10000).toLocaleString('ko-KR') + '만원' : ''); }
-    function rescale() { var before = top; setTop(); if (top !== before) chart(); }
     function draw() {
       var stage = chosen();
       Array.from($('cmp-mix').querySelectorAll('.row')).forEach(function (row, i) {
@@ -1408,15 +1255,7 @@
       });
       $('cmp-kind').textContent = NAMES[picked] + (scaled ? ' 예상 보험료 (고른 금액에 비례해 계산)' : ' 예시 보험료');
       $('cmp-live').firstChild.textContent = NAMES[picked];
-      $('cmp-age').setAttribute('aria-valuetext', now + '세');
-      $('cmp-size-text').textContent = stage.title;
-      $('cmp-age-text').textContent = now + '세';
-      press($('cmp-ages'), data.ages.indexOf(now));
-      say($('cmp-say'), sentence());
-      node.month.title.textContent = Math.min(now, data.end - 1) + '세에 한 달 내는 돈';
-      node.paid.title.textContent = now === data.age ? '지금까지 낸 돈' : now + '세까지 낸 돈';
       drawFits();
-      drawAges();
       drawSave();
       drawDollar();
       showTotal(stage);
@@ -1485,7 +1324,6 @@
       });
     }
     // 나이별 그림: 같은 상품끼리만 막대로 견줍니다. 상품이 다르면 보장 조건이 달라 막대를 그리지 않습니다.
-    var bars = [];
     // 차액 모으기: 매달 비갱신형과 갱신형의 차액을 넣고, 차액이 마이너스가 되면 그만큼 꺼내 씁니다. 다 쓰면 그 뒤로 직접 내는 돈을 셉니다.
     var rate = 0, SAVE_SUB = $('save-sub').textContent; // 상품마다 다른 문구는 자료에 적습니다
     // 은행이 그 달에 새로 판 상품의 실제 평균 금리(한국은행 발표). 달마다 바뀌므로 when과 함께 고칩니다.
@@ -1593,49 +1431,22 @@
       $('dol-like').textContent = more <= 0 ? '이때 해지하면 손해입니다.' : '달러 종신은 ' + (fx.speed || fx.drop ? '환율까지 넣으면 ' : '') + '해마다 복리로 연 ' + compound(gap, months, year, dollar).toFixed(1) + '%씩 붙은 셈입니다.';
       $('dol-need').hidden = more <= 0;
       if (more > 0) {
+        var small = banked(gap, years) - paidIn;
+        say($('need-gain'), year + '년 뒤 세금을 뺀 이자는 1년 적금 ' + man(small) + ', 달러 종신 ' + man(more) + (fx.say ? '(환율 차익 포함)' : '') + '입니다.');
+        count($('need-idle'), '연 ' + (BANK.saving * more / small).toFixed(1) + '%'); // 만기 돈을 이자 없이 두면 이자는 금리에 비례합니다
         count($('need-rate'), '연 ' + needed(gap, years, year, dollar).toFixed(1) + '%');
-        say($('need-say'), year + '년 뒤 ' + man(dollar) + '을 받는 데 필요한 적금 금리입니다. 만기 돈까지 같은 금리로 해마다 다시 넣고, 이자소득세 15.4%를 뗀다고 본 예시입니다. 지금 은행 평균은 연 ' + BANK.saving + '%입니다.');
+        say($('need-say'), '달러 종신과 같은 이자를 받는 데 필요한 적금 금리 예시입니다. 만기 돈을 찾아 두면 1년 치 이자만 붙어 금리가 크게 나옵니다. 다시 넣으면 이자에도 이자가 붙습니다. 지금 은행 평균은 연 ' + BANK.saving + '%입니다.');
       }
       $('dol-early').textContent = '보험료를 내는 ' + DOLLAR.pay + '년 안에 해지하면 많아야 낸 돈의 ' + DOLLAR.before + '%만 돌려받습니다.';
       $('dol-note').textContent = '보험사 한 곳의 달러 종신 제안서(' + DOLLAR.base + ', ' + DOLLAR.who + ', ' + DOLLAR.pay + '년 납입)의 환급률을 차액에 곱한 예상 금액입니다. 환급률은 나이·성별·상품에 따라 다르고, 실제로 가입할 수 있는 최소 금액이 있습니다. ' + DOLLAR.pay + '년과 10년은 그 해가 지난 다음 날 기준입니다. ' + DOLLAR.pay + '년 뒤에 생기는 차액은 넣지 않았고, 이 돈을 찾지 않으면 갱신 뒤 오른 보험료는 따로 내야 합니다. 적금은 1년짜리를 ' + DOLLAR.pay + '년 동안(그 전에 찾으면 찾을 때까지) 해마다 새로 들고, 만기마다 이자에서 이자소득세 15.4%를 뗀다고 보았습니다. 지금 금리가 계속된다고 본 계산이며, 실제로는 은행과 가입 시기에 따라 다릅니다.';
     }
-    function drawAges() {
-      var most = 0;
-      // 후유장해는 자료가 없는 나이가 있어, 모두에게 있는 담보만 같은 금액으로 견줍니다
-      var same = {}, left = [];
-      data.parts.forEach(function (p) {
-        if (!sel[p.name]) return;
-        if (bars.every(function (b) { return b.data.parts.some(function (q) { return q.name === p.name; }); })) same[p.name] = sel[p.name]; else left.push(p.name);
-      });
-      bars.forEach(function (b) { b.now = build(b.data, same); most = Math.max(most, b.now[b.kind][0][2]); });
-      bars.forEach(function (b) {
-        var n = b.now[b.kind][0][2];
-        b.bar.style.height = Math.max(3, n / most * (wide.matches ? 160 : 118)) + 'px';
-        b.value.textContent = tenth(n);
-      });
-      var first = bars[0].now.pays, differ = first.filter(function (p, i) { return bars.some(function (b) { return b.now.pays[i][1] !== p[1]; }); }).map(function (p) { return p[0]; });
-      $('cmp-differ').textContent = (left.length ? left.join(', ') + ' 보험료는 자료가 없는 나이가 있어 빼고 비교했습니다. ' : '') + (differ.length ? differ.join(', ') + ' 금액은 나이마다 조금 다릅니다. 위에서 나이를 고르면 자세히 나옵니다.' : '');
-    }
     var SEXES = [['여', '여성'], ['남', '남성']], shown = [];
     function ageTabs() {
       shown = groups.filter(function (g) { return g.sex === sex; });
-      var lines = shown.filter(function (g) { return g.data; }).map(function (g) { return g.line; });
-      var usual = lines.sort(function (a, b) { var n = function (v) { return lines.filter(function (l) { return l === v; }).length; }; return n(b) - n(a); })[0];
       press($('cmp-sex'), sex === '남' ? 1 : 0);
       buttons($('cmp-tabs'), shown.map(function (g) { return g.label; }), function (i) { open(i); });
-      $('cmp-bars').textContent = '';
-      bars = [];
       shown.forEach(function (g, i) {
         $('cmp-tabs').children[i].append(el('span', g.data ? g.data.age + '세 기준' : '준비 중'));
-        var plot = el('div', '', 'plot'), col = el('div', '');
-        if (g.data && g.line === usual) KINDS.forEach(function (kind) {
-          var stand = el('span', '', kind[0]), value = el('em', ''), bar = el('i', '');
-          stand.append(value, bar); plot.append(stand);
-          bars.push({ data: g.data, kind: kind, value: value, bar: bar });
-        });
-        else plot.append(el('small', g.data ? '구성이 달라 따로 봅니다' : '준비 중'));
-        col.append(plot, el('strong', g.label));
-        $('cmp-bars').append(col);
       });
     }
     function open(i) {
@@ -1655,7 +1466,6 @@
       if (!data.parts.some(function (p) { return sel[p.name]; })) sel[data.parts[0].name] = steps(data.parts[0])[1]; // 고른 담보가 이 상품에 없을 때
       made = null;
       $('save-sub').textContent = data.sub || SAVE_SUB;
-      setTop();
       $('cmp-mix').textContent = '';
       data.parts.forEach(function (p, i) {
         var row = el('div', '', p.group ? 'row sub' : 'row'), what = el('div', '', 'what'), price = el('em', '한 달 '), control = el('div', ''), input = document.createElement('input'), ticks = el('div', '', steps(p).length > 6 ? 'ticks many' : 'ticks');
@@ -1678,20 +1488,12 @@
         row.append(what, control);
         $('cmp-mix').append(row);
       });
-      now = data.age;
-      view = numbers = null;
+      view = null;
       cancelAnimationFrame(frame);
-      [['cmp-age', data.age, data.end, now]].forEach(function (v) {
-        var input = $(v[0]);
-        cancelAnimationFrame(input.frame);
-        input.min = v[1]; input.max = v[2]; input.value = v[3];
-        fill(input);
-      });
       $('cmp-who').textContent = data.who;
       $('cmp-note').textContent = data.note;
       $('cmp-limit').textContent = data.limit;
-      buttons($('cmp-ages'), data.ages.map(function (a) { return a + (data.ages.length > 6 ? '' : '세'); }), function (n) { setAge(data.ages[n]); settle($('cmp-age'), now); });
-      frames(); chart(); draw();
+      frames(); draw();
     }
     buttons($('cmp-sex'), SEXES.map(function (x) { return x[1]; }), function (n) {
       var at = shown.indexOf(group);
@@ -1711,8 +1513,7 @@
       });
       var today = el('tr', ''); today.append(el('th', fxNow[0]), el('td', money(fxNow[1])), el('td', '')); $('fx-log').append(today);
     }
-    wide.addEventListener('change', function () { fit(); view = numbers = null; chart(); draw(); });
-    slider($('cmp-age'), function () { return now; }, setAge, 10);
+    wide.addEventListener('change', draw);
     $('cmp-go').addEventListener('click', function () {
       compare = (sex === '남' ? '남성 ' : '여성 ') + group.label + (group.data ? '(' + data.age + '세 기준) ' + (fitted ? fitted / 10000 + '만원 플랜: ' : '설계: ') + chosen().pays.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ', ' + NAMES[picked] : ' 보험료 문의');
       showChosen();
@@ -1721,7 +1522,7 @@
     Array.from($('plan-modes').children).forEach(function (b, i) {
       b.addEventListener('click', function () {
         press($('plan-modes'), i);
-        ['plan-calc', 'plan-save', 'plan-graph'].forEach(function (id, n) { $(id).hidden = i !== n; });
+        ['plan-calc', 'plan-save'].forEach(function (id, n) { $(id).hidden = i !== n; });
         if (data) drawDollar();
       });
     });
@@ -1906,11 +1707,21 @@
   function problem(data) {
     return [
       wrong('name', data.name ? '' : '성함을 입력해 주세요.'),
-      wrong('phone', /^0\d{8,10}$/.test(data.phone.replace(/[^0-9]/g, '')) ? '' : '연락처를 정확히 입력해 주세요.'),
+      wrong('phone', /^(010\d{8}|0(?!10)\d{8,10})$/.test(data.phone.replace(/[^0-9]/g, '')) ? '' : '연락처를 정확히 입력해 주세요.'),
       wrong('consent', $('consent').checked ? '' : '개인정보 수집·이용에 동의해 주세요.'),
       wrong('abroad', $('abroad').checked ? '' : '개인정보 국외 보관에 동의해 주세요.')
     ].filter(Boolean)[0];
   }
+  // 숫자만 눌러도 010-0000-0000 모양이 되게 합니다. 고치는 중에도 커서는 누르던 숫자 뒤에 둡니다.
+  $('phone').addEventListener('input', function () {
+    var box = this, digits = function (t) { return t.replace(/[^0-9]/g, ''); }, all = digits(box.value), left = digits(box.value.slice(0, box.selectionStart)).length;
+    if (/^82[1-9]/.test(all)) { all = '0' + all.slice(2); left = Math.max(0, left - 1); } // +82로 붙여 넣은 번호
+    all = all.slice(0, 11);
+    var head = /^02/.test(all) ? 2 : 3, mid = head + (all.length > head + 7 || /^010/.test(all) ? 4 : 3);
+    box.value = [all.slice(0, head), all.slice(head, mid), all.slice(mid)].filter(Boolean).join('-');
+    for (var at = 0, seen = 0; at < box.value.length && seen < left; at++) if (box.value[at] !== '-') seen++;
+    box.setSelectionRange(at, at);
+  });
   ['name', 'phone', 'consent', 'abroad'].forEach(function (id) { $(id).addEventListener('input', function () { wrong(id, ''); }); });
 
   $('form').addEventListener('submit', function (event) {
