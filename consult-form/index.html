@@ -85,6 +85,8 @@
   .chips label { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
   .chips input { margin: 0; }
   .chips label:has(input:checked) { border-color: var(--blue); background: var(--soft); }
+  .who { margin: 16px 0 0; padding: 14px 0; border-block: 1px solid var(--line); }
+  .who > span { display: block; margin-top: 2px; font-size: 14px; color: var(--sub); }
   .hint { font-size: 14px; color: var(--sub); margin: 8px 0 0; }
   .more { margin: 18px 0; }
   details { border-top: 1px solid var(--line); padding: 16px 0; }
@@ -632,6 +634,7 @@
 <main class="wrap">
   <section id="apply">
   <h2>성함과 연락처만<br>남겨 주세요</h2>
+  <p class="who"><b>김태민</b> 설계사가 직접 연락드립니다<span>AFG금융그룹<span id="who-no"></span></span></p>
   <form id="form" novalidate>
       <label class="field" for="name">성함</label>
       <input type="text" id="name" maxlength="30" autocomplete="name" aria-describedby="name-wrong">
@@ -843,6 +846,7 @@
     $(line[0]).textContent = line[1];
     $(line[0]).hidden = false;
   });
+  if (agent.no) $('who-no').textContent = ', 등록번호 ' + agent.no;
 
   // 후기 글이 "전: …" 줄과 "후: …" 줄로 되어 있으면 나눠 보여 줍니다. 고객이 쓴 말은 바꾸지 않습니다.
   JSON.parse($('story-data').textContent).forEach(function (item) {
